@@ -23,6 +23,8 @@ const WADING_SCALE: float = 0.66
 var round_manager: RoundManager
 var basin: Rect2
 var phase: Phase = Phase.LOW
+## Seconds per phase for this shift; the level picks them from its variant.
+var durations: Array[float] = DURATIONS.duplicate()
 var phase_elapsed: float = 0.0
 var reserve_used: bool = false
 var _low_extended: bool = false
@@ -78,7 +80,7 @@ func remaining_seconds() -> int:
 
 
 func phase_duration() -> float:
-	return DURATIONS[phase] + (RESERVE_SECONDS if _low_extended else 0.0)
+	return durations[phase] + (RESERVE_SECONDS if _low_extended else 0.0)
 
 
 func status_text() -> String:
@@ -97,14 +99,14 @@ func activate_reserve() -> void:
 
 
 func is_in_reserve_window() -> bool:
-	return _low_extended and phase_elapsed >= DURATIONS[Phase.LOW]
+	return _low_extended and phase_elapsed >= durations[Phase.LOW]
 
 
 func water_height() -> float:
 	match phase:
-		Phase.RISING: return lerpf(LOW_HEIGHT, HIGH_HEIGHT, phase_elapsed / DURATIONS[phase])
+		Phase.RISING: return lerpf(LOW_HEIGHT, HIGH_HEIGHT, phase_elapsed / durations[phase])
 		Phase.HIGH: return HIGH_HEIGHT
-		Phase.FALLING: return lerpf(HIGH_HEIGHT, LOW_HEIGHT, phase_elapsed / DURATIONS[phase])
+		Phase.FALLING: return lerpf(HIGH_HEIGHT, LOW_HEIGHT, phase_elapsed / durations[phase])
 	return LOW_HEIGHT
 
 

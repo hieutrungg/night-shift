@@ -32,6 +32,8 @@ class Trace:
 
 var den: Vector3
 var metal_zones: Array[Rect2] = []
+## The early-shift variant wakes it sooner.
+var wake_scale: float = 1.0
 
 var _target: Vector3
 var _path: PackedVector3Array = []
@@ -61,7 +63,7 @@ func hunt(delta: float) -> void:
 	match phase:
 		State.DORMANT:
 			var wake := GameConfig.SOLO_LISTENER_WAKE_DELAY_SEC if Net.is_solo else GameConfig.LISTENER_WAKE_DELAY_SEC
-			if elapsed >= wake:
+			if elapsed >= wake * wake_scale:
 				publish(State.LISTENING)
 		State.LISTENING, State.RETURNING:
 			if noise != Vector3.INF:
@@ -186,7 +188,8 @@ func _turn_towards(at: Vector3, delta: float) -> void:
 func build_rig() -> void:
 	var shell := IndustrialGraphics.textured_material(Color("#3d3a36"), IndustrialGraphics.Finish.METAL)
 	var skin := IndustrialGraphics.textured_material(Color("#6b5b4d"), IndustrialGraphics.Finish.WORKWEAR)
-	var membrane := IndustrialGraphics.material(Color("#6f5a4e"))
+	var membrane := IndustrialGraphics.material(Color("#5a3b35"))
+	membrane.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var claw := IndustrialGraphics.material(Color("#2a2522"))
 	_eyes = IndustrialGraphics.material(EYES_CALM, 0.4)
 	IndustrialGraphics.ellipsoid(_rig, Vector3(0, 0.36, 0.12), Vector3(0.92, 0.34, 1.25), shell)
@@ -200,12 +203,16 @@ func build_rig() -> void:
 	for side: float in [-1.0, 1.0]:
 		IndustrialGraphics.ellipsoid(_head, Vector3(side * 0.09, 0.05, -0.36), Vector3(0.06, 0.035, 0.05), _eyes)
 		var ear := Node3D.new()
-		ear.position = Vector3(side * 0.2, 0.06, -0.05)
+		ear.position = Vector3(side * 0.16, 0.08, 0.02)
+		# Swept back and out, like a bat's ear turned towards the floor.
+		ear.rotation = Vector3(0.35, side * 0.5, -side * 0.55)
 		_head.add_child(ear)
 		_ears.append(ear)
-		# Wide listening fans: they flare open when it hears something.
-		IndustrialGraphics.ellipsoid(ear, Vector3(side * 0.2, 0.08, 0), Vector3(0.42, 0.34, 0.05), membrane)
-		IndustrialGraphics.rod(ear, Vector3.ZERO, Vector3(side * 0.38, 0.2, 0), 0.02, 0.01, claw, 6)
+		# Ribbed listening fans: they flare open when it hears something.
+		IndustrialGraphics.ellipsoid(ear, Vector3(0, 0.22, 0), Vector3(0.24, 0.46, 0.02), membrane)
+		for spread: float in [-0.32, 0.0, 0.32]:
+			IndustrialGraphics.rod(ear, Vector3.ZERO, Vector3(sin(spread) * 0.42, cos(spread) * 0.42, 0.0),
+				0.018, 0.006, claw, 6)
 		for pair in 3:
 			_build_leg(side, 0.38 - pair * 0.34, skin, claw)
 

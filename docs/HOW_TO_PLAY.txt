@@ -84,6 +84,12 @@ READY TO LOAD, bring that same item to the truck. One job per shift pays $15
 into the supplies wallet when at least one worker extracts.
 Dead players watch the others (Space = next).
 
+FINAL SHIFT SHEET. After the Warehouse shift the results show one card per
+final site: Sewing Mill, Pump Station and Scrap Sorting Station. Each card
+names tonight's site condition, its risk, how much loot waits there and
+what changes. The menu choice is only the starting pick; the host makes the
+final choice on the sheet and everyone sees it.
+
 PUMP STATION (optional final shift). Pick the pump station as the final
 shift in the menu before starting solo or hosting. The first two shifts are Office and Warehouse.
 Watch the water timer. The low route is quicker when the basin is clear.
@@ -184,6 +190,11 @@ Mỗi ca có một phiếu việc phụ. Ở Văn phòng, bê đồ cồng kền
 Khi hàng hiện SẴN SÀNG GIAO, đưa đúng món đó lên xe. Nếu có người rút được,
 phiếu thưởng $15 vào quỹ vật tư.
 Người chết được xem góc nhìn người khác (Space = người tiếp theo).
+
+PHIẾU CA CUỐI. Sau ca Kho, màn kết quả hiện ba thẻ: Xưởng may, Trạm bơm
+và Trạm phân loại phế liệu. Mỗi thẻ ghi điều kiện của địa điểm đêm đó,
+mức rủi ro, số hàng đang chờ và điều thay đổi. Lựa chọn ở menu chỉ là
+chọn sẵn; host chốt trên phiếu và cả đội cùng thấy.
 
 TRẠM BƠM BỎ HOANG (tùy chọn ca cuối). Chọn Trạm bơm làm ca cuối ở menu
 trước khi chơi solo hoặc tạo phòng. Hai ca đầu vẫn là Văn phòng và Kho.

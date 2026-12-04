@@ -69,6 +69,8 @@ const FLOOR_THICKNESS: float = 0.01
 
 ## 0 picks new loot every round; any other value repeats the same loot.
 @export var item_seed: int = 0
+## Seeded site variant; -1 reads it from the layout message (tests may set it).
+@export var variant: int = -1
 ## Each round the real showroom mannequin may secretly take a decoy's place.
 ## Tests that need it at a known spot turn this off before adding the level.
 @export var shuffle_showroom: bool = true
@@ -278,6 +280,18 @@ func get_layout_fingerprint() -> String:
 
 func get_site() -> ShiftSites.Site:
 	return ShiftSites.Site.OFFICE
+
+
+func get_variant() -> int:
+	if variant < 0:
+		var current := Net.in_game and Net.level_id == get_site()
+		variant = ShiftSites.variant_from(get_site(), Net.layout_modules) if current else 0
+	return variant
+
+
+## Rows of this site's seeded variant (industrial sites).
+func _get_variant_rows() -> PackedStringArray:
+	return ShiftSites.rows_for(get_site(), ShiftSites.variant_modules(get_site(), get_variant()))
 
 
 ## Steps from the nearest outdoor cell (-1 for walls or unreachable cells).

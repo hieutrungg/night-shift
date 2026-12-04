@@ -26,7 +26,10 @@ func _ready() -> void:
 	var practice := "--practice" in OS.get_cmdline_user_args()
 	var combat := "--combat" in OS.get_cmdline_user_args()
 	var scrap := "--scrap" in OS.get_cmdline_user_args()
-	if scrap:
+	var sites := "--sites" in OS.get_cmdline_user_args()
+	if sites:
+		await _run_site_choice()
+	elif scrap:
 		await _run_scrap()
 	elif combat:
 		await _run_combat()
@@ -43,6 +46,8 @@ func _ready() -> void:
 		suite = "COMBAT SOLO SMOKE"
 	elif scrap:
 		suite = "SCRAP SOLO SMOKE"
+	elif sites:
+		suite = "SITE CHOICE SOLO SMOKE"
 	print("%s: %s (%d failed)" % [suite, "OK" if _failures == 0 else "FAILED", _failures])
 	get_tree().unload_current_scene()
 	for _frame in SHUTDOWN_FRAMES:
@@ -306,6 +311,69 @@ func _run_practice() -> void:
 	_check(not Net.is_practice(), "returning to menu clears the practice session")
 
 
+func _run_site_choice() -> void:
+	get_tree().change_scene_to_file(MENU_SCENE_PATH)
+	await get_tree().scene_changed
+	var menu := get_tree().current_scene
+	(menu.get_node(^"%SoloButton") as Button).pressed.emit()
+	var level := await _wait_for_level(-1)
+	for site: ShiftSites.Site in [ShiftSites.Site.OFFICE, ShiftSites.Site.WAREHOUSE]:
+		_check(level != null and level.get_site() == site, "shift %d runs at its fixed site" % (site + 1))
+		if level == null:
+			return
+		_start_shift(level)
+		_check(not Net.offers_site_choice(), "no site sheet while a shift runs")
+		level.get_round().finish(RoundManager.EndReason.TIME_UP, 1)
+		if site == ShiftSites.Site.WAREHOUSE:
+			break
+		_check(not Net.offers_site_choice(), "the first shift's results have no site sheet")
+		level = await _next_shift(level)
+	await get_tree().process_frame
+	var sheet := level._hud._site_sheet
+	_check(Net.offers_site_choice() and sheet.visible and sheet._cards.size() == ShiftSites.FINAL_SITES.size()
+		and not sheet._cards[0].disabled, "the warehouse results show one card per final site to the host")
+	var scrap_seed := Net.offered_seed(ShiftSites.Site.SCRAP)
+	var variant := ShiftSites.variant_for(ShiftSites.Site.SCRAP, scrap_seed)
+	await _save_sheet_shots(level)
+	_check(sheet._cards[2].text.contains(tr(ShiftSites.variant_key(ShiftSites.Site.SCRAP, variant)))
+		and sheet._cards[2].text.contains(tr(ShiftSites.RISK_KEYS[ShiftSites.risk_level(ShiftSites.Site.SCRAP, variant)])),
+		"the card names the seeded variant and its risk before the choice")
+	sheet._cards[2].pressed.emit()
+	await get_tree().process_frame
+	_check(Net.final_site == ShiftSites.Site.SCRAP and sheet._cards[2].button_pressed and not sheet._cards[0].button_pressed,
+		"the host's pick becomes the final site")
+	var scrap := await _next_shift(level) as ScrapYardLevel
+	_check(scrap != null and Net.contract.is_final_shift() and Net.layout_seed == scrap_seed
+		and scrap.get_variant() == variant, "the final shift loads the chosen site with the seed shown on its card")
+	if scrap != null:
+		var counts := ShiftSites.loot_counts(ShiftSites.rows_for(ShiftSites.Site.SCRAP,
+			ShiftSites.variant_modules(ShiftSites.Site.SCRAP, variant)))
+		_check(scrap.get_items().size() >= counts.x + counts.y, "the loot on the card is the loot in the level")
+		var wake_scale := GameConfig.LISTENER_EARLY_WAKE_SCALE if variant == 1 else 1.0
+		_check(is_equal_approx(scrap.listener.wake_scale, wake_scale), "the variant sets how soon the listener wakes")
+	await _check_leave()
+
+
+## Windowed runs with --shot=<dir> save the results screen in both languages.
+func _save_sheet_shots(level: GreyboxLevel) -> void:
+	var folder := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shot="):
+			folder = arg.trim_prefix("--shot=")
+	if folder.is_empty() or DisplayServer.get_name() == "headless":
+		return
+	DirAccess.make_dir_recursive_absolute(folder)
+	var original := TranslationServer.get_locale()
+	for locale: String in ["en", "vi"]:
+		TranslationServer.set_locale(locale)
+		level._hud._show_results()
+		for _frame in 6:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(folder.path_join("site_sheet_%s.png" % locale))
+	TranslationServer.set_locale(original)
+	level._hud._show_results()
+
+
 func _run_scrap() -> void:
 	get_tree().change_scene_to_file(MENU_SCENE_PATH)
 	await get_tree().scene_changed
@@ -449,7 +517,7 @@ func _check_pump_reserve(level: PumpStationLevel, player: Player) -> void:
 	_check(player._find_interactable() == panel.get_node(^"Interactable"), "the first-person ray finds the cabinet")
 	player._try_interact()
 	player._camera.rotation = Vector3.ZERO
-	var base := PumpWaterCycle.DURATIONS[PumpWaterCycle.Phase.LOW]
+	var base := water.durations[PumpWaterCycle.Phase.LOW]
 	_check(water.reserve_used and is_equal_approx(water.phase_duration(), base + PumpWaterCycle.RESERVE_SECONDS),
 		"using the cabinet grants exactly one eight-second reserve")
 	water.phase_elapsed = base + 0.1

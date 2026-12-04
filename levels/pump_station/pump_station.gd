@@ -9,6 +9,8 @@ const DECK_DEPTH: float = 0.18
 const RAMP_LENGTH: float = 1.45
 const PIPE_MOUTH: Vector3 = Vector3(19.12, 0.0, 11.57)
 const RESERVE_PANEL_POSITION: Vector3 = Vector3(13.35, 0.0, 5.80)
+## Variant 1: low water is short, high water long, same cycle length.
+const SHORT_LOW_DURATIONS: Array[float] = [12.0, 6.0, 22.0, 6.0]
 const ITEMS: Array[ItemData] = [
 	preload("res://features/items/data/spare_parts.tres"),
 	preload("res://features/items/data/bench_scale.tres"),
@@ -25,7 +27,7 @@ func get_site() -> ShiftSites.Site:
 
 
 func _get_layout() -> PackedStringArray:
-	return ShiftSites.rows_for(get_site())
+	return _get_variant_rows()
 
 
 func _get_sign_key() -> String:
@@ -109,6 +111,8 @@ func _setup_site() -> void:
 	water_cycle.name = "WaterCycle"
 	water_cycle.round_manager = get_round()
 	water_cycle.basin = BASIN
+	if get_variant() == 1:
+		water_cycle.durations.assign(SHORT_LOW_DURATIONS)
 	add_child(water_cycle)
 	reserve_panel = PumpReservePanel.new()
 	reserve_panel.name = "ReservePanel"

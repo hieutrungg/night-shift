@@ -232,3 +232,23 @@ ITEM_GEAR_CLUSTER,Gear cluster,Cụm bánh răng
 ITEM_CONTROL_BOARD,Control board,Bo mạch điều khiển
 ITEM_COPPER_COIL,Copper coil,Cuộn dây đồng
 ITEM_COMPACTOR_BALE,Compactor bale,Kiện máy ép
+ROUND_SITE_SHEET_HOST,Final shift sheet: choose where the crew goes,Phiếu ca cuối: chọn nơi đội sẽ đến
+ROUND_SITE_SHEET_WAIT,Final shift sheet: the host chooses the site,Phiếu ca cuối: host chọn địa điểm
+ROUND_SITE_RISK,Risk: {risk},Rủi ro: {risk}
+ROUND_SITE_LOOT,Loot: {small} items · {bulky} bulky,Hàng: {small} món nhỏ · {bulky} kiện lớn
+SITE_RISK_LOW,Low,Thấp
+SITE_RISK_MEDIUM,Medium,Vừa
+SITE_RISK_HIGH,High,Cao
+HUD_SITE_VARIANT,Site condition: {variant},Điều kiện: {variant}
+SITE_MILL_V0,Centre transfer doors,Cửa chuyển hàng ở giữa
+SITE_MILL_V0_NOTE,Transfer doors A and B stand near the middle of the cutting hall.,Cửa chuyển A và B nằm gần giữa xưởng cắt.
+SITE_MILL_V1,Side transfer doors,Cửa chuyển hàng sát hai bên
+SITE_MILL_V1_NOTE,"The transfer pair sits beside the side rooms: shorter from the corners, longer from the centre.","Cặp cửa chuyển nằm sát phòng bên: gần từ các góc, xa hơn từ giữa xưởng."
+SITE_PUMP_V0,Normal water rhythm,Nhịp nước thường
+SITE_PUMP_V0_NOTE,"Each cycle has 18 s of low water and 16 s flooded.","Mỗi vòng có 18 giây nước thấp và 16 giây ngập."
+SITE_PUMP_V1,Short low water,Nước thấp ngắn
+SITE_PUMP_V1_NOTE,"Only 12 s of low water and 22 s flooded, but three extra items wait in the deep north rooms.","Chỉ 12 giây nước thấp và 22 giây ngập, nhưng có thêm ba món hàng ở các phòng sâu phía bắc."
+SITE_SCRAP_V0,Quiet start,Khởi đầu yên ắng
+SITE_SCRAP_V0_NOTE,The Floor Listener sleeps for the usual time after the crew arrives.,Kẻ Nghe Sàn ngủ như thường lệ sau khi đội đến.
+SITE_SCRAP_V1,Light sleeper,Ngủ không sâu
+SITE_SCRAP_V1_NOTE,"The Floor Listener wakes much sooner, but three extra items lie on the steel floor.","Kẻ Nghe Sàn thức sớm hơn nhiều, nhưng có thêm ba món hàng trên sàn thép."

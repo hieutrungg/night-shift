@@ -30,7 +30,7 @@ func get_site() -> ShiftSites.Site:
 
 
 func _get_layout() -> PackedStringArray:
-	return ShiftSites.rows_for(get_site())
+	return _get_variant_rows()
 
 
 func _get_sign_key() -> String:
@@ -108,6 +108,8 @@ func _setup_site() -> void:
 	listener.round_manager = get_round()
 	listener.metal_zones.assign(METAL_ZONES)
 	listener.den = DEN
+	if get_variant() == 1:
+		listener.wake_scale = GameConfig.LISTENER_EARLY_WAKE_SCALE
 	listener.position = DEN
 	listener.rotation.y = PI
 	add_child(listener)

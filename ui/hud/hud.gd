@@ -11,6 +11,12 @@ const SECONDS_PER_MINUTE: int = 60
 const WARNING_BEEP_SECONDS: Array[int] = [60, 30]
 const FINAL_BEEP_SEC: int = 10
 const MALLET_FEEDBACK_SEC: float = 1.2
+const RESULTS_WIDTH: float = 460.0
+## The site sheet lays its three cards side by side.
+const SITE_SHEET_WIDTH: float = 880.0
+const RESULTS_SPACING: int = 14
+## Tighter rows keep the sheet and the shop on a 720p screen.
+const SITE_SHEET_SPACING: int = 8
 
 var _held_item: Item = null
 var _round: RoundManager = null
@@ -41,6 +47,7 @@ var _last_driver: int = 0
 var _quota_reached: bool = false
 var _pending_driver_notice: bool = false
 var _mallet_feedback: Tween
+var _site_sheet: SiteSheet
 
 @onready var _prompt_label: Label = %PromptLabel
 @onready var _held_label: Label = %HeldLabel
@@ -97,6 +104,12 @@ func _ready() -> void:
 		buttons[supply].pressed.connect(Net.order_supply.bind(supply))
 	Net.contract_changed.connect(_on_contract_changed)
 	Net.roster_changed.connect(_on_contract_changed)
+	Net.site_offer_changed.connect(_on_contract_changed)
+	_site_sheet = SiteSheet.new()
+	_site_sheet.name = "SiteSheet"
+	_site_sheet.visible = false
+	_supply_shop.add_sibling(_site_sheet)
+	_supply_shop.get_parent().move_child(_site_sheet, _supply_shop.get_index())
 	_refresh_held()
 	_create_trip_ui()
 
@@ -278,6 +291,7 @@ func _on_contract_changed() -> void:
 
 func _on_play_again_pressed() -> void:
 	_play_again_button.disabled = true
+	_site_sheet.lock()
 	var buttons := _supply_buttons()
 	for supply: int in buttons:
 		buttons[supply].disabled = true
@@ -320,6 +334,12 @@ func _show_results() -> void:
 	_supply_shop.visible = contract_active and may_continue and contract.settled and not contract.is_final_shift()
 	if _supply_shop.visible:
 		_refresh_shop(contract)
+	_site_sheet.visible = may_continue and Net.offers_site_choice()
+	if _site_sheet.visible:
+		_site_sheet.refresh()
+	var column := _supply_shop.get_parent() as Control
+	column.custom_minimum_size.x = SITE_SHEET_WIDTH if _site_sheet.visible else RESULTS_WIDTH
+	column.add_theme_constant_override(&"separation", SITE_SHEET_SPACING if _site_sheet.visible else RESULTS_SPACING)
 
 
 func _refresh_pump_results() -> void:
@@ -411,6 +431,9 @@ func _refresh_quota() -> void:
 			_contract_label.text += "\n" + _contract_totals(contract)
 		if _round.phase == RoundManager.Phase.ARRIVING:
 			_contract_label.text += "\n" + tr(ShiftSites.BRIEFS[Net.level_id])
+			var variant_key := ShiftSites.variant_key(Net.level_id, ShiftSites.variant_from(Net.level_id, Net.layout_modules))
+			if not variant_key.is_empty():
+				_contract_label.text += "\n" + tr("HUD_SITE_VARIANT").format({"variant": tr(variant_key)})
 		if not _death_panel.visible:
 			_refresh_supplies(contract)
 

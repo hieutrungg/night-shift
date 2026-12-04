@@ -2,6 +2,8 @@ class_name SewingMillLevel
 extends GreyboxLevel
 
 const GATES: Array[Vector2i] = [Vector2i(11, 10), Vector2i(20, 10)]
+## Variant 1 moves the transfer pair next to the side rooms.
+const SIDE_GATES: Array[Vector2i] = [Vector2i(9, 10), Vector2i(23, 10)]
 const ITEMS: Array[ItemData] = [
 	preload("res://features/items/data/sewing_guide.tres"),
 	preload("res://features/items/data/sewing_drive.tres"),
@@ -17,7 +19,7 @@ func get_site() -> ShiftSites.Site:
 
 
 func _get_layout() -> PackedStringArray:
-	return ShiftSites.rows_for(get_site())
+	return _get_variant_rows()
 
 
 func _get_item_pool() -> Array[ItemData]:
@@ -60,14 +62,15 @@ func _setup_site() -> void:
 	seam_stalker.name = "SeamStalker"
 	seam_stalker.level = self
 	seam_stalker.round_manager = get_round()
-	for index in GATES.size():
-		var cell := GATES[index]
+	var gates := SIDE_GATES if get_variant() == 1 else GATES
+	for index in gates.size():
+		var cell := gates[index]
 		var doorway := _cell_center(cell.x, cell.y)
 		var key := "WORLD_TRANSFER_A" if index == 0 else "WORLD_TRANSFER_B"
 		_mark_transfer(doorway, key)
 		seam_stalker.doors.append(get_node(NodePath("Door_%d_%d" % [cell.x, cell.y])) as Door)
 		seam_stalker.anchors.append(doorway + Vector3(0.0, 0.03, 0.87))
-	seam_stalker.position = seam_stalker.anchors[posmod(Net.layout_seed, GATES.size())]
+	seam_stalker.position = seam_stalker.anchors[posmod(Net.layout_seed, gates.size())]
 	seam_stalker.rotation.y = PI
 	add_child(seam_stalker)
 	if multiplayer.is_server():

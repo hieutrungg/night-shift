@@ -17,6 +17,7 @@ signal pump_reserve_requested(peer_id: int)
 signal mallet_swing_requested(peer_id: int)
 signal survey_requested(peer_id: int, post: int)
 signal survey_report_received(post: int, sender: int, at_sec: float)
+signal site_offer_changed
 
 const MENU_SCENE_PATH: String = "res://ui/main_menu/main_menu.tscn"
 const NO_PRACTICE: int = -1
@@ -42,6 +43,10 @@ var layout_seed: int = 0
 var layout_modules: PackedInt32Array = []
 var layout_rows: PackedStringArray = []
 var layout_code: String = ""
+## Seeds rolled for each of ShiftSites.FINAL_SITES before the final shift, so the
+## sheet can name every variant before the host chooses.
+var site_offer: PackedInt32Array = []
+var _offer_shift: Vector2i = Vector2i(-1, -1)
 ## Translation key explaining why the last session ended; the menu shows it once.
 var last_end_reason_key: String = ""
 
@@ -216,6 +221,57 @@ func settle_contract_shift(credited: int, work_order_reward: int) -> void:
 		return
 	if contract.settle(credited, work_order_reward):
 		_broadcast_contract()
+		if not is_practice() and contract.shift == contract.shift_count - 1:
+			_roll_site_offer()
+
+
+## True while the results of the shift before the final one show the site sheet.
+func offers_site_choice() -> bool:
+	return in_game and not is_practice() and contract.is_active() and contract.settled 		and contract.shift == contract.shift_count - 1 and _offer_shift == Vector2i(contract.id, contract.shift) 		and site_offer.size() == ShiftSites.FINAL_SITES.size()
+
+
+func offered_seed(site: ShiftSites.Site) -> int:
+	var index := ShiftSites.FINAL_SITES.find(site)
+	return site_offer[index] if index >= 0 and index < site_offer.size() else 0
+
+
+## Only the host picks; everyone else sees the choice on the same sheet.
+func choose_final_site(site: ShiftSites.Site) -> void:
+	_request_final_site.rpc_id(1, contract.id, contract.shift, site)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _request_final_site(contract_id: int, shift: int, site: int) -> void:
+	if not multiplayer.is_server() or multiplayer.get_remote_sender_id() != 1:
+		return
+	if not contract.matches(contract_id, shift) or not offers_site_choice() or _restarting_match 			or not ShiftSites.FINAL_SITES.has(site as ShiftSites.Site):
+		return
+	final_site = site as ShiftSites.Site
+	_broadcast_site_offer()
+
+
+func _roll_site_offer() -> void:
+	site_offer.clear()
+	for _site in ShiftSites.FINAL_SITES:
+		site_offer.append(int(randi()) + 1)
+	_offer_shift = Vector2i(contract.id, contract.shift)
+	_broadcast_site_offer()
+
+
+func _broadcast_site_offer() -> void:
+	for peer_id in _remote_players():
+		_sync_site_offer.rpc_id(peer_id, contract.id, contract.shift, site_offer, final_site)
+	site_offer_changed.emit()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _sync_site_offer(contract_id: int, shift: int, seeds: PackedInt32Array, chosen: int) -> void:
+	if not ShiftSites.FINAL_SITES.has(chosen as ShiftSites.Site) or seeds.size() != ShiftSites.FINAL_SITES.size():
+		return
+	site_offer = seeds
+	_offer_shift = Vector2i(contract_id, shift)
+	final_site = chosen as ShiftSites.Site
+	site_offer_changed.emit()
 
 
 func can_order_supply(supply: int) -> bool:
@@ -632,7 +688,9 @@ func _broadcast_begin_game(seed_value: int = 0) -> void:
 	var site := ShiftSites.for_shift(next_shift, final_site)
 	if is_practice():
 		site = practice_site as ShiftSites.Site
-	var modules := PackedInt32Array()
+	elif next_shift == contract.shift_count and offers_site_choice() and offered_seed(site) != 0:
+		seed_value = offered_seed(site)
+	var modules := ShiftSites.variant_modules(site, ShiftSites.variant_for(site, seed_value))
 	if site == ShiftSites.Site.OFFICE:
 		modules = layout_modules if replay else OfficeLayout.choose(seed_value, layout_modules)
 	var code := ShiftSites.fingerprint(site, ShiftSites.rows_for(site, modules))
@@ -715,6 +773,8 @@ func _close_peer() -> void:
 	layout_modules = PackedInt32Array()
 	layout_rows = PackedStringArray()
 	layout_code = ""
+	site_offer = PackedInt32Array()
+	_offer_shift = Vector2i(-1, -1)
 
 
 func _set_window_title(player_name: String) -> void:

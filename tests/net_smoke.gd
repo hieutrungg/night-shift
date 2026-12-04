@@ -229,7 +229,7 @@ func _run_host_practice() -> void:
 		"host derives the route report from actual replicated movement and deposit")
 	_check(report.size() == PumpRouteReport.SUMMARY_SIZE and report[PumpRouteReport.RESERVE_USED_INDEX] == 1
 		and report[PumpRouteReport.RESERVE_CROSSINGS_INDEX] == 1
-		and is_equal_approx(pump.water_cycle.phase_duration(), _extended_low_duration()),
+		and is_equal_approx(pump.water_cycle.phase_duration(), _extended_low_duration(pump.water_cycle)),
 		"two client requests spend one reserve, and the loaded crossing counts in its window")
 	var old_id := pump.get_instance_id()
 	var seed_value := Net.layout_seed
@@ -314,12 +314,12 @@ func _activate_practice_reserve(level: PumpStationLevel) -> void:
 		_check(await _wait_until(func() -> bool: return water.reserve_used, 9.0), "teammate activates the reserve first")
 	Net.request_pump_reserve()
 	var used := await _wait_until(func() -> bool: return water.reserve_used, 3.0)
-	_check(used and is_equal_approx(water.phase_duration(), _extended_low_duration()),
+	_check(used and is_equal_approx(water.phase_duration(), _extended_low_duration(water)),
 		"the client receives one extra low-water window")
 
 
-func _extended_low_duration() -> float:
-	return PumpWaterCycle.DURATIONS[PumpWaterCycle.Phase.LOW] + PumpWaterCycle.RESERVE_SECONDS
+func _extended_low_duration(water: PumpWaterCycle) -> float:
+	return water.durations[PumpWaterCycle.Phase.LOW] + PumpWaterCycle.RESERVE_SECONDS
 
 
 func _wait_for_practice(old_id: int) -> PumpStationLevel:
@@ -481,13 +481,20 @@ func _run_host_contract_tail() -> void:
 	_check(Net.contract.last_work_order_reward == GameConfig.WORK_ORDER_REWARD
 		and Net.contract.credits == before + round_manager.collected + GameConfig.WORK_ORDER_REWARD,
 		"the host pays the warehouse work order once")
+	var offered := await _wait_until(func() -> bool: return Net.offers_site_choice(), 3.0)
+	var final_seed := Net.offered_seed(_final_site)
+	Net.choose_final_site(_final_site)
 	await _seconds(POSITION_SETTLE_SEC)
+	_check(offered and final_seed != 0 and Net.final_site == _final_site,
+		"the host offers a seeded site sheet and only its own pick counts")
 	second.restart_round()
 	var third := await _wait_for_final_shift()
 	_check(third != null, "two players can finish loading the contract's final shift")
 	if third == null:
 		return
 	_check_site(third, _final_site)
+	_check(Net.layout_seed == final_seed and third.get_variant() == ShiftSites.variant_for(_final_site, final_seed),
+		"the final shift uses the seed and variant from the sheet")
 	_check(not third.get_round().work_order_completed and Net.contract.last_work_order_reward == 0,
 		"the next shift starts without the warehouse work order")
 	if third is PumpStationLevel:
@@ -524,7 +531,7 @@ func _run_host_pump(level: PumpStationLevel) -> void:
 	for expected: PumpWaterCycle.Phase in [
 		PumpWaterCycle.Phase.RISING, PumpWaterCycle.Phase.HIGH, PumpWaterCycle.Phase.FALLING, PumpWaterCycle.Phase.LOW,
 	]:
-		water.phase_elapsed = PumpWaterCycle.DURATIONS[water.phase]
+		water.phase_elapsed = water.durations[water.phase]
 		await _seconds(0.9)
 		_check(water.phase == expected, "host publishes pump phase %d" % expected)
 	var crawler := level.crawler
@@ -705,12 +712,22 @@ func _run_client_contract_tail(second: GreyboxLevel) -> void:
 	_check(second_round.work_order_completed and Net.contract.last_work_order_reward == GameConfig.WORK_ORDER_REWARD
 		and second._hud._result_detail.text.contains(tr("ROUND_WORK_ORDER_REWARD").format({"reward": GameConfig.WORK_ORDER_REWARD})),
 		"the extraction reward and results reach the surviving client")
+	var offered := await _wait_until(func() -> bool: return Net.offers_site_choice(), 5.0)
+	var sheet := second._hud._site_sheet
+	_check(offered and sheet.visible and Net.final_site == _final_site
+		and sheet._cards.all(func(card: Button) -> bool: return card.disabled),
+		"the client sees the host's site sheet without picking")
+	var sheet_seed := Net.offered_seed(_final_site)
+	var other := ShiftSites.FINAL_SITES[(ShiftSites.FINAL_SITES.find(_final_site) + 1) % ShiftSites.FINAL_SITES.size()]
+	Net.choose_final_site(other)
 	var third := await _wait_for_final_shift()
 	_check(third != null, "two-player crew reaches the third shift on the client")
 	if third == null:
 		return
 	_check_crew_slots()
 	_check_site(third, _final_site)
+	_check(Net.layout_seed == sheet_seed and third.get_variant() == ShiftSites.variant_for(_final_site, sheet_seed),
+		"every client loads the variant named on its sheet")
 	var zone := "WORLD_PUMP_HANDOFF" if _final_site == ShiftSites.Site.PUMP else "WORLD_DISPATCH_VIEW"
 	_check(not third.get_dispatch().lamp_on and third.get_dispatch().selected_zone == 0
 		and third.get_dispatch().zone_key(0) == zone, "the final site clears old dispatch state")
@@ -893,8 +910,14 @@ func _check_office_layout(level: GreyboxLevel) -> void:
 
 func _check_site(level: GreyboxLevel, site: ShiftSites.Site) -> void:
 	_check(level != null and level.get_site() == site and Net.level_id == site
-		and level.get_layout_fingerprint() == Net.layout_code and _count_loot(level) == ITEM_COUNT
+		and level.get_layout_fingerprint() == Net.layout_code and _count_loot(level) == _layout_loot()
 		and level.get_monsters().is_empty(), "industrial site %d matches the host layout and loot" % site)
+
+
+## Loot the host's rows promise; seeded variants stock extra items.
+func _layout_loot() -> int:
+	var counts := ShiftSites.loot_counts(Net.layout_rows)
+	return counts.x + counts.y
 
 
 func _count_loot(level: GreyboxLevel) -> int:

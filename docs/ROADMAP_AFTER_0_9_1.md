@@ -127,6 +127,20 @@ Cạnh bảng điều phối trên xe có **sơ đồ khảo sát**. Sơ đồ v
 
 Chưa làm trong bước này: ghi số lần báo vị trí vào log chơi thử, chọn trạm bằng tay cho từng màn, và nghiệm thu hai tình huống Xưởng/Trạm bơm qua Radmin.
 
+### 0.20.0 — Chọn địa điểm và mức rủi ro (bước đầu)
+
+Sau ca Kho, màn kết quả hiện **phiếu ca cuối** với ba thẻ (Xưởng may, Trạm bơm, Trạm phế liệu). Khi ca 2 được chốt, host tung trước một seed cho mỗi địa điểm, nên mỗi thẻ nêu được biến thể sẽ gặp, mức rủi ro, số món nhỏ và kiện lớn đếm từ đúng bố cục, và câu mô tả lời/lỗ. Chỉ host bấm chọn; client thấy cùng phiếu, thẻ bị khóa. Lựa chọn ở menu là chọn sẵn. Ca cuối tải đúng seed trên thẻ, và HUD đầu ca ghi "Điều kiện: …" để tái hiện.
+
+| Địa điểm | Biến thể 0 | Biến thể 1 |
+| --- | --- | --- |
+| Xưởng may | Cửa chuyển hàng ở giữa (rủi ro vừa) | Cửa chuyển sát hai bên phòng (rủi ro vừa, đổi tuyến) |
+| Trạm bơm | Nhịp nước thường 18/6/16/6 giây (vừa) | Nước thấp 12 giây, ngập 22 giây, thêm 3 món ở phòng sâu phía bắc (cao) |
+| Trạm phế liệu | Kẻ Nghe Sàn ngủ như thường (vừa) | Thức sau 40% thời gian thường, thêm 3 món trên sàn thép (cao) |
+
+Biến thể đi qua danh sách mô-đun của `_begin_game`, nên đổi hàng bố cục và mã kiểm tra; sai thì vẫn báo `ERR_LAYOUT_MISMATCH`. Kiểm tra: 100 seed mỗi địa điểm cho ra biến thể hợp lệ có mã khác nhau; cả hai biến thể của từng màn có đường từ xe tới mọi món, tuyến bê kiện lớn khi cửa tắt đóng, và trạm khảo sát đến được. Test mạng kiểm tra client không chọn được và mọi máy tải cùng seed, cùng biến thể.
+
+Chưa làm trong bước này: biến thể thứ ba, đổi vị trí cụm van, cho cả đội bỏ phiếu thay vì host chốt, và buổi chơi thử Radmin để cân lời/lỗ của từng biến thể.
+
 ### 0.19.0 — Trạm phân loại phế liệu (bước đầu)
 
 Phase 4 làm trước phase 3 theo yêu cầu, nên phase 3 dời sang 0.20.0. Nghiên cứu cách Lethal Company dựng map và thiết kế chi tiết nằm ở [SCRAP_YARD_PLAN.md](SCRAP_YARD_PLAN.md).
@@ -135,4 +149,4 @@ Menu cho chọn màn ca cuối: Xưởng may, Trạm bơm hoặc Trạm phân lo
 
 **Kẻ Nghe Sàn** ngủ ở hố bảo trì `GameConfig.LISTENER_WAKE_DELAY_SEC` giây đầu ca. Host lấy mẫu vị trí người chơi đã đồng bộ theo cửa sổ 0,25 giây. Chạy nhanh hơn `LISTENER_RUN_SPEED` hoặc tiếp đất trên sàn thép là có tiếng; bước dịch chuyển (lên/xuống xe) bị bỏ qua. Nó quay đầu 1,1 giây (một mình 1,6 giây), mắt đỏ và rít, rồi lao theo navmesh tới **chỗ phát tiếng**, không bám theo người. Lục tìm 3,5 giây rồi bò về hố. Đụng sát nó khi đang nghe cũng tính là tiếng. Búa cần `LISTENER_HITS` cú. Phiếu việc phụ: bê kiện máy ép có dấu qua hành lang kiểm định từ bắc xuống nam.
 
-Chưa làm trong bước này: phiếu rủi ro khi chọn địa điểm (phase 3), biến thể bố cục theo seed, âm thanh thu sẵn riêng cho quái, ảnh chụp kiểm tra hình ảnh và buổi chơi thử Radmin trên màn mới.
+Chưa làm trong bước này: âm thanh thu sẵn riêng cho quái, ảnh chụp kiểm tra hình ảnh và buổi chơi thử Radmin trên màn mới.

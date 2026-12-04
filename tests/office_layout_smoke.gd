@@ -133,36 +133,62 @@ func _check_world(level: GreyboxLevel, plan: PackedInt32Array, code: String) -> 
 
 
 func _check_industrial_routes() -> void:
+	_check_variant_seeds()
 	for site: ShiftSites.Site in [ShiftSites.Site.WAREHOUSE, ShiftSites.Site.MILL, ShiftSites.Site.PUMP,
 			ShiftSites.Site.SCRAP]:
-		var scene := load(ShiftSites.SCENES[site]) as PackedScene
-		var level := scene.instantiate() as GreyboxLevel
-		Net.players[1] = "Route tester"
-		Net._loaded_peers.clear()
-		add_child(level)
-		var trip := level.get_trip()
-		trip.motion_tween.kill()
-		trip.van.position = trip.parked_position
-		trip.van.rotation.y = 0.0
-		var entrance := level.get_node(^"Door_16_20") as Door
-		entrance.open_by_host()
-		entrance._tween.custom_step(entrance.swing_time + 0.1)
-		var targets: Array[Vector3] = []
-		targets.append_array(level.get_item_spawns())
-		targets.append_array(level.get_bulky_spawns())
-		var truck := trip.van.approach_point()
-		var deadline := Time.get_ticks_msec() + int(NAV_SYNC_TIMEOUT_SEC * 1000.0)
-		while NavigationServer3D.map_get_path(level.get_world_3d().navigation_map, truck, targets[0], true).is_empty() \
-				and Time.get_ticks_msec() < deadline:
-			await get_tree().physics_frame
-		_check(targets.size() == 17 and _has_navigation(level, truck, targets),
-			"site %d connects the van to all 17 loot points" % site)
-		_check(_has_carry_route(level, truck), "site %d has a full-size carry route with shortcut gates closed" % site)
-		_check_survey(level, truck, "site %d" % site)
-		level.queue_free()
-		await get_tree().process_frame
-		await get_tree().process_frame
+		for variant in ShiftSites.variant_count(site):
+			await _check_industrial_site(site, variant)
 	Net.leave()
+
+
+## Every seed maps to a valid variant whose layout differs from the others.
+func _check_variant_seeds() -> void:
+	var healthy := true
+	for site: ShiftSites.Site in ShiftSites.FINAL_SITES:
+		var codes: Dictionary[int, String] = {}
+		for seed_value in range(1, SEEDS + 1):
+			var variant := ShiftSites.variant_for(site, seed_value)
+			var rows := ShiftSites.rows_for(site, ShiftSites.variant_modules(site, variant))
+			healthy = healthy and not rows.is_empty() and not tr(ShiftSites.variant_key(site, variant)).is_empty()
+			codes[variant] = ShiftSites.fingerprint(site, rows)
+		healthy = healthy and codes.size() == ShiftSites.variant_count(site) and codes[0] != codes[1]
+	healthy = healthy and ShiftSites.rows_for(ShiftSites.Site.PUMP, PackedInt32Array([0])).is_empty()
+	healthy = healthy and ShiftSites.rows_for(ShiftSites.Site.PUMP, PackedInt32Array([7])).is_empty()
+	_check(healthy, "%d seeds per final site give known variants with distinct fingerprints" % SEEDS)
+
+
+func _check_industrial_site(site: ShiftSites.Site, variant: int) -> void:
+	var label := "site %d variant %d" % [site, variant]
+	var scene := load(ShiftSites.SCENES[site]) as PackedScene
+	var level := scene.instantiate() as GreyboxLevel
+	level.variant = variant
+	Net.players[1] = "Route tester"
+	Net._loaded_peers.clear()
+	add_child(level)
+	var trip := level.get_trip()
+	trip.motion_tween.kill()
+	trip.van.position = trip.parked_position
+	trip.van.rotation.y = 0.0
+	var entrance := level.get_node(^"Door_16_20") as Door
+	entrance.open_by_host()
+	entrance._tween.custom_step(entrance.swing_time + 0.1)
+	var targets: Array[Vector3] = []
+	targets.append_array(level.get_item_spawns())
+	targets.append_array(level.get_bulky_spawns())
+	var counts := ShiftSites.loot_counts(ShiftSites.rows_for(site, ShiftSites.variant_modules(site, variant)))
+	var truck := trip.van.approach_point()
+	var deadline := Time.get_ticks_msec() + int(NAV_SYNC_TIMEOUT_SEC * 1000.0)
+	while NavigationServer3D.map_get_path(level.get_world_3d().navigation_map, truck, targets[0], true).is_empty() 			and Time.get_ticks_msec() < deadline:
+		await get_tree().physics_frame
+	_check(targets.size() == counts.x + counts.y and targets.size() >= 17 and _has_navigation(level, truck, targets),
+		"%s connects the van to all %d loot points" % [label, targets.size()])
+	_check(_has_carry_route(level, truck), "%s has a full-size carry route with shortcut gates closed" % label)
+	_check_survey(level, truck, label)
+	level.queue_free()
+	# The next site bakes into the same world, so wait until these bodies are gone.
+	await level.tree_exited
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 
 
 ## Posts hang on a wall beside reachable floor, clear of decor, with the exit arrow along the way out.

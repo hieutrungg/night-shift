@@ -4,7 +4,7 @@ extends RefCounted
 
 enum Site { OFFICE, WAREHOUSE, MILL, PUMP, SCRAP }
 
-const VERSION: int = 4
+const VERSION: int = 5
 const SCENES: PackedStringArray = [
 	"res://levels/greybox_01/greybox_01.tscn",
 	"res://levels/warehouse/warehouse.tscn",
@@ -162,6 +162,17 @@ const SCRAP_ROWS: PackedStringArray = [
 
 ## Sites a contract may end on, offered in the menu in this order.
 const FINAL_SITES: Array[Site] = [Site.MILL, Site.PUMP, Site.SCRAP]
+const RISK_KEYS: PackedStringArray = ["SITE_RISK_LOW", "SITE_RISK_MEDIUM", "SITE_RISK_HIGH"]
+## Cell edits per seeded variant; variant 0 of every site is its base layout.
+const MILL_SIDE_GATES: Dictionary[Vector2i, String] = {
+	Vector2i(11, 10): "#", Vector2i(20, 10): "#", Vector2i(9, 10): "D", Vector2i(23, 10): "D",
+}
+const PUMP_DEEP_STOCK: Dictionary[Vector2i, String] = {
+	Vector2i(26, 2): "i", Vector2i(30, 1): "i", Vector2i(12, 5): "i",
+}
+const SCRAP_STEEL_STOCK: Dictionary[Vector2i, String] = {
+	Vector2i(24, 6): "i", Vector2i(13, 8): "i", Vector2i(19, 12): "i",
+}
 
 
 static func has_site(site: int) -> bool:
@@ -175,13 +186,82 @@ static func for_shift(shift_number: int, final_site: Site = Site.MILL) -> Site:
 
 
 static func rows_for(site: int, modules: PackedInt32Array = PackedInt32Array()) -> PackedStringArray:
+	if site == Site.OFFICE:
+		return OfficeLayout.assemble(modules)
+	var variant := variant_from(site, modules)
+	if modules.size() > 1 or variant < 0 or variant >= variant_count(site) or (modules.size() == 1 and variant == 0):
+		return PackedStringArray()
+	var rows := PackedStringArray()
 	match site:
-		Site.OFFICE: return OfficeLayout.assemble(modules)
-		Site.WAREHOUSE: return WAREHOUSE_ROWS.duplicate() if modules.is_empty() else PackedStringArray()
-		Site.MILL: return MILL_ROWS.duplicate() if modules.is_empty() else PackedStringArray()
-		Site.PUMP: return PUMP_ROWS.duplicate() if modules.is_empty() else PackedStringArray()
-		Site.SCRAP: return SCRAP_ROWS.duplicate() if modules.is_empty() else PackedStringArray()
-	return PackedStringArray()
+		Site.WAREHOUSE: rows = WAREHOUSE_ROWS.duplicate()
+		Site.MILL: rows = MILL_ROWS.duplicate()
+		Site.PUMP: rows = PUMP_ROWS.duplicate()
+		Site.SCRAP: rows = SCRAP_ROWS.duplicate()
+	if variant > 0:
+		_apply_edits(rows, _variant_edits(site))
+	return rows
+
+
+## Industrial sites have two seeded variants; the office varies by modules instead.
+static func variant_count(site: int) -> int:
+	return 2 if FINAL_SITES.has(site as Site) else 1
+
+
+static func variant_for(site: int, seed_value: int) -> int:
+	return posmod(seed_value, variant_count(site))
+
+
+## The layout message carries the variant as the module list, so it is part of
+## the rows every peer checks against the fingerprint.
+static func variant_modules(site: int, variant: int) -> PackedInt32Array:
+	return PackedInt32Array([variant]) if site != Site.OFFICE and variant > 0 else PackedInt32Array()
+
+
+static func variant_from(site: int, modules: PackedInt32Array) -> int:
+	return modules[0] if site != Site.OFFICE and modules.size() == 1 else 0
+
+
+static func variant_key(site: int, variant: int) -> String:
+	return "SITE_%s_V%d" % [_site_code(site), variant] if variant_count(site) > 1 else ""
+
+
+static func variant_note_key(site: int, variant: int) -> String:
+	return variant_key(site, variant) + "_NOTE" if variant_count(site) > 1 else ""
+
+
+## Index into RISK_KEYS: the risky variant of each final site trades danger for loot.
+static func risk_level(site: int, variant: int) -> int:
+	match site:
+		Site.OFFICE, Site.WAREHOUSE: return 0
+		Site.MILL: return 1
+	return 2 if variant > 0 else 1
+
+
+## Small and bulky loot spawns, read from the rows so the sheet matches the level.
+static func loot_counts(rows: PackedStringArray) -> Vector2i:
+	var counts := Vector2i.ZERO
+	for row in rows:
+		counts.x += row.count("i")
+		counts.y += row.count("B")
+	return counts
+
+
+static func _site_code(site: int) -> String:
+	return Site.keys()[site] as String
+
+
+static func _variant_edits(site: int) -> Dictionary[Vector2i, String]:
+	match site:
+		Site.MILL: return MILL_SIDE_GATES
+		Site.PUMP: return PUMP_DEEP_STOCK
+		Site.SCRAP: return SCRAP_STEEL_STOCK
+	return {}
+
+
+static func _apply_edits(rows: PackedStringArray, edits: Dictionary[Vector2i, String]) -> void:
+	for cell: Vector2i in edits:
+		var line := rows[cell.y]
+		rows[cell.y] = line.left(cell.x) + edits[cell] + line.substr(cell.x + 1)
 
 
 static func fingerprint(site: int, rows: PackedStringArray) -> String:
