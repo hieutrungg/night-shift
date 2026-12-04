@@ -84,8 +84,8 @@ READY TO LOAD, bring that same item to the truck. One job per shift pays $15
 into the supplies wallet when at least one worker extracts.
 Dead players watch the others (Space = next).
 
-PUMP STATION (optional final shift). Tick the pump station option before
-starting solo or hosting. The first two shifts are Office and Warehouse.
+PUMP STATION (optional final shift). Pick the pump station as the final
+shift in the menu before starting solo or hosting. The first two shifts are Office and Warehouse.
 Watch the water timer. The low route is quicker when the basin is clear.
 Deep water slows workers and the Pipe Crawler hunts inside the basin.
 The raised maintenance deck stays dry. Carry a marked valve across it
@@ -93,6 +93,16 @@ toward the truck to earn the optional job reward.
 The reserve pump cabinet is just before the north end of the low route.
 Press E at the cabinet in low water to extend that phase by 8 seconds once
 per shift. The results count loaded crossings completed in the added time.
+
+SCRAP SORTING STATION (optional final shift). Pick it as the final shift
+in the menu. Something blind sleeps in the maintenance pit. Once awake it
+listens to the yellow-edged steel floor: running or landing a jump there
+makes it turn its head, eyes red, then charge the spot it heard. Walking,
+crouching and carrying a bulky bale are quiet. Rubber floors are always
+quiet. The conveyor can only be crossed at the steel gap in the middle or
+the rubber gap at the west wall. A fire exit opens at the south-west
+corner. Carry a marked compactor bale south through the rubber inspection
+corridor on the east side to earn the optional job reward.
 
 PRACTICE. Choose Single-shift practice and a site before playing solo or
 hosting. Your team starts at that site with one of each supply. The
@@ -175,14 +185,23 @@ Khi hàng hiện SẴN SÀNG GIAO, đưa đúng món đó lên xe. Nếu có ng�
 phiếu thưởng $15 vào quỹ vật tư.
 Người chết được xem góc nhìn người khác (Space = người tiếp theo).
 
-TRẠM BƠM BỎ HOANG (tùy chọn ca cuối). Tích chọn Trạm bơm ở menu trước
-khi chơi solo hoặc tạo phòng. Hai ca đầu vẫn là Văn phòng và Kho.
+TRẠM BƠM BỎ HOANG (tùy chọn ca cuối). Chọn Trạm bơm làm ca cuối ở menu
+trước khi chơi solo hoặc tạo phòng. Hai ca đầu vẫn là Văn phòng và Kho.
 Xem đồng hồ mực nước. Lối thấp nhanh hơn khi nước thấp. Lúc ngập, người
 đi chậm và Bọ Ẩm Ống săn trong bể. Sàn bảo trì cao luôn khô. Bê cụm van
 có dấu qua sàn bảo trì theo hướng ra xe để làm phiếu việc phụ.
 Tủ bơm dự phòng nằm ngay trước đầu bắc lối thấp. Bấm E khi nước thấp
 để kéo dài pha đó thêm 8 giây, mỗi ca dùng một lần. Kết quả ghi số lượt
 bê hàng qua hết lối thấp trong thời gian thêm.
+
+TRẠM PHÂN LOẠI PHẾ LIỆU (tùy chọn ca cuối). Chọn màn này làm ca cuối ở
+menu. Một sinh vật mù ngủ trong hố bảo trì. Khi thức, nó nghe sàn thép
+viền vàng: chạy hoặc nhảy rồi tiếp đất trên đó làm nó quay đầu, mắt đỏ,
+rồi lao tới chỗ phát ra tiếng. Đi bộ, ngồi và bê kiện cồng kềnh thì êm.
+Sàn cao su luôn êm. Băng chuyền chỉ qua được ở khe thép giữa hoặc khe
+cao su sát tường tây. Lối thoát hiểm ở góc tây nam. Bê kiện máy ép có
+dấu theo hành lang kiểm định lát cao su phía đông về hướng nam để làm
+phiếu việc phụ.
 
 DIỄN TẬP. Chọn Diễn tập một ca và địa điểm trước khi chơi một mình
 hoặc tạo phòng. Đội vào thẳng màn đã chọn với một món mỗi loại vật tư.

@@ -133,7 +133,8 @@ func _check_world(level: GreyboxLevel, plan: PackedInt32Array, code: String) -> 
 
 
 func _check_industrial_routes() -> void:
-	for site: ShiftSites.Site in [ShiftSites.Site.WAREHOUSE, ShiftSites.Site.MILL, ShiftSites.Site.PUMP]:
+	for site: ShiftSites.Site in [ShiftSites.Site.WAREHOUSE, ShiftSites.Site.MILL, ShiftSites.Site.PUMP,
+			ShiftSites.Site.SCRAP]:
 		var scene := load(ShiftSites.SCENES[site]) as PackedScene
 		var level := scene.instantiate() as GreyboxLevel
 		Net.players[1] = "Route tester"

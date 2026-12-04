@@ -87,8 +87,8 @@ Thứ tự bàn giao là **trang bị → thông tin → lựa chọn địa đi
 | --- | --- | --- |
 | **1 · 0.17.0 — Trang bị và giao nhận** | 6–8 ngày | Danh mục vật tư có giá, lượng đặt và trạng thái giao. Quỹ chung thanh toán cuối ca. Hàng giao cạnh xe vào ca sau. Thêm **đèn pin tầm xa** với chùm sáng hẹp và pin giới hạn, cùng **cọc phản quang** đặt ở chỗ rẽ. Cho thử trang bị trong Diễn tập. |
 | **2 · 0.18.0 — Điều phối và khảo sát** | 6–9 ngày | Nâng cấp bảng ca thành sơ đồ khu đã khảo sát. Hiện số áo đồng đội, vị trí báo gần nhất kèm thời điểm và điểm cần bàn giao. Người trong màn gửi vị trí bằng trạm khảo sát. Solo xem hướng về lối ra tại các trạm đã dùng. |
-| **3 · 0.19.0 — Chọn địa điểm và mức rủi ro** | 7–10 ngày | Sau ca Kho, đội chọn Xưởng may hoặc Trạm bơm dựa trên điều kiện, giá trị hàng và nguy cơ ghi trên phiếu ca. Mỗi nơi có một biến thể do host chọn theo seed. Xưởng đổi cặp cửa chuyển hàng. Trạm bơm đổi nhịp nước hoặc vị trí cụm van trong phạm vi đã định. |
-| **4 · 0.20.0 — Trạm phân loại phế liệu** | 10–15 ngày | Một màn công nghiệp có đường băng chuyền ngắn, nền kim loại ồn và hành lang kiểm định xa hơn. Quái nguyên bản **Kẻ Nghe Sàn** lần theo tiếng chạy hoặc tiếp đất trên sàn kim loại. Đội có thể đi chậm, vòng qua hành lang hoặc phối hợp dùng búa. Thêm một phiếu đưa kiện máy ép về xe qua hành lang kiểm định. |
+| **3 · 0.20.0 — Chọn địa điểm và mức rủi ro** | 7–10 ngày | Sau ca Kho, đội chọn Xưởng may hoặc Trạm bơm dựa trên điều kiện, giá trị hàng và nguy cơ ghi trên phiếu ca. Mỗi nơi có một biến thể do host chọn theo seed. Xưởng đổi cặp cửa chuyển hàng. Trạm bơm đổi nhịp nước hoặc vị trí cụm van trong phạm vi đã định. |
+| **4 · 0.19.0 — Trạm phân loại phế liệu** (làm trước phase 3) | 10–15 ngày | Một màn công nghiệp có đường băng chuyền ngắn, nền kim loại ồn và hành lang kiểm định xa hơn. Quái nguyên bản **Kẻ Nghe Sàn** lần theo tiếng chạy hoặc tiếp đất trên sàn kim loại. Đội có thể đi chậm, vòng qua hành lang hoặc phối hợp dùng búa. Thêm một phiếu đưa kiện máy ép về xe qua hành lang kiểm định. |
 | **5 · 0.21.0 — Hồ sơ ca và tiến trình** | 5–8 ngày | Sổ tay ghi địa điểm đã khảo sát, quái đã gặp, cách nhận biết pha nguy hiểm và các hợp đồng đã hoàn thành. Mở phiếu hợp đồng khó hơn và dấu hiệu nhận diện bằng thành tích. Tích hợp hướng dẫn thao tác vào Diễn tập và lưu hồ sơ trên máy. |
 | **6 · 0.22.0 — Kiểm thử và đóng gói** | 5–8 ngày | Chạy trọn hợp đồng solo và co-op trên Windows. Chơi qua Radmin với nhóm 2 người và nhóm 3–4 người. Cân chỉ tiêu, giá vật tư, tuyến rút và khoảng cảnh báo. Xuất ZIP có hướng dẫn Anh–Việt và giấy phép. |
 
@@ -126,3 +126,13 @@ Mỗi màn có ba **trạm khảo sát** gắn tường ở phía tây, phía tr
 Cạnh bảng điều phối trên xe có **sơ đồ khảo sát**. Sơ đồ vẽ tường của màn, theo hướng người chơi đi từ xe vào (càng sâu càng lên trên). Trên sơ đồ có các trạm, sáng xanh khi đã khảo sát, số áo từng người đặt tại trạm báo gần nhất, và dấu ◆ ở điểm bàn giao. Bên phải là danh sách số áo, trạm và số giây từ lần báo. Chơi một mình thì trạm đã dùng vẽ mũi tên LỐI RA trên sàn theo đường ngắn nhất ra xe. Sơ đồ được dọn khi sang ca.
 
 Chưa làm trong bước này: ghi số lần báo vị trí vào log chơi thử, chọn trạm bằng tay cho từng màn, và nghiệm thu hai tình huống Xưởng/Trạm bơm qua Radmin.
+
+### 0.19.0 — Trạm phân loại phế liệu (bước đầu)
+
+Phase 4 làm trước phase 3 theo yêu cầu, nên phase 3 dời sang 0.20.0. Nghiên cứu cách Lethal Company dựng map và thiết kế chi tiết nằm ở [SCRAP_YARD_PLAN.md](SCRAP_YARD_PLAN.md).
+
+Menu cho chọn màn ca cuối: Xưởng may, Trạm bơm hoặc Trạm phân loại phế liệu (`ShiftSites.FINAL_SITES`). Diễn tập mở thẳng được màn mới. Màn có băng chuyền cao 1,15 m chia đôi tòa nhà, chỉ qua được ở khe thép giữa (ngắn, ồn) và khe cao su sát tường tây (xa, êm). Sàn thép viền vàng phủ sảnh giữa và phòng máy ép. Hành lang kiểm định lát cao su chạy dọc tường đông. Lối thoát hiểm ở góc tây nam. Đồ nhỏ: cụm bánh răng, bo mạch điều khiển, cuộn dây đồng. Đồ cồng kềnh: kiện máy ép.
+
+**Kẻ Nghe Sàn** ngủ ở hố bảo trì `GameConfig.LISTENER_WAKE_DELAY_SEC` giây đầu ca. Host lấy mẫu vị trí người chơi đã đồng bộ theo cửa sổ 0,25 giây. Chạy nhanh hơn `LISTENER_RUN_SPEED` hoặc tiếp đất trên sàn thép là có tiếng; bước dịch chuyển (lên/xuống xe) bị bỏ qua. Nó quay đầu 1,1 giây (một mình 1,6 giây), mắt đỏ và rít, rồi lao theo navmesh tới **chỗ phát tiếng**, không bám theo người. Lục tìm 3,5 giây rồi bò về hố. Đụng sát nó khi đang nghe cũng tính là tiếng. Búa cần `LISTENER_HITS` cú. Phiếu việc phụ: bê kiện máy ép có dấu qua hành lang kiểm định từ bắc xuống nam.
+
+Chưa làm trong bước này: phiếu rủi ro khi chọn địa điểm (phase 3), biến thể bố cục theo seed, âm thanh thu sẵn riêng cho quái, ảnh chụp kiểm tra hình ảnh và buổi chơi thử Radmin trên màn mới.

@@ -110,6 +110,10 @@ static func seam_tear() -> AudioStream:
 	return _cached(&"seam_tear", _make_seam_tear)
 
 
+static func listener_hiss() -> AudioStream:
+	return _cached(&"listener_hiss", _make_listener_hiss)
+
+
 ## Plays a one-shot sound at a world position; the player frees itself.
 static func play_at(parent: Node, stream: AudioStream, at: Vector3, volume_db: float = 0.0) -> void:
 	var player := AudioStreamPlayer3D.new()
@@ -147,6 +151,21 @@ static func _make_cargo_knock() -> AudioStreamWAV:
 		var t := float(index) / MIX_RATE
 		var hit := t if t < 0.28 else t - 0.28
 		samples[index] = (sin(TAU * 124.0 * hit) + sin(TAU * 590.0 * hit) * 0.55) * exp(-hit * 32.0) * 0.45
+	return _to_wav(samples, false)
+
+
+## A rising, rattling hiss: the floor listener has heard something.
+static func _make_listener_hiss() -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(int(0.9 * MIX_RATE))
+	var rng := _rng()
+	var noise := 0.0
+	for index in samples.size():
+		var t := float(index) / MIX_RATE
+		noise = lerpf(noise, rng.randf_range(-1.0, 1.0), 0.75)
+		var rattle := 0.45 + 0.55 * absf(sin(TAU * (18.0 + t * 30.0) * t))
+		var tone := sin(TAU * (380.0 + t * 520.0) * t) * 0.25
+		samples[index] = (noise * 0.7 + tone) * rattle * sin(PI * t / 0.9) * 0.8
 	return _to_wav(samples, false)
 
 

@@ -18,7 +18,7 @@ var _version_label: Label
 @onready var _solo_button: Button = %SoloButton
 @onready var _mode_picker: OptionButton = %ModePicker
 @onready var _site_picker: OptionButton = %SitePicker
-@onready var _pump_option: CheckBox = %PumpOption
+@onready var _final_site_picker: OptionButton = %FinalSitePicker
 @onready var _friends_label: Label = %FriendsLabel
 @onready var _host_button: Button = %HostButton
 @onready var _join_button: Button = %JoinButton
@@ -95,7 +95,7 @@ func _on_start_pressed() -> void:
 
 
 func _chosen_final_site() -> ShiftSites.Site:
-	return ShiftSites.Site.PUMP if _pump_option.button_pressed else ShiftSites.Site.MILL
+	return ShiftSites.FINAL_SITES[maxi(_final_site_picker.selected, 0)]
 
 
 func _chosen_practice_site() -> int:
@@ -108,6 +108,9 @@ func _setup_mode_choices() -> void:
 	for site in ShiftSites.TITLES.size():
 		_site_picker.add_item("", site)
 	_site_picker.select(ShiftSites.Site.PUMP)
+	for site in ShiftSites.FINAL_SITES:
+		_final_site_picker.add_item("", site)
+	_final_site_picker.select(0)
 	_translate_mode_choices()
 	_refresh_mode_choices(_mode_picker.selected)
 
@@ -117,11 +120,14 @@ func _translate_mode_choices() -> void:
 	_mode_picker.set_item_text(SessionMode.PRACTICE, tr("UI_MODE_PRACTICE"))
 	for site in ShiftSites.TITLES.size():
 		_site_picker.set_item_text(site, tr(ShiftSites.TITLES[site]))
+	for index in ShiftSites.FINAL_SITES.size():
+		var title := tr(ShiftSites.TITLES[ShiftSites.FINAL_SITES[index]])
+		_final_site_picker.set_item_text(index, tr("UI_FINAL_SITE_OPTION").format({"site": title}))
 
 
 func _refresh_mode_choices(mode: int) -> void:
 	_site_picker.visible = mode == SessionMode.PRACTICE
-	_pump_option.visible = mode == SessionMode.CONTRACT
+	_final_site_picker.visible = mode == SessionMode.CONTRACT
 
 
 func _on_leave_pressed() -> void:
@@ -223,7 +229,7 @@ func _set_menu_buttons_enabled(enabled: bool) -> void:
 	_solo_button.disabled = not enabled
 	_mode_picker.disabled = not enabled
 	_site_picker.disabled = not enabled
-	_pump_option.disabled = not enabled
+	_final_site_picker.disabled = not enabled
 	_host_button.disabled = not enabled
 	_join_button.disabled = not enabled
 

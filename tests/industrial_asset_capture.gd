@@ -16,6 +16,7 @@ const LOOT: PackedStringArray = [
 var _out: String = ""
 var _dispatch_only: bool = false
 var _pump_only: bool = false
+var _scrap_only: bool = false
 var _crew_only: bool = false
 var _studio: Node3D
 var _camera: Camera3D
@@ -30,6 +31,8 @@ func _ready() -> void:
 			_dispatch_only = true
 		elif arg == "--pump":
 			_pump_only = true
+		elif arg == "--scrap":
+			_scrap_only = true
 		elif arg == "--crew":
 			_crew_only = true
 	if _out.is_empty() or DirAccess.make_dir_recursive_absolute(_out) != OK:
@@ -43,6 +46,8 @@ func _ready() -> void:
 		await _capture_crew()
 	elif _pump_only:
 		await _capture_pump()
+	elif _scrap_only:
+		await _capture_scrap()
 	elif _dispatch_only:
 		await _capture_dispatch()
 	else:
@@ -117,6 +122,38 @@ func _capture_pump() -> void:
 	await _shoot_inside(pump, Vector3(16.0, 1.61, 13.17), Vector3(16.7, 0.42, 11.2), "bo_am_ong")
 	await _shoot_inside(pump, Vector3(7.13, 1.71, 17.64), Vector3(7.0, 1.28, 10.2), "san_bao_tri")
 	pump.queue_free()
+	for _frame in 3:
+		await get_tree().process_frame
+
+
+func _capture_scrap() -> void:
+	_build_studio()
+	var calm := FloorListener.new()
+	await _shoot(calm, "ke_nghe_san")
+	var alert := FloorListener.new()
+	alert.phase = FloorListener.State.TURNING
+	await _shoot(alert, "ke_nghe_san_quay_dau")
+	for loot: String in ["gear_cluster", "control_board", "copper_coil", "compactor_bale"]:
+		var data := load("res://features/items/data/%s.tres" % loot) as ItemData
+		await _shoot(data.instantiate_model(), loot)
+	_studio.queue_free()
+	await get_tree().process_frame
+	var scene := load(ShiftSites.SCENES[ShiftSites.Site.SCRAP]) as PackedScene
+	var scrap := scene.instantiate() as ScrapYardLevel
+	add_child(scrap)
+	(scrap.get_node(^"Ambience") as AudioStreamPlayer).stop()
+	var manager := scrap.get_round()
+	manager.time_left = manager.duration_sec
+	manager.phase = RoundManager.Phase.PLAYING
+	scrap.listener.set_physics_process(false)
+	await _shoot_inside(scrap, Vector3(16.5, 1.66, 18.6), Vector3(16.0, 0.9, 9.0), "tram_phe_lieu_sanh")
+	await _shoot_inside(scrap, Vector3(2.5, 1.66, 17.0), Vector3(2.6, 0.6, 8.0), "khe_cao_su_tay")
+	await _shoot_inside(scrap, Vector3(30.5, 1.66, 18.4), Vector3(30.5, 1.0, 8.0), "hanh_lang_kiem_dinh")
+	scrap.listener.global_position = Vector3(15.8, 0.03, 8.4)
+	scrap.listener.rotation.y = PI
+	scrap.listener._set_phase(FloorListener.State.TURNING, scrap.listener.transform, false)
+	await _shoot_inside(scrap, Vector3(15.5, 1.6, 13.2), Vector3(15.8, 0.4, 8.4), "ke_nghe_san_trong_man")
+	scrap.queue_free()
 	for _frame in 3:
 		await get_tree().process_frame
 

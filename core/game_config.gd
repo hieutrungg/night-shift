@@ -12,7 +12,7 @@ const LEVEL_LOAD_TIMEOUT_SEC: float = 35.0
 
 ## Players must run the same build: the host refuses a different version.
 ## Bump this every time a new build is shared with friends.
-const GAME_VERSION: String = "0.18.0"
+const GAME_VERSION: String = "0.19.0"
 
 ## How far (m, from the player's feet) the host accepts a door or item request.
 ## Longer than the interact ray to absorb network lag.
@@ -62,6 +62,13 @@ const MALLET_SWING_INTERVAL: float = 0.72
 const MALLET_STAGGER: float = 0.30
 const MIN_THREAT_HITS: int = 3
 const WORK_LIGHT_DURATION_SEC: float = 60.0
+
+## Floor listener (scrap yard): asleep at first, then hunts noise on metal floor.
+const LISTENER_WAKE_DELAY_SEC: float = 25.0
+const SOLO_LISTENER_WAKE_DELAY_SEC: float = 40.0
+## Running faster than this (m/s, horizontal) on metal floor makes noise.
+const LISTENER_RUN_SPEED: float = 4.6
+const LISTENER_HITS: int = 4
 
 const TROLLEY_TRIPS_TO_CHARGE: int = 3
 const TROLLEY_WARNING_SEC: float = 1.6

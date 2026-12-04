@@ -60,10 +60,9 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="PumpOption" type="CheckBox" parent="Center/Column/MenuPanel"]
+[node name="FinalSitePicker" type="OptionButton" parent="Center/Column/MenuPanel"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "UI_PUMP_OPTION"
 
 [node name="SoloButton" type="Button" parent="Center/Column/MenuPanel"]
 unique_name_in_owner = true

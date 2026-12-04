@@ -2,17 +2,18 @@ class_name ShiftSites
 extends RefCounted
 ## Stable identifiers are sent through Net before any scene nodes replicate.
 
-enum Site { OFFICE, WAREHOUSE, MILL, PUMP }
+enum Site { OFFICE, WAREHOUSE, MILL, PUMP, SCRAP }
 
-const VERSION: int = 3
+const VERSION: int = 4
 const SCENES: PackedStringArray = [
 	"res://levels/greybox_01/greybox_01.tscn",
 	"res://levels/warehouse/warehouse.tscn",
 	"res://levels/sewing_mill/sewing_mill.tscn",
 	"res://levels/pump_station/pump_station.tscn",
+	"res://levels/scrap_yard/scrap_yard.tscn",
 ]
-const TITLES: PackedStringArray = ["WORLD_OFFICE", "WORLD_WAREHOUSE", "WORLD_MILL", "WORLD_PUMP"]
-const BRIEFS: PackedStringArray = ["HUD_OFFICE_BRIEF", "HUD_WAREHOUSE_BRIEF", "HUD_MILL_BRIEF", "HUD_PUMP_BRIEF"]
+const TITLES: PackedStringArray = ["WORLD_OFFICE", "WORLD_WAREHOUSE", "WORLD_MILL", "WORLD_PUMP", "WORLD_SCRAP"]
+const BRIEFS: PackedStringArray = ["HUD_OFFICE_BRIEF", "HUD_WAREHOUSE_BRIEF", "HUD_MILL_BRIEF", "HUD_PUMP_BRIEF", "HUD_SCRAP_BRIEF"]
 const WAREHOUSE_ROWS: PackedStringArray = [
 	"#################################",
 	"#........#.............#........#",
@@ -122,14 +123,54 @@ const PUMP_ROWS: PackedStringArray = [
 	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
 ]
 
+const SCRAP_ROWS: PackedStringArray = [
+	"#################################",
+	"#.........#...........#.........#",
+	"#..i......#.....i.....#...i.....#",
+	"#....L....#...........#....L....#",
+	"#.....i...D.....L.....D.....B...#",
+	"#..i......#...........#..i......#",
+	"#.........#.....i.....#.........#",
+	"####..#####...........####..#...#",
+	"#....i.....L........i.......#...#",
+	"#...........................#.i.#",
+	"#...........................#...#",
+	"#..L......i.......L.........#...#",
+	"#...........................#...#",
+	"#.......i...........i.......#.L.#",
+	"#.....L........L......B.....#...#",
+	"#...........................#...#",
+	"#..i..............i.........#...#",
+	"#.........L...........L.....#...#",
+	"#...............................#",
+	"#...............................#",
+	"###D############D################",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,PP,PP,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,VVVV,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+]
+
+## Sites a contract may end on, offered in the menu in this order.
+const FINAL_SITES: Array[Site] = [Site.MILL, Site.PUMP, Site.SCRAP]
+
 
 static func has_site(site: int) -> bool:
 	return site >= 0 and site < SCENES.size()
 
 
 static func for_shift(shift_number: int, final_site: Site = Site.MILL) -> Site:
-	if shift_number == GameConfig.CONTRACT_SHIFTS and final_site == Site.PUMP:
-		return Site.PUMP
+	if shift_number == GameConfig.CONTRACT_SHIFTS and FINAL_SITES.has(final_site):
+		return final_site
 	return clampi(shift_number - 1, Site.OFFICE, Site.MILL) as Site
 
 
@@ -139,6 +180,7 @@ static func rows_for(site: int, modules: PackedInt32Array = PackedInt32Array()) 
 		Site.WAREHOUSE: return WAREHOUSE_ROWS.duplicate() if modules.is_empty() else PackedStringArray()
 		Site.MILL: return MILL_ROWS.duplicate() if modules.is_empty() else PackedStringArray()
 		Site.PUMP: return PUMP_ROWS.duplicate() if modules.is_empty() else PackedStringArray()
+		Site.SCRAP: return SCRAP_ROWS.duplicate() if modules.is_empty() else PackedStringArray()
 	return PackedStringArray()
 
 

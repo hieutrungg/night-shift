@@ -151,7 +151,7 @@ func start_solo(player_name: String, last_site: ShiftSites.Site = ShiftSites.Sit
 
 
 func _set_session_sites(last_site: ShiftSites.Site, drill_site: int) -> void:
-	final_site = ShiftSites.Site.PUMP if last_site == ShiftSites.Site.PUMP else ShiftSites.Site.MILL
+	final_site = last_site if ShiftSites.FINAL_SITES.has(last_site) else ShiftSites.Site.MILL
 	practice_site = drill_site if ShiftSites.has_site(drill_site) else NO_PRACTICE
 
 

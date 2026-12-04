@@ -2,7 +2,8 @@ class_name IndustrialLootArt
 extends RefCounted
 ## Silhouettes and markings let players identify industrial loot in a flashlight beam.
 
-enum Kind { IMPORTED, READER, SCALE, PARTS, FREIGHT, GUIDE, MOTOR, BOBBIN, FABRIC, VALVE, MALLET, FLASHLIGHT, REFLECTOR }
+enum Kind { IMPORTED, READER, SCALE, PARTS, FREIGHT, GUIDE, MOTOR, BOBBIN, FABRIC, VALVE, MALLET, FLASHLIGHT, REFLECTOR,
+	BOARD, COIL, BALE }
 
 
 static func create(kind: Kind) -> Node3D:
@@ -23,7 +24,53 @@ static func create(kind: Kind) -> Node3D:
 		Kind.MALLET: _mallet(anchor, dark, metal)
 		Kind.FLASHLIGHT: _flashlight(anchor, dark, metal)
 		Kind.REFLECTOR: _reflector(anchor, dark)
+		Kind.BOARD: _board(anchor, dark, metal)
+		Kind.COIL: _coil(anchor, dark)
+		Kind.BALE: _bale(anchor, metal)
 	return anchor
+
+
+static func _board(anchor: Node3D, dark: StandardMaterial3D, metal: StandardMaterial3D) -> void:
+	var pcb := IndustrialGraphics.material(Color("#2f6b45"))
+	var trace := IndustrialGraphics.material(Color("#b99a4e"), 0.12)
+	var led := IndustrialGraphics.material(Color("#e2553d"), 0.7)
+	IndustrialGraphics.box(anchor, Vector3(0, 0.012, 0), Vector3(0.44, 0.016, 0.32), pcb)
+	for row in 4:
+		IndustrialGraphics.box(anchor, Vector3(0.02, 0.0215, -0.11 + row * 0.07), Vector3(0.34, 0.003, 0.008), trace)
+	IndustrialGraphics.box(anchor, Vector3(-0.09, 0.034, 0.02), Vector3(0.12, 0.028, 0.12), dark)
+	IndustrialGraphics.box(anchor, Vector3(0.12, 0.05, -0.06), Vector3(0.10, 0.06, 0.08), metal)
+	for index in 3:
+		IndustrialGraphics.rod(anchor, Vector3(0.06 + index * 0.05, 0.02, 0.10), Vector3(0.06 + index * 0.05, 0.07, 0.10),
+			0.018, 0.018, dark, 8)
+	IndustrialGraphics.box(anchor, Vector3(-0.19, 0.03, -0.12), Vector3(0.02, 0.02, 0.02), led)
+
+
+static func _coil(anchor: Node3D, dark: StandardMaterial3D) -> void:
+	var copper := IndustrialGraphics.material(Color("#b86a35"))
+	copper.metallic = 0.6
+	copper.roughness = 0.45
+	var spool := Vector3(0, 0.15, 0)
+	IndustrialGraphics.rod(anchor, spool - Vector3.FORWARD * 0.16, spool + Vector3.FORWARD * 0.16, 0.13, 0.13, copper, 18)
+	for side: float in [-1.0, 1.0]:
+		IndustrialGraphics.rod(anchor, spool + Vector3.FORWARD * side * 0.16, spool + Vector3.FORWARD * side * 0.18,
+			0.15, 0.15, dark, 18)
+	IndustrialGraphics.rod(anchor, spool - Vector3.FORWARD * 0.2, spool + Vector3.FORWARD * 0.2, 0.04, 0.04, dark, 10)
+
+
+static func _bale(anchor: Node3D, metal: StandardMaterial3D) -> void:
+	var crushed := IndustrialGraphics.textured_material(Color("#6e6f68"), IndustrialGraphics.Finish.METAL)
+	var rust := IndustrialGraphics.textured_material(Color("#7a4a2e"), IndustrialGraphics.Finish.METAL)
+	var tag := IndustrialGraphics.material(Color("#d0a63f"), 0.2)
+	var size := Vector3(0.82, 0.62, 0.62)
+	IndustrialGraphics.box(anchor, Vector3(0, size.y * 0.5, 0), size, crushed)
+	for layer in 4:
+		var y := 0.08 + layer * 0.15
+		var dent := IndustrialGraphics.box(anchor, Vector3(0.03 * (layer % 2), y, 0), Vector3(size.x + 0.02, 0.05, size.z + 0.02),
+			rust if layer % 2 == 0 else crushed)
+		dent.rotation.y = 0.03 * (1 - 2 * (layer % 2))
+	for x: float in [-0.25, 0.25]:
+		IndustrialGraphics.box(anchor, Vector3(x, size.y * 0.5, 0), Vector3(0.035, size.y + 0.02, size.z + 0.03), metal)
+	IndustrialGraphics.box(anchor, Vector3(0, 0.42, size.z * 0.5 + 0.02), Vector3(0.16, 0.10, 0.006), tag)
 
 
 static func _flashlight(anchor: Node3D, dark: StandardMaterial3D, metal: StandardMaterial3D) -> void:

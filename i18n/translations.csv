@@ -164,7 +164,7 @@ ROUND_WORK_ORDER_LOST,Job cargo loaded. Reward lost with the crew.,Đã giao hà
 ROUND_WORK_ORDER_SKIPPED,Optional job skipped,Phiếu việc phụ chưa hoàn thành
 WORLD_WORK_ORDER_TAG,JOB CARGO,HÀNG THEO PHIẾU
 WORLD_WORK_ORDER_READY,READY TO LOAD,SẴN SÀNG GIAO
-UI_PUMP_OPTION,Final shift at the abandoned pump station,Chọn Trạm bơm bỏ hoang cho ca cuối
+UI_FINAL_SITE_OPTION,Final shift: {site},Ca cuối: {site}
 UI_LOBBY_FINAL_SITE,Final shift · {site},Ca cuối · {site}
 WORLD_PUMP,Abandoned Pump Station,Trạm bơm bỏ hoang
 HUD_PUMP_BRIEF,The low route floods. The maintenance deck stays dry.,Lối thấp sẽ ngập. Sàn bảo trì luôn khô ráo.
@@ -221,3 +221,14 @@ WORLD_SURVEY_CREW_NONE,{number} · no report yet,{number} · chưa báo vị tr�
 WORLD_SURVEY_HANDOFF,◆ Handoff point,◆ Điểm bàn giao
 HUD_SURVEY_USE,[E] Report position · {item},[E] Báo vị trí · {item}
 HUD_SURVEY_REPORT,{number} {sender} reported from {zone},{number} {sender} báo vị trí tại {zone}
+WORLD_SCRAP,Scrap Sorting Station,Trạm phân loại phế liệu
+HUD_SCRAP_BRIEF,"Something under the floor listens. Don't run or jump on yellow-edged steel.","Có thứ dưới sàn đang nghe. Đừng chạy hay nhảy trên sàn thép viền vàng."
+HUD_WORK_ORDER_SCRAP,Carry a marked compactor bale south through the quiet inspection corridor and load it.,Bê kiện máy ép có dấu theo hành lang kiểm định êm về phía nam rồi giao hàng.
+WORLD_SCRAP_METAL,STEEL FLOOR · WALK ONLY,SÀN THÉP · CHỈ ĐI BỘ
+WORLD_SCRAP_QUIET,Rubber floor · quiet route,Sàn cao su · lối êm
+WORLD_SCRAP_FIRE_EXIT,FIRE EXIT,LỐI THOÁT HIỂM
+WORLD_SCRAP_PIT,MAINTENANCE PIT · KEEP CLEAR,HỐ BẢO TRÌ · TRÁNH XA
+ITEM_GEAR_CLUSTER,Gear cluster,Cụm bánh răng
+ITEM_CONTROL_BOARD,Control board,Bo mạch điều khiển
+ITEM_COPPER_COIL,Copper coil,Cuộn dây đồng
+ITEM_COMPACTOR_BALE,Compactor bale,Kiện máy ép

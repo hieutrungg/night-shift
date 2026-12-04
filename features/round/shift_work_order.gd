@@ -11,6 +11,7 @@ class Crossing:
 
 const BRIEF_KEYS: PackedStringArray = [
 	"HUD_WORK_ORDER_OFFICE", "HUD_WORK_ORDER_WAREHOUSE", "HUD_WORK_ORDER_MILL", "HUD_WORK_ORDER_PUMP",
+	"HUD_WORK_ORDER_SCRAP",
 ]
 const MAX_SAMPLE_STEP: float = 1.5
 const APPROACH_DEPTH: float = 1.25
@@ -49,6 +50,7 @@ static func accepts(site_id: ShiftSites.Site, data: ItemData) -> bool:
 		ShiftSites.Site.WAREHOUSE: return data.name_key == "ITEM_FREIGHT_CRATE"
 		ShiftSites.Site.MILL: return data.name_key == "ITEM_FABRIC_CARTON"
 		ShiftSites.Site.PUMP: return data.name_key == "ITEM_PUMP_VALVE"
+		ShiftSites.Site.SCRAP: return data.name_key == "ITEM_COMPACTOR_BALE"
 	return false
 
 
@@ -68,6 +70,11 @@ func bind_stalker(stalker: SeamStalker) -> void:
 func bind_dry_path(bounds: Rect2, deck_height: float) -> void:
 	_passages.assign([bounds])
 	_deck_height = deck_height
+
+
+## A passage that counts whenever it is crossed in the right direction.
+func bind_passage(bounds: Rect2) -> void:
+	_passages.assign([bounds])
 
 
 func mark_recovered_cargo(item: Item) -> void:
@@ -126,6 +133,8 @@ func _active_passage_at(at: Vector3) -> int:
 		if _stalker != null and _stalker.is_clear_transfer(index):
 			return index
 		if site == ShiftSites.Site.PUMP and at.y >= _deck_height - 0.12:
+			return index
+		if site == ShiftSites.Site.SCRAP:
 			return index
 	return -1
 

@@ -25,7 +25,10 @@ func _ready() -> void:
 	var pump := "--pump" in OS.get_cmdline_user_args()
 	var practice := "--practice" in OS.get_cmdline_user_args()
 	var combat := "--combat" in OS.get_cmdline_user_args()
-	if combat:
+	var scrap := "--scrap" in OS.get_cmdline_user_args()
+	if scrap:
+		await _run_scrap()
+	elif combat:
 		await _run_combat()
 	elif practice:
 		await _run_practice()
@@ -38,6 +41,8 @@ func _ready() -> void:
 		suite = "PRACTICE SOLO SMOKE"
 	elif combat:
 		suite = "COMBAT SOLO SMOKE"
+	elif scrap:
+		suite = "SCRAP SOLO SMOKE"
 	print("%s: %s (%d failed)" % [suite, "OK" if _failures == 0 else "FAILED", _failures])
 	get_tree().unload_current_scene()
 	for _frame in SHUTDOWN_FRAMES:
@@ -245,9 +250,9 @@ func _run_pump() -> void:
 	get_tree().change_scene_to_file(MENU_SCENE_PATH)
 	await get_tree().scene_changed
 	var menu := get_tree().current_scene
-	var option := menu.get_node(^"%PumpOption") as CheckBox
+	var option := menu.get_node(^"%FinalSitePicker") as OptionButton
 	var play := menu.get_node(^"%SoloButton") as Button
-	option.button_pressed = true
+	option.select(ShiftSites.FINAL_SITES.find(ShiftSites.Site.PUMP))
 	play.pressed.emit()
 	var level := await _wait_for_level(-1)
 	for site: ShiftSites.Site in [ShiftSites.Site.OFFICE, ShiftSites.Site.WAREHOUSE]:
@@ -299,6 +304,77 @@ func _run_practice() -> void:
 	_check(replay != null and not replay.water_cycle.reserve_used, "the next attempt restores the reserve")
 	await _check_leave()
 	_check(not Net.is_practice(), "returning to menu clears the practice session")
+
+
+func _run_scrap() -> void:
+	get_tree().change_scene_to_file(MENU_SCENE_PATH)
+	await get_tree().scene_changed
+	var menu := get_tree().current_scene
+	var mode := menu.get_node(^"%ModePicker") as OptionButton
+	var site := menu.get_node(^"%SitePicker") as OptionButton
+	var final_site := menu.get_node(^"%FinalSitePicker") as OptionButton
+	_check(final_site.item_count == ShiftSites.FINAL_SITES.size() and final_site.visible,
+		"the contract menu offers every final site")
+	mode.select(1)
+	mode.item_selected.emit(mode.selected)
+	_check(not final_site.visible, "practice hides the final-site choice")
+	site.select(ShiftSites.Site.SCRAP)
+	(menu.get_node(^"%SoloButton") as Button).pressed.emit()
+	var level := await _wait_for_level(-1) as ScrapYardLevel
+	_check(level != null and Net.is_practice(), "solo practice opens the scrap sorting station")
+	if level == null:
+		return
+	await _check_listener(level)
+	await _check_leave()
+
+
+func _check_listener(level: ScrapYardLevel) -> void:
+	_start_shift(level)
+	level._hud.set_process(false)
+	get_tree().paused = false
+	var listener := level.listener
+	var player := level.get_player()
+	player.set_physics_process(false)
+	await get_tree().physics_frame
+	_check(listener.phase == FloorListener.State.DORMANT and listener.health.required_hits == GameConfig.LISTENER_HITS,
+		"the listener sleeps at the start and takes %d mallet hits" % GameConfig.LISTENER_HITS)
+	await get_tree().physics_frame
+	listener.elapsed = GameConfig.SOLO_LISTENER_WAKE_DELAY_SEC
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_check(listener.phase == FloorListener.State.LISTENING, "the listener wakes after the solo delay")
+	await _move_player(player, Vector3(12.0, 0.04, 12.5), Vector3.RIGHT, player.walk_speed, 1.2)
+	_check(listener.phase == FloorListener.State.LISTENING, "walking on steel stays silent")
+	await _move_player(player, Vector3(30.5, 0.04, 8.2), Vector3.BACK, player.sprint_speed, 1.2)
+	_check(listener.phase == FloorListener.State.LISTENING, "running on the rubber corridor stays silent")
+	await _move_player(player, Vector3(12.0, 0.04, 12.5), Vector3.RIGHT, player.sprint_speed, 0.6)
+	_check(listener.phase == FloorListener.State.TURNING, "running on steel makes the listener turn first")
+	var noise := listener._target
+	player.global_position = Vector3(8.0, 0.04, 18.0)
+	var charged := await _wait_until(func() -> bool: return listener.phase == FloorListener.State.CHARGING, 3.0)
+	_check(charged and not player.is_dead, "the warning lasts before the charge")
+	var arrived := await _wait_until(func() -> bool: return listener.phase == FloorListener.State.SEARCHING, 10.0)
+	_check(arrived and Vector2(listener.global_position.x - noise.x, listener.global_position.z - noise.z).length() < 0.6
+		and not player.is_dead, "the listener charges the noise, not the worker who left")
+	var returning := await _wait_until(func() -> bool: return listener.phase == FloorListener.State.RETURNING, 6.0)
+	_check(returning, "the listener gives up and crawls back to its pit")
+	await _move_player(player, Vector3(19.0, 0.04, 12.5), Vector3.LEFT, player.sprint_speed, 0.6)
+	var heard := await _wait_until(func() -> bool: return listener.phase == FloorListener.State.TURNING, 1.0)
+	player.global_position = Vector3(listener._target.x, 0.04, listener._target.z)
+	var caught := await _wait_until(func() -> bool: return player.is_dead, 10.0)
+	_check(heard and caught and level.get_round().phase == RoundManager.Phase.ENDED,
+		"a worker who stays at the noise is caught and the solo shift ends")
+
+
+## Moves the worker like synced movement does, one physics frame at a time.
+func _move_player(player: Player, start: Vector3, direction: Vector3, speed: float, seconds: float) -> void:
+	player.global_position = start
+	var elapsed := 0.0
+	while elapsed < seconds:
+		await get_tree().physics_frame
+		var step := get_physics_process_delta_time()
+		elapsed += step
+		player.global_position += direction * speed * step
 
 
 func _has_practice_supplies() -> bool:

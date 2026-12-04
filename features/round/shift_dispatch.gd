@@ -224,6 +224,11 @@ func _build_site() -> void:
 			light_at = Vector3(16.5, 2.33, 17.8)
 			switch_at = Vector3(18.74, 1.22, 19.86)
 			switch_turn = PI
+		ShiftSites.Site.SCRAP:
+			_zone_keys = ["WORLD_DISPATCH_LOBBY", "WORLD_SCRAP_METAL", "WORLD_SCRAP_QUIET", "WORLD_DISPATCH_TRUCK"]
+			light_at = Vector3(16.5, 2.33, 17.8)
+			switch_at = Vector3(18.74, 1.22, 19.86)
+			switch_turn = PI
 	_zone_sign(light_at + Vector3(0, -0.19, 0.33), zone_key(0))
 	_build_fixture(light_at)
 	if Net.is_solo:
