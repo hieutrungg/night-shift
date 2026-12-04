@@ -118,3 +118,11 @@ Quầy vật tư hiện đơn giá, số lượng đã đặt và ca giao ở m�
 Đã qua smoke test solo, Diễn tập và ENet trên cùng máy. ENet kiểm tra cả tranh đặt cọc, giao hai cọc ở ca sau và đồng bộ đèn pin đã trang bị cùng cọc đã đặt. Đã kiểm bố cục quầy ở 1280×720 bằng cả hai ngôn ngữ và khởi động bản Windows từ `build/0.17.0`.
 
 Các mức giá, số lượng và pin là thông số thử. Cần một lượt Radmin với hai đội dùng cùng mức quỹ. Một đội ưu tiên phòng vệ, đội kia ưu tiên đánh dấu tuyến và đưa kiện về xe. Ghi món đã mua, thời gian đưa kiện đầu tiên về xe và những chỗ đội thực sự dùng cọc hoặc đèn tầm xa.
+
+### 0.18.0 — Điều phối và khảo sát (bước đầu)
+
+Mỗi màn có ba **trạm khảo sát** gắn tường ở phía tây, phía trong và phía đông. Vị trí được chọn tự động từ bố cục: ô sâu nhất trong từng dải cột, có tường phía sau, ô phía trước trống, cách cửa và đồ trang trí. Văn phòng đổi bố cục theo ca nên trạm cũng có thể dời theo. Bấm E vào trạm để báo vị trí. Host kiểm tra khoảng cách, người còn sống và giới hạn 1 lần mỗi 3 giây mỗi người, rồi phát cho cả đội kèm mã ca. HUD hiện dòng chữ màu xanh, kèm âm báo ngắn, nên vẫn đọc được khi tắt âm thanh.
+
+Cạnh bảng điều phối trên xe có **sơ đồ khảo sát**. Sơ đồ vẽ tường của màn, theo hướng người chơi đi từ xe vào (càng sâu càng lên trên). Trên sơ đồ có các trạm, sáng xanh khi đã khảo sát, số áo từng người đặt tại trạm báo gần nhất, và dấu ◆ ở điểm bàn giao. Bên phải là danh sách số áo, trạm và số giây từ lần báo. Chơi một mình thì trạm đã dùng vẽ mũi tên LỐI RA trên sàn theo đường ngắn nhất ra xe. Sơ đồ được dọn khi sang ca.
+
+Chưa làm trong bước này: ghi số lần báo vị trí vào log chơi thử, chọn trạm bằng tay cho từng màn, và nghiệm thu hai tình huống Xưởng/Trạm bơm qua Radmin.

@@ -81,6 +81,7 @@ var _round: RoundManager
 var _trip: TripController
 var _supplies: ShiftSupplies
 var _dispatch: ShiftDispatch
+var _survey: ShiftSurvey
 var _work_order: ShiftWorkOrder
 var water_cycle: PumpWaterCycle
 var pump_report: PumpRouteReport
@@ -218,6 +219,10 @@ func get_trip() -> TripController:
 
 func get_dispatch() -> ShiftDispatch:
 	return _dispatch
+
+
+func get_survey() -> ShiftSurvey:
+	return _survey
 
 
 func get_work_order() -> ShiftWorkOrder:
@@ -682,10 +687,35 @@ func _setup_round() -> void:
 		_dispatch.round_manager = _round
 		_dispatch.site = get_site()
 		add_child(_dispatch)
+		_setup_survey()
 	_trolley_site = get_node_or_null(^"TrolleySite") as Marker3D
 	_flicker.round_manager = _round
 	if _van != null and multiplayer.is_server():
 		_van.item_deposited.connect(_on_item_deposited)
+
+
+func _setup_survey() -> void:
+	var decor: Array[Rect2] = []
+	for footprint in _decor_footprints:
+		decor.append(footprint["rect"])
+	_survey = ShiftSurvey.new()
+	_survey.name = "Survey"
+	_survey.round_manager = _round
+	_survey.van = _van
+	_survey.rows = _rows
+	_survey.handoff_point = _dispatch.handoff_point()
+	_survey.posts = SurveyLayout.find(_rows, _depth, get_reserved_cells(), decor, _get_survey_blocked())
+	add_child(_survey)
+
+
+## Floor areas (x, z) survey posts must keep clear of, such as moving machinery.
+func _get_survey_blocked() -> Array[Rect2]:
+	var blocked: Array[Rect2] = []
+	var trolley := get_node_or_null(^"TrolleySite") as Marker3D
+	if trolley != null:
+		# The trolley runs the length of the central corridor.
+		blocked.append(Rect2(trolley.position.x - 2.0, 0.0, 4.0, float(_rows.size())))
+	return blocked
 
 
 ## Items live under "Items". The host spawns them; the spawner builds the same
@@ -949,6 +979,8 @@ func _bind_local_player(player: Player) -> void:
 	combat.swing_resolved.connect(_hud.show_mallet_result)
 	if _dispatch != null:
 		_hud.bind_dispatch(_dispatch)
+	if _survey != null:
+		_hud.bind_survey(_survey)
 	if water_cycle != null:
 		_hud.bind_pump_water(water_cycle)
 	if pump_report != null:

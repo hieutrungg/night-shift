@@ -71,6 +71,11 @@ Look at a button and press E. Select a zone, then send Rally or Need help.
 Return to truck always names the truck. Each signal has a sound and a text cue.
 In co-op, operate the lamp from the panel. In solo, use the timer at the
 handoff point. The lamp stays on for 12 seconds and recharges for 20 seconds.
+SURVEY POSTS hang on the walls deep in each site (west, deep, east). Press E
+on one to report your position. Everyone sees a text line, and the survey map
+beside the truck's panel shows surveyed posts, each worker's uniform number at
+the last post they reported from and how long ago, and the handoff point.
+In solo, a used post also paints an EXIT arrow on the floor pointing the way out.
 Optional jobs use marked cargo. At the Office, cross both reset strips
 toward the exit while carrying bulky loot. At the Warehouse, recover a freight
 crate that Cargo Jaw hauled to the holding bay. At the Mill, carry a fabric
@@ -158,6 +163,11 @@ Nhìn vào nút rồi bấm E. Chọn khu trước khi gửi Tập kết hoặc 
 Rút về xe luôn chỉ về xe. Mỗi tín hiệu hiện chữ và có âm báo ngắn.
 Chơi nhóm thì bật đèn từ bảng. Chơi một mình thì bấm công tắc ở điểm bàn
 giao. Đèn sáng 12 giây rồi hồi 20 giây.
+TRẠM KHẢO SÁT gắn trên tường ở sâu trong mỗi màn (phía tây, phía trong, phía
+đông). Bấm E vào trạm để báo vị trí. Cả đội thấy một dòng chữ, còn sơ đồ khảo
+sát cạnh bảng điều phối trên xe hiện các trạm đã khảo sát, số áo từng người ở
+trạm báo gần nhất kèm số giây trước, và điểm bàn giao. Chơi một mình thì trạm
+đã dùng vẽ thêm mũi tên LỐI RA trên sàn chỉ đường ra.
 Mỗi ca có một phiếu việc phụ. Ở Văn phòng, bê đồ cồng kềnh qua cả hai vạch
 đang reset theo hướng ra xe. Ở Kho, thu hồi kiện phụ tùng bị Hàm Cân kéo về
 ô hàng giữ. Ở Xưởng, bê thùng vải qua cửa chuyển hàng trống theo hướng ra xe.

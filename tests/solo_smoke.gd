@@ -457,6 +457,7 @@ func _run() -> void:
 		"solo starts a contract with a fixed target from shift one")
 	await _check_pause(level)
 	await _check_dispatch(level)
+	_check_survey(level)
 	_check_trolley_reset(level)
 	await _check_death_ends_round(level)
 	await _check_contract(level)
@@ -550,6 +551,41 @@ func _check_dispatch(level: GreyboxLevel) -> void:
 	await _frames(2)
 
 
+func _check_survey(level: GreyboxLevel) -> void:
+	var survey := level.get_survey()
+	var player := level.get_player()
+	var view := player.get_node(^"Head/Camera3D") as Camera3D
+	var ray := view.get_node(^"InteractRay") as RayCast3D
+	var position_before := player.global_position
+	var rotation_before := view.rotation
+	_check(survey.posts.size() == SurveyLayout.BAND_KEYS.size() and not survey.surveyed.has(true),
+		"the office has three unsurveyed posts")
+	Net.request_survey(0)
+	_check(survey.report_count == 0, "host rejects a survey report from across the map")
+	var post := survey.posts[0]
+	var front := post.cell - post.wall
+	player.global_position = Vector3(front.x + 0.5, 0.05, front.y + 0.5)
+	view.look_at(survey.post_position(0))
+	ray.force_raycast_update()
+	var target := player._find_interactable()
+	_check(target != null and target.prompt_key == "HUD_SURVEY_USE" and target.prompt_subject_key == post.zone_key,
+		"the interaction ray reaches the survey post")
+	player._try_interact()
+	_check(survey.surveyed[0] and survey.reports.has(1) and survey.reports[1].post == 0,
+		"reporting marks the post and the last position of the worker")
+	_check(level._hud._survey_label.visible and level._hud._survey_label.text.contains(tr(post.zone_key)),
+		"the report is readable on the HUD without sound")
+	var arrow := survey.get_node(^"ExitArrow0") as Node3D
+	_check(arrow.visible, "a used post shows the solo worker the way out")
+	player._try_interact()
+	_check(survey.report_count == 1, "repeat reports wait for the survey interval")
+	var board := level.get_van().get_node(^"SurveyBoard") as SurveyBoard
+	_check(board._crew_label.text.contains("01") and board._crew_label.text.contains(tr(post.zone_key))
+		and board._markers[0].visible, "the truck map shows worker 01 at the reported post")
+	player.global_position = position_before
+	view.rotation = rotation_before
+
+
 func _check_death_ends_round(level: GreyboxLevel) -> void:
 	level.get_round().add_collected(level.get_round().quota)
 	level.kill_player(1)
@@ -583,6 +619,8 @@ func _check_contract(first: GreyboxLevel) -> void:
 		and second.get_trip().driver_id == 0, "next shift respawns the player and delivers the wedge")
 	_check(not second.get_dispatch().lamp_on and second.get_dispatch().selected_zone == 0
 		and second.get_dispatch().zone_key(0) == "WORLD_DISPATCH_WAIT", "warehouse dispatch starts fresh")
+	_check(second.get_survey().report_count == 0 and not second.get_survey().surveyed.has(true),
+		"the next shift starts with a blank survey map")
 	await _check_wedge(second)
 	await _check_warehouse(second as WarehouseLevel)
 	var credited := second.get_round().collected

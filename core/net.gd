@@ -15,6 +15,8 @@ signal dispatch_state_received(zone: int, lit: bool, off_at: float, ready_at: fl
 signal dispatch_ping_received(action: int, zone: int, sender: int, expires_at: float)
 signal pump_reserve_requested(peer_id: int)
 signal mallet_swing_requested(peer_id: int)
+signal survey_requested(peer_id: int, post: int)
+signal survey_report_received(post: int, sender: int, at_sec: float)
 
 const MENU_SCENE_PATH: String = "res://ui/main_menu/main_menu.tscn"
 const NO_PRACTICE: int = -1
@@ -236,6 +238,10 @@ func request_dispatch(action: int) -> void:
 	_request_dispatch.rpc_id(1, contract.id, contract.shift, layout_revision, action)
 
 
+func request_survey(post: int) -> void:
+	_request_survey.rpc_id(1, contract.id, contract.shift, layout_revision, post)
+
+
 func request_pump_reserve() -> void:
 	_request_pump_reserve.rpc_id(1, contract.id, contract.shift, layout_revision)
 
@@ -269,6 +275,30 @@ func _request_dispatch(contract_id: int, shift: int, revision: int, action: int)
 	var peer_id := multiplayer.get_remote_sender_id()
 	if _shift_action_is_current(contract_id, shift, peer_id):
 		dispatch_requested.emit(peer_id, action)
+
+
+func publish_survey_report(post: int, sender: int, at_sec: float) -> void:
+	if not multiplayer.is_server():
+		return
+	for peer_id: int in _remote_players():
+		_receive_survey_report.rpc_id(peer_id, contract.id, contract.shift, layout_revision, post, sender, at_sec)
+	survey_report_received.emit(post, sender, at_sec)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _request_survey(contract_id: int, shift: int, revision: int, post: int) -> void:
+	if not multiplayer.is_server() or _loading_level or revision != layout_revision:
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	if _shift_action_is_current(contract_id, shift, peer_id):
+		survey_requested.emit(peer_id, post)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _receive_survey_report(contract_id: int, shift: int, revision: int, post: int, sender: int,
+		at_sec: float) -> void:
+	if in_game and revision == layout_revision and contract.matches(contract_id, shift):
+		survey_report_received.emit(post, sender, at_sec)
 
 
 @rpc("any_peer", "call_local", "reliable")

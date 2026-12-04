@@ -12,7 +12,7 @@ const LEVEL_LOAD_TIMEOUT_SEC: float = 35.0
 
 ## Players must run the same build: the host refuses a different version.
 ## Bump this every time a new build is shared with friends.
-const GAME_VERSION: String = "0.17.0"
+const GAME_VERSION: String = "0.18.0"
 
 ## How far (m, from the player's feet) the host accepts a door or item request.
 ## Longer than the interact ray to absorb network lag.
@@ -35,6 +35,10 @@ const DISPATCH_COOLDOWN_SEC: float = 20.0
 const DISPATCH_PING_SEC: float = 5.0
 const DISPATCH_PING_INTERVAL_SEC: float = 2.0
 const DISPATCH_ZONE_INTERVAL_SEC: float = 0.35
+## One survey report per worker per interval, so a held key cannot flood the crew.
+const SURVEY_REPORT_INTERVAL_SEC: float = 3.0
+## How long the HUD keeps a survey report on screen.
+const SURVEY_NOTICE_SEC: float = 5.0
 ## Share of the spawned loot value the team must bring back to the van.
 const QUOTA_RATIO: float = 0.5
 ## Quotas are rounded to this step so they read nicely.

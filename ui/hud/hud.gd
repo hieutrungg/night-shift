@@ -32,6 +32,9 @@ var _dispatch_action: int
 var _dispatch_zone: int
 var _dispatch_sender: String
 var _dispatch_expires_at: float = 0.0
+var _survey: ShiftSurvey
+var _survey_label: Label
+var _survey_expires_at: float = -1.0
 var _pump_water: PumpWaterCycle
 var _pump_report: PumpRouteReport
 var _last_driver: int = 0
@@ -108,6 +111,7 @@ func _process(delta: float) -> void:
 	_refresh_time()
 	_refresh_trip(delta)
 	_refresh_dispatch()
+	_refresh_survey()
 	_refresh_pump()
 	_refresh_flashlight()
 
@@ -121,6 +125,11 @@ func bind_player(player: Player) -> void:
 func bind_dispatch(dispatch: ShiftDispatch) -> void:
 	_dispatch = dispatch
 	dispatch.ping_received.connect(_on_dispatch_ping)
+
+
+func bind_survey(survey: ShiftSurvey) -> void:
+	_survey = survey
+	survey.report_received.connect(_on_survey_report)
 
 
 func bind_pump_water(water: PumpWaterCycle) -> void:
@@ -177,6 +186,22 @@ func _refresh_dispatch() -> void:
 			"action": tr(ShiftDispatch.ACTION_KEYS[_dispatch_action]),
 			"zone": tr(_dispatch.zone_key(_dispatch_zone)), "sender": _dispatch_sender,
 		})
+
+
+func _on_survey_report(post: int, sender: int) -> void:
+	_survey_label.text = tr("HUD_SURVEY_REPORT").format({
+		"number": "%02d" % (Net.get_crew_slot(sender) + 1), "sender": Net.players.get(sender, ""),
+		"zone": tr(_survey.zone_key(post)),
+	})
+	_survey_expires_at = _survey.elapsed() + GameConfig.SURVEY_NOTICE_SEC
+	_dispatch_sound.pitch_scale = 1.6
+	_dispatch_sound.play()
+	_refresh_survey()
+
+
+func _refresh_survey() -> void:
+	_survey_label.visible = (_survey != null and _round != null and _round.is_playing()
+		and _survey.elapsed() < _survey_expires_at)
 
 
 func bind_round(round_manager: RoundManager) -> void:
@@ -510,6 +535,15 @@ func _create_trip_ui() -> void:
 	_dispatch_label.add_theme_color_override("font_outline_color", Color("#19272b"))
 	_dispatch_label.add_theme_constant_override("outline_size", 8)
 	column.add_child(_dispatch_label)
+	_survey_label = Label.new()
+	_survey_label.visible = false
+	_survey_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_survey_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_survey_label.add_theme_font_size_override("font_size", 20)
+	_survey_label.add_theme_color_override("font_color", Color("#a8e7bd"))
+	_survey_label.add_theme_color_override("font_outline_color", Color("#19272b"))
+	_survey_label.add_theme_constant_override("outline_size", 8)
+	column.add_child(_survey_label)
 	_dispatch_sound = AudioStreamPlayer.new()
 	_dispatch_sound.stream = Sfx.beep()
 	_dispatch_sound.volume_db = -8.0

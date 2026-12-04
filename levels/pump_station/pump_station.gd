@@ -94,6 +94,15 @@ func _build_ramp(edge_z: float, direction: float, floor: StandardMaterial3D) -> 
 	IndustrialGraphics.box(ramp, Vector3.ZERO, dimensions, floor)
 
 
+func _get_survey_blocked() -> Array[Rect2]:
+	var blocked := super._get_survey_blocked()
+	blocked.append(BASIN.grow(1.0))
+	blocked.append(CATWALK.grow(1.0))
+	blocked.append(Rect2(RESERVE_PANEL_POSITION.x - 1.5, RESERVE_PANEL_POSITION.z - 1.5, 3.0, 3.0))
+	blocked.append(Rect2(PIPE_MOUTH.x - 1.5, PIPE_MOUTH.z - 1.5, 3.0, 3.0))
+	return blocked
+
+
 func _setup_site() -> void:
 	_build_pump_hardware()
 	water_cycle = PumpWaterCycle.new()

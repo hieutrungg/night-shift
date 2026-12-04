@@ -208,3 +208,16 @@ ROUND_PRACTICE_JOB_DONE,Optional practice job completed,Đã hoàn thành phiế
 ROUND_PUMP_ROUTE,{route} · {delivered} delivered / {crossings} loaded crossings,{route} · giao {delivered} món / {crossings} lượt bê
 ROUND_PUMP_AVERAGE,· avg. {seconds}s from exit to truck,· trung bình {seconds} giây tới xe
 ROUND_PUMP_REROUTES,Switched to the deck after the water rose · {count},Đổi sang sàn sau khi nước dâng · {count}
+WORLD_SURVEY_POST,SURVEY POST,TRẠM KHẢO SÁT
+WORLD_SURVEY_REPORT,REPORT,BÁO VỊ TRÍ
+WORLD_SURVEY_WEST,West post,Trạm phía tây
+WORLD_SURVEY_NORTH,Deep post,Trạm phía trong
+WORLD_SURVEY_EAST,East post,Trạm phía đông
+WORLD_SURVEY_EXIT,EXIT,LỐI RA
+WORLD_SURVEY_MAP,SURVEY MAP,SƠ ĐỒ KHẢO SÁT
+WORLD_SURVEY_COUNT,Posts surveyed {count}/{total},Đã khảo sát {count}/{total} trạm
+WORLD_SURVEY_CREW,{number} · {zone} · {seconds}s ago,{number} · {zone} · {seconds} giây trước
+WORLD_SURVEY_CREW_NONE,{number} · no report yet,{number} · chưa báo vị trí
+WORLD_SURVEY_HANDOFF,◆ Handoff point,◆ Điểm bàn giao
+HUD_SURVEY_USE,[E] Report position · {item},[E] Báo vị trí · {item}
+HUD_SURVEY_REPORT,{number} {sender} reported from {zone},{number} {sender} báo vị trí tại {zone}

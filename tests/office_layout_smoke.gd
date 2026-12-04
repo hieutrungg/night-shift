@@ -129,6 +129,7 @@ func _check_world(level: GreyboxLevel, plan: PackedInt32Array, code: String) -> 
 	_check(_has_navigation(level, start, targets),
 		"%s has navmesh routes from the yard to loot and the mannequin" % code.left(12))
 	_check(_has_carry_route(level, truck), "%s allows a full-size player capsule through opened doors with bulky loot" % code.left(12))
+	_check_survey(level, start, code.left(12))
 
 
 func _check_industrial_routes() -> void:
@@ -156,10 +157,38 @@ func _check_industrial_routes() -> void:
 		_check(targets.size() == 17 and _has_navigation(level, truck, targets),
 			"site %d connects the van to all 17 loot points" % site)
 		_check(_has_carry_route(level, truck), "site %d has a full-size carry route with shortcut gates closed" % site)
+		_check_survey(level, truck, "site %d" % site)
 		level.queue_free()
 		await get_tree().process_frame
 		await get_tree().process_frame
 	Net.leave()
+
+
+## Posts hang on a wall beside reachable floor, clear of decor, with the exit arrow along the way out.
+func _check_survey(level: GreyboxLevel, start: Vector3, label: String) -> void:
+	var survey := level.get_survey()
+	var posts := survey.posts
+	var placed := posts.size() == SurveyLayout.BAND_KEYS.size()
+	var reachable: Array[Vector3] = []
+	var keys: Dictionary[String, bool] = {}
+	for post in posts:
+		var cell := post.cell
+		keys[post.zone_key] = true
+		reachable.append(Vector3(cell.x + 0.5, 0.0, cell.y + 0.5))
+		placed = placed and SurveyLayout.POST_CHARS.contains(level.get_layout_char(cell))
+		placed = placed and level.get_layout_char(cell + post.wall) == "#"
+		for footprint in level.get_decor_footprints():
+			var rect: Rect2 = footprint["rect"]
+			placed = placed and not rect.intersects(Rect2(Vector2(cell), Vector2.ONE))
+		var outward := false
+		for side in SurveyLayout.WALL_SIDES:
+			var depth := level.get_cell_depth(cell + side)
+			outward = outward or (depth >= 0 and depth < level.get_cell_depth(cell) and Vector2(side).dot(post.exit_direction) > 0.0)
+		placed = placed and outward
+		print("  SURVEY %s %s cell=%s wall=%s depth=%d exit=%s" % [label, post.zone_key, cell, post.wall,
+			level.get_cell_depth(cell), post.exit_direction])
+	_check(placed and keys.size() == posts.size(), "%s has three wall-mounted survey posts with exit arrows" % label)
+	_check(_has_navigation(level, start, reachable), "%s survey posts are reachable on foot" % label)
 
 
 func _has_navigation(level: GreyboxLevel, start: Vector3, targets: Array[Vector3]) -> bool:

@@ -84,6 +84,11 @@ func elapsed() -> float:
 	return round_manager.duration_sec - round_manager.time_left
 
 
+## Where the handoff lamp hangs, in level space.
+func handoff_point() -> Vector3:
+	return _lamp.position
+
+
 func control_position(action: int) -> Vector3:
 	if action == Action.FIELD_SWITCH:
 		return _field_switch.global_position

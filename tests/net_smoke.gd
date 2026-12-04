@@ -714,6 +714,8 @@ func _run_client_contract_tail(second: GreyboxLevel) -> void:
 	var zone := "WORLD_PUMP_HANDOFF" if _final_site == ShiftSites.Site.PUMP else "WORLD_DISPATCH_VIEW"
 	_check(not third.get_dispatch().lamp_on and third.get_dispatch().selected_zone == 0
 		and third.get_dispatch().zone_key(0) == zone, "the final site clears old dispatch state")
+	_check(third.get_survey().reports.is_empty() and not third.get_survey().surveyed.has(true),
+		"the final site starts with a blank survey map")
 	if third is PumpStationLevel:
 		await _run_client_pump(third as PumpStationLevel)
 	else:
@@ -761,8 +763,29 @@ func _run_client_dispatch(level: GreyboxLevel) -> void:
 		Net.request_dispatch(ShiftDispatch.Action.RETURN)
 	await _seconds(0.4)
 	_check(level._hud._dispatch_action == ShiftDispatch.Action.RALLY, "a burst does not replace the rally")
+	await _run_client_survey(level, first_operator)
 	AudioServer.set_bus_mute(0, muted_before)
 	TranslationServer.set_locale(locale_before)
+
+
+## C1 reports from the first post; every client must see the same map state.
+func _run_client_survey(level: GreyboxLevel, reporter: bool) -> void:
+	var survey := level.get_survey()
+	var reporter_id: int = Net.players.find_key(CONTENDERS[0])
+	if reporter:
+		var post := survey.posts[0]
+		var front := post.cell - post.wall
+		_teleport(level.get_player(), Vector3(front.x + 0.5, 0.1, front.y + 0.5))
+		await _seconds(POSITION_SETTLE_SEC)
+		Net._request_survey.rpc_id(1, Net.contract.id, Net.contract.shift, Net.layout_revision - 1, 1)
+		Net.request_survey(0)
+	var reported := await _wait_until(func() -> bool: return survey.reports.has(reporter_id), 7.0)
+	_check(reported and survey.surveyed[0] and not survey.surveyed[1] and survey.reports[reporter_id].post == 0
+		and level._hud._survey_label.visible, "a survey report reaches every client; old-layout reports are dropped")
+	var board := level.get_van().get_node(^"SurveyBoard") as SurveyBoard
+	var number := "%02d" % (Net.get_crew_slot(reporter_id) + 1)
+	_check(board._crew_label.text.contains(number) and board._markers[Net.get_crew_slot(reporter_id)].visible,
+		"the truck map places the reporter by uniform number")
 
 
 func _run_client_warehouse(level: WarehouseLevel) -> void:
