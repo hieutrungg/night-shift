@@ -1,6 +1,8 @@
 extends Control
 ## Main menu: host or join by IP, then the lobby until the host starts.
 
+enum SessionMode { CONTRACT, PRACTICE }
+
 const ADDRESS_SEPARATOR: String = "  ·  "
 const VERSION_LABEL_ALPHA: float = 0.5
 const VERSION_LABEL_MARGIN: int = 12
@@ -14,6 +16,9 @@ var _version_label: Label
 @onready var _name_edit: LineEdit = %NameEdit
 @onready var _address_edit: LineEdit = %AddressEdit
 @onready var _solo_button: Button = %SoloButton
+@onready var _mode_picker: OptionButton = %ModePicker
+@onready var _site_picker: OptionButton = %SitePicker
+@onready var _pump_option: CheckBox = %PumpOption
 @onready var _friends_label: Label = %FriendsLabel
 @onready var _host_button: Button = %HostButton
 @onready var _join_button: Button = %JoinButton
@@ -22,6 +27,7 @@ var _version_label: Label
 @onready var _status_label: Label = %StatusLabel
 @onready var _player_list: VBoxContainer = %PlayerList
 @onready var _lobby_status_label: Label = %LobbyStatusLabel
+@onready var _lobby_site_label: Label = %LobbySiteLabel
 @onready var _address_info_label: Label = %AddressInfoLabel
 @onready var _start_button: Button = %StartButton
 @onready var _leave_button: Button = %LeaveButton
@@ -33,6 +39,8 @@ func _ready() -> void:
 	_name_edit.text = Settings.player_name
 	_name_edit.max_length = Net.MAX_NAME_LENGTH
 	_solo_button.pressed.connect(_on_solo_pressed)
+	_setup_mode_choices()
+	_mode_picker.item_selected.connect(_refresh_mode_choices)
 	_host_button.pressed.connect(_on_host_pressed)
 	_join_button.pressed.connect(_on_join_pressed)
 	_settings_button.pressed.connect(_settings_panel.open)
@@ -53,12 +61,12 @@ func _ready() -> void:
 
 func _on_solo_pressed() -> void:
 	Settings.set_player_name(_name_edit.text)
-	Net.start_solo(_name_edit.text)
+	Net.start_solo(_name_edit.text, _chosen_final_site(), _chosen_practice_site())
 
 
 func _on_host_pressed() -> void:
 	Settings.set_player_name(_name_edit.text)
-	var error := Net.host(_name_edit.text)
+	var error := Net.host(_name_edit.text, GameConfig.DEFAULT_PORT, _chosen_final_site(), _chosen_practice_site())
 	if error != OK:
 		_set_status("ERR_HOST_FAILED", {"port": GameConfig.DEFAULT_PORT, "error": error_string(error)})
 
@@ -86,6 +94,36 @@ func _on_start_pressed() -> void:
 	Net.start_game()
 
 
+func _chosen_final_site() -> ShiftSites.Site:
+	return ShiftSites.Site.PUMP if _pump_option.button_pressed else ShiftSites.Site.MILL
+
+
+func _chosen_practice_site() -> int:
+	return _site_picker.get_selected_id() if _mode_picker.selected == SessionMode.PRACTICE else Net.NO_PRACTICE
+
+
+func _setup_mode_choices() -> void:
+	_mode_picker.add_item("", SessionMode.CONTRACT)
+	_mode_picker.add_item("", SessionMode.PRACTICE)
+	for site in ShiftSites.TITLES.size():
+		_site_picker.add_item("", site)
+	_site_picker.select(ShiftSites.Site.PUMP)
+	_translate_mode_choices()
+	_refresh_mode_choices(_mode_picker.selected)
+
+
+func _translate_mode_choices() -> void:
+	_mode_picker.set_item_text(SessionMode.CONTRACT, tr("UI_MODE_CONTRACT"))
+	_mode_picker.set_item_text(SessionMode.PRACTICE, tr("UI_MODE_PRACTICE"))
+	for site in ShiftSites.TITLES.size():
+		_site_picker.set_item_text(site, tr(ShiftSites.TITLES[site]))
+
+
+func _refresh_mode_choices(mode: int) -> void:
+	_site_picker.visible = mode == SessionMode.PRACTICE
+	_pump_option.visible = mode == SessionMode.CONTRACT
+
+
 func _on_leave_pressed() -> void:
 	Net.leave()
 	_show_menu()
@@ -97,6 +135,7 @@ func _on_quit_pressed() -> void:
 
 func _on_locale_changed(_locale: String) -> void:
 	_version_label.text = tr("UI_VERSION").format({"version": GameConfig.GAME_VERSION})
+	_translate_mode_choices()
 	_refresh_friends_label()
 	_refresh_lobby()
 	if not _status_key.is_empty():
@@ -136,6 +175,9 @@ func _refresh_lobby() -> void:
 		"max": GameConfig.MAX_PLAYERS,
 		"min": GameConfig.MIN_PLAYERS,
 	})
+	var site_key := "UI_LOBBY_PRACTICE_SITE" if Net.is_practice() else "UI_LOBBY_FINAL_SITE"
+	var displayed_site: int = Net.practice_site if Net.is_practice() else Net.final_site
+	_lobby_site_label.text = tr(site_key).format({"site": tr(ShiftSites.TITLES[displayed_site])})
 	if is_host:
 		_address_info_label.text = tr("UI_YOUR_ADDRESSES").format(
 			{"addresses": ADDRESS_SEPARATOR.join(_local_ipv4_addresses())})
@@ -179,6 +221,9 @@ func _refresh_friends_label() -> void:
 
 func _set_menu_buttons_enabled(enabled: bool) -> void:
 	_solo_button.disabled = not enabled
+	_mode_picker.disabled = not enabled
+	_site_picker.disabled = not enabled
+	_pump_option.disabled = not enabled
 	_host_button.disabled = not enabled
 	_join_button.disabled = not enabled
 

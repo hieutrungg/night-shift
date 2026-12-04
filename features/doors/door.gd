@@ -8,13 +8,19 @@ extends Node3D
 signal toggled(is_open: bool)
 
 const GROUP: StringName = &"doors"
+const WEDGE_SIZE: Vector3 = Vector3(0.18, 0.055, 0.22)
+const WEDGE_POSITION: Vector3 = Vector3(0.82, 0.03, 0.11)
 
 @export var open_angle_deg: float = 95.0
 @export var swing_time: float = 0.45
+@export var starts_open: bool = false
 
 var is_open: bool = false
+## Optional guard for a door managed by the active site's controller.
+var host_request_filter: Callable
 
 var _tween: Tween
+var _wedge: MeshInstance3D = null
 
 @onready var _hinge: Node3D = $Hinge
 @onready var _panel: Node3D = $Hinge/Panel
@@ -28,6 +34,9 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	_frame_mesh.mesh = DoorModel.frame_mesh()
 	_panel_mesh.mesh = DoorModel.panel_mesh()
+	if starts_open:
+		is_open = true
+		_hinge.rotation.y = deg_to_rad(open_angle_deg)
 	_interactable.interacted.connect(_on_interacted)
 	_update_prompt()
 
@@ -43,6 +52,11 @@ func open_by_host() -> void:
 		_apply_open.rpc(true)
 
 
+func close_by_host() -> void:
+	if multiplayer.is_server() and is_open and not is_instance_valid(_wedge):
+		_apply_open.rpc(false)
+
+
 ## Centre of the panel (in the doorway while closed).
 func get_panel_position() -> Vector3:
 	return _panel.global_position
@@ -52,18 +66,55 @@ func get_swing_angle_deg() -> float:
 	return rad_to_deg(_hinge.rotation.y)
 
 
+func can_wedge() -> bool:
+	return is_open and not is_instance_valid(_wedge)
+
+
+func hold_open_by_host() -> void:
+	if not multiplayer.is_server() or not can_wedge():
+		return
+	_set_wedged.rpc(true)
+	get_tree().create_timer(GameConfig.WEDGE_DURATION_SEC, false).timeout.connect(_expire_wedge)
+
+
+func _expire_wedge() -> void:
+	if not multiplayer.is_server():
+		return
+	_set_wedged.rpc(false)
+
+
+@rpc("authority", "call_local", "reliable")
+func _set_wedged(wedged: bool) -> void:
+	if wedged:
+		_wedge = MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = WEDGE_SIZE
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.96, 0.59, 0.14)
+		mesh.material = material
+		_wedge.mesh = mesh
+		_wedge.position = WEDGE_POSITION
+		_hinge.add_child(_wedge)
+	elif is_instance_valid(_wedge):
+		_wedge.queue_free()
+		_wedge = null
+	_update_prompt()
+
+
 # The wanted state (not "toggle") is sent so two players pressing at once
 # don't cancel each other out.
 @rpc("any_peer", "call_local", "reliable")
 func _request_set_open(open: bool) -> void:
 	if not multiplayer.is_server():
 		return
-	if open == is_open:
+	if open == is_open or is_instance_valid(_wedge):
 		return
 	var player := Player.find_by_peer(get_tree(), multiplayer.get_remote_sender_id())
 	if player == null or player.is_dead:
 		return
 	if player.global_position.distance_to(_panel.global_position) > GameConfig.INTERACT_MAX_DISTANCE:
+		return
+	if host_request_filter.is_valid() and host_request_filter.call(player, open) != true:
 		return
 	_apply_open.rpc(open)
 
@@ -96,4 +147,7 @@ func _on_interacted(_player: Player) -> void:
 
 
 func _update_prompt() -> void:
-	_interactable.prompt_key = "HUD_CLOSE_DOOR" if is_open else "HUD_OPEN_DOOR"
+	if is_instance_valid(_wedge):
+		_interactable.prompt_key = "HUD_DOOR_WEDGED"
+	else:
+		_interactable.prompt_key = "HUD_CLOSE_DOOR" if is_open else "HUD_OPEN_DOOR"

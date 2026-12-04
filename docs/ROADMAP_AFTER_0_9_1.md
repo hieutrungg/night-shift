@@ -1,0 +1,120 @@
+# Lộ trình Night Shift sau bản 0.9.1
+
+Các phase sắp tới bắt đầu ở [Waterfall sau bản 0.16.0](#waterfall-sau-bản-0160).
+
+Bản `0.9.1` đã có hợp đồng ba ca qua Văn phòng, Kho trung chuyển và Xưởng may, với solo offline và co-op 2–4 người. Bản Windows, kiểm thử đường mang đồ và hồi quy ENet trên cùng máy đã có kết quả. Kế hoạch hiện còn bước điều phối trên xe và buổi chơi thử Radmin. Ưu tiên bản `0.10.0` cho hai việc đó để biết đội có thực sự phối hợp được trong các màn đã dựng. [Lộ trình sau MVP](LETHAL_COMPANY_DESIGN_RESEARCH.md#c-lộ-trình-sau-mvp) · [Kế hoạch ba màn](NEXT_RELEASE_PLAN.md) · [Checklist MVP](MVP_PLAN.md#checklist-chơi-thử-mỗi-lần)
+
+## Bản 0.10.0 với bảng điều phối trên xe
+
+Một người có thể ghé xe hỗ trợ đội trong lúc nhận hàng hoặc chuẩn bị rút, rồi quay lại khu làm việc. Bảng ca hiện địa điểm, thời gian, tên các khu chính và trạng thái mạch đèn bàn giao. Đồng hồ, tổng hàng và trạng thái đội dùng dữ liệu sẵn có. Ba nút **Tập kết**, **Cần hỗ trợ** và **Rút về xe** gửi tín hiệu kèm khu, chữ và âm ngắn. Tín hiệu vẫn đọc được khi tắt âm thanh.
+
+| Màn | Khu đặt đèn bàn giao | Tình huống cần thử |
+| --- | --- | --- |
+| Văn phòng | Sảnh gần đường ra xe | Người trực bật đèn để đồng đội thấy lối ra và giữ ma-nơ-canh trong tầm nhìn ở đoạn sảnh. |
+| Kho trung chuyển | Điểm chờ sát lối vòng | Đội thấy mốc trong lúc một người nhử Hàm Cân và người còn lại chuyển kiện nặng. |
+| Xưởng may | Góc quan sát hai cửa chuyển hàng | Đội đọc ký hiệu A/B và báo cửa trống trước khi đưa thùng vải qua. |
+
+Mỗi màn thử **một mạch đèn** bật trong khoảng **12 giây**, có hồi **20 giây**. Đây là thông số khởi điểm để cân bằng, điều chỉnh sau khi đo đường di chuyển. Solo dùng công tắc hẹn giờ ở điểm bàn giao. Ở Xưởng, đèn giúp quan sát quái và ký hiệu cửa từ vị trí an toàn. Quyết định mở cửa vẫn nằm ở người tại chỗ.
+
+Hạng mục asset gồm một mẫu bảng gắn trên xe, một công tắc hẹn giờ dùng chung, ba biểu tượng tín hiệu và biển tên cho các khu được chọn. Dùng lại đèn, âm báo và kiểu biển hiện có. Giao diện và biển có chữ Anh–Việt.
+
+Host kiểm tra người đang dùng bảng, khu hợp lệ, trạng thái ca và thời gian hồi. Mỗi sự kiện mang mã ca và thời hạn. Các máy dựng giao diện và âm báo theo sự kiện. Dùng đường xác thực theo ca trong `Net` và chuyển cảnh hiện có để tín hiệu cùng mạch đèn được dọn khi đổi màn. Thử mức tăng lưu lượng trung bình dưới **2 KB/s mỗi client** cho riêng bảng và tín hiệu trong một phút thao tác. [Xác thực thao tác theo ca trong Net](../core/net.gd)
+
+### Waterfall cho bản 0.10.0
+
+| Thứ tự | Ước lượng | Đầu ra |
+| --- | --- | --- |
+| 1. Chốt thiết kế | 1–2 ngày công | Ghi tên khu trên cả ba màn, chọn chỗ đặt bảng và đèn, chốt thời lượng tín hiệu và phương án solo. |
+| 2. Làm logic và đồng bộ | 2–3 ngày công | Bảng và công tắc có quyền thao tác rõ ràng, tín hiệu có giới hạn tần suất, mạch đèn đặt lại khi đổi ca hoặc rời trận. |
+| 3. Tích hợp giao diện và asset | 2–3 ngày công | Ba nút tín hiệu, nhãn khu, trạng thái đèn, biển chỉ dẫn và hai ngôn ngữ. |
+| 4. Ghi dữ liệu chơi thử | 1 ngày công | Log cục bộ theo mã ca cho lần bật đèn, tín hiệu, món đầu tiên về xe, thời gian trực xe và số người bỏ lại. |
+| 5. Kiểm thử cuối đợt và sửa lỗi | 2–3 ngày công | Chạy solo, ENet, Radmin và đóng gói bản Windows sau khi sửa các lỗi tìm thấy. |
+
+Tổng **8–12 ngày công cho một người**. Ước lượng gồm các lượt kiểm thử cuối đợt và giả định có người tham gia Radmin trong khung đó.
+
+### Nghiệm thu bản 0.10.0
+
+- Chạy trọn hợp đồng solo và co-op. Thử tối thiểu một nhóm hai người và một nhóm ba hoặc bốn người qua Radmin trên nhiều máy. Hai đội đều có ít nhất một lần tín hiệu dẫn tới hành động quan sát được trong trận, ví dụ đổi tuyến, tới hỗ trợ hoặc quay về xe.
+- Trong buổi thử cuối đợt, so một lượt dùng Discord với một lượt dùng Discord cùng bảng ca, trên cùng địa điểm và điều kiện. Ghi hành động sau từng tín hiệu và thời gian người chơi đứng ở xe. Nếu vai trực thường xuyên chờ lâu, giảm thao tác bắt buộc và dời điểm điều phối gần luồng giao hàng.
+- Kiểm tín hiệu khi tắt âm thanh, chữ Anh–Việt, hai người gửi cùng lúc, client rời khi đèn đang bật và yêu cầu cũ tới sau khi đổi màn. Hai máy phải thấy cùng trạng thái đèn. Bảng ca phải dùng được từ vị trí cho phép với phím điều khiển hiện có.
+- Sau tối đa hai lần gặp mỗi quái công nghiệp, người mới mô tả được dấu hiệu báo nguy hiểm và nêu được một cách đối phó. Chạy lại đường mang đồ cồng kềnh và xác nhận lối vòng về xe ở ca 2, ca 3 luôn đi được trong mọi trạng thái đèn và cửa chuyển hàng.
+
+## Bản 0.11 với phiếu việc phụ theo ca
+
+Sau khi đội đã chơi thử bảng điều phối, thêm **một phiếu việc phụ mỗi ca**. Văn phòng yêu cầu đưa một món cồng kềnh qua đường Xe đẩy kiểm kê trong lúc cảm biến được reset. Kho yêu cầu thu hồi một kiện đã bị Hàm Cân kéo về ô hàng giữ rồi đưa lên xe. Xưởng yêu cầu chuyển một thùng vải qua cửa trống. Phiếu hoàn thành cộng một khoản nhỏ vào quỹ vật tư. Đội có thể rút theo luật hợp đồng hiện tại, kể cả khi phiếu chưa xong. Mỗi phiếu được tính thưởng đúng một lần, dựa trên món hoặc sự kiện do host xác nhận.
+
+Ước lượng **6–9 ngày công** để làm phiếu, dấu nhận diện hàng, dòng kết quả ca và kiểm thử solo/co-op. Đạt khi đội có lý do để chọn nhận hoặc bỏ phiếu trong ít nhất hai tình huống, và log xác nhận thưởng không tính trùng qua đổi ca. Chốt tiếp việc tăng biến thể hoặc xây màn mới dựa trên chỗ người chơi lặp tuyến nhiều nhất.
+
+## Màn tiếp theo sau buổi chơi thử
+
+Ứng viên là **Trạm bơm bỏ hoang**, một tầng, với lối thấp ngắn và sàn bảo trì cao dài hơn. Nước dâng theo chu kỳ, làm thay đổi lựa chọn khi vận chuyển. Một sinh vật có chân bẹt hiện trên tuyến thấp, bám đường ống khi nước xuống rồi bò ra khi nước dâng. Lối cao đưa được cả đồ cồng kềnh về xe. Nếu triển khai, bắt đầu với một bố cục và một quái để đo lựa chọn tuyến trong một ca. Dự trù sơ bộ **10–16 ngày công** khi hình khối, tín hiệu nước và đường vận chuyển đã chốt.
+
+### Bản chơi thử 0.12.0
+
+Trạm bơm là lựa chọn cho ca 3, cạnh Xưởng may. Mỗi chu kỳ có 18 giây nước thấp, 6 giây dâng, 16 giây ngập và 6 giây rút. Bọ Ẩm Ống bò khỏi ống khi nước dâng, săn trong bể lúc ngập và lui về ống khi nước rút. Phiếu phụ dùng cụm van cồng kềnh để thử luồng vận chuyển qua sàn bảo trì.
+
+Buổi chơi thử kế tiếp cho cùng đội mang một món qua lối thấp và một món qua sàn bảo trì. Ghi thời gian từ bàn giao đến xe, số lượt đổi đường sau cảnh báo nước dâng và số người nhận ra sinh vật trước lần bị đuổi đầu tiên. Dùng kết quả để cân lại thời lượng nước thấp, khoảng đọc bảng và vị trí đặt hàng của ca.
+
+### Bản chơi thử 0.13.0
+
+Chế độ Diễn tập một ca mở trực tiếp bốn địa điểm, hỗ trợ solo và co-op. Lượt thử lại dùng cùng seed bố cục và đồ nhặt. Mỗi lượt cấp một nêm cửa và một đèn công tác.
+
+Kết quả Trạm bơm hiện số lượt bê hàng từ đầu bắc ra đầu nam theo tuyến. Thời gian giao tính từ lúc món hàng đi hết tuyến tới lúc lên xe. Đổi tuyến được ghi khi đội quay lại đầu bắc lối thấp lúc nước dâng hoặc đang ngập rồi bê đúng món đó qua sàn bảo trì. Host lưu một báo cáo JSON trong thư mục `user://pump-playtest` sau mỗi ca Trạm bơm có kết quả. Báo cáo dùng số liệu tổng hợp và seed màn.
+
+### Bản chơi thử 0.14.0
+
+Ở đầu bắc lối thấp có một tủ bơm dự phòng. Bấm E khi nước thấp để kéo dài pha đó thêm 8 giây. Mỗi ca có một lượt kích hoạt dùng chung. Host xác nhận người đang ở gần bảng và đồng bộ thời gian mới tới cả đội. Khi hết khoảng gia hạn, nước dâng và Bọ Ẩm Ống ra khỏi ống theo chu kỳ.
+
+Màn kết quả và báo cáo JSON ghi đã dùng bơm hay chưa và số lượt bê hàng đi hết lối thấp trong phần thời gian kéo dài. Có thể chơi lại cùng bố cục để so sánh một lượt giữ bơm cho cuối pha và một lượt dùng ngay khi bắt đầu pha nước thấp.
+
+### Bản chơi thử 0.15.0
+
+Nhân viên thu dọn mặc đồ bảo hộ với mặt nạ hai phin lọc, mũ có khóa kính, radio và túi dụng cụ. Khi bắt đầu phòng co-op, mỗi người nhận một màu và số áo từ 01 đến 04. Số áo ở ngực và lưng đi theo người qua các ca, kể cả khi một đồng đội rời trận. Người chơi solo dùng số 01.
+
+### Bản chơi thử 0.16.0
+
+Búa cộng hưởng giá $40, dùng quỹ chung và giao cạnh xe vào ca sau. Mỗi lượt diễn tập cấp một búa. Búa dùng chung vị trí cầm với hàng. Ba cú trúng hạ ma-nơ-canh, Áo Lộn Mặt hoặc Bọ Ẩm Ống khi đã ra khỏi ống. Hàm Cân chịu bốn cú và nhả kiện đang giữ khi bị hạ. Quái đã gục giữ nguyên trạng thái đến cuối ca. Xe đẩy kiểm kê vẫn dùng bảng reset.
+
+Giới thiệu của Zeekerss đặt việc mua dụng cụ bên cạnh mục tiêu thu gom đủ chỉ tiêu và phối hợp. Night Shift dùng búa như một lựa chọn trong quầy vật tư giữa ca, để đội tự phân người cầm búa và người bê hàng. [Lethal Company trên Steam](https://store.steampowered.com/app/1966720/Lethal_Company/)
+
+## Waterfall sau bản 0.16.0
+
+Hợp đồng ba ca, bốn địa điểm, Diễn tập, bảng điều phối, quầy vật tư và Búa cộng hưởng là nền cho đợt này. Lethal Company dùng chỉ tiêu thu gom, dụng cụ mua bằng tiền trong game, thông tin từ xe và chuyến đi có mức rủi ro khác nhau để tạo lựa chọn cho cả đội. Night Shift áp dụng các nguyên tắc đó vào đội thu dọn và xe công tác. [Giới thiệu chính thức của Zeekerss](https://store.steampowered.com/app/1966720/Lethal_Company/)
+
+Thứ tự bàn giao là **trang bị → thông tin → lựa chọn địa điểm → màn mới → tiến trình → kiểm thử phát hành**. Chốt phạm vi, danh sách asset, luật solo/co-op và đầu ra trước khi viết code. Tích hợp theo thứ tự này rồi thực hiện buổi chơi thử và cân bằng toàn bộ ở phase cuối. Mốc bên dưới là ước lượng ngày công cho một người, với asset gốc dựng trong Godot và thời gian hẹn người chơi Radmin tính riêng.
+
+| Phase | Ước lượng | Đầu ra |
+| --- | --- | --- |
+| **1 · 0.17.0 — Trang bị và giao nhận** | 6–8 ngày | Danh mục vật tư có giá, lượng đặt và trạng thái giao. Quỹ chung thanh toán cuối ca. Hàng giao cạnh xe vào ca sau. Thêm **đèn pin tầm xa** với chùm sáng hẹp và pin giới hạn, cùng **cọc phản quang** đặt ở chỗ rẽ. Cho thử trang bị trong Diễn tập. |
+| **2 · 0.18.0 — Điều phối và khảo sát** | 6–9 ngày | Nâng cấp bảng ca thành sơ đồ khu đã khảo sát. Hiện số áo đồng đội, vị trí báo gần nhất kèm thời điểm và điểm cần bàn giao. Người trong màn gửi vị trí bằng trạm khảo sát. Solo xem hướng về lối ra tại các trạm đã dùng. |
+| **3 · 0.19.0 — Chọn địa điểm và mức rủi ro** | 7–10 ngày | Sau ca Kho, đội chọn Xưởng may hoặc Trạm bơm dựa trên điều kiện, giá trị hàng và nguy cơ ghi trên phiếu ca. Mỗi nơi có một biến thể do host chọn theo seed. Xưởng đổi cặp cửa chuyển hàng. Trạm bơm đổi nhịp nước hoặc vị trí cụm van trong phạm vi đã định. |
+| **4 · 0.20.0 — Trạm phân loại phế liệu** | 10–15 ngày | Một màn công nghiệp có đường băng chuyền ngắn, nền kim loại ồn và hành lang kiểm định xa hơn. Quái nguyên bản **Kẻ Nghe Sàn** lần theo tiếng chạy hoặc tiếp đất trên sàn kim loại. Đội có thể đi chậm, vòng qua hành lang hoặc phối hợp dùng búa. Thêm một phiếu đưa kiện máy ép về xe qua hành lang kiểm định. |
+| **5 · 0.21.0 — Hồ sơ ca và tiến trình** | 5–8 ngày | Sổ tay ghi địa điểm đã khảo sát, quái đã gặp, cách nhận biết pha nguy hiểm và các hợp đồng đã hoàn thành. Mở phiếu hợp đồng khó hơn và dấu hiệu nhận diện bằng thành tích. Tích hợp hướng dẫn thao tác vào Diễn tập và lưu hồ sơ trên máy. |
+| **6 · 0.22.0 — Kiểm thử và đóng gói** | 5–8 ngày | Chạy trọn hợp đồng solo và co-op trên Windows. Chơi qua Radmin với nhóm 2 người và nhóm 3–4 người. Cân chỉ tiêu, giá vật tư, tuyến rút và khoảng cảnh báo. Xuất ZIP có hướng dẫn Anh–Việt và giấy phép. |
+
+Tổng ước lượng **39–58 ngày công**, khoảng **8–12 tuần** với một người làm 5 ngày mỗi tuần.
+
+### Chi tiết bàn giao và nghiệm thu
+
+1. **Trang bị.** Búa và hàng dùng chung ô cầm tay. Đèn pin tầm xa thay đèn đang đeo khi được trang bị. Cọc được mang tới nơi cần đánh dấu rồi đặt xuống. Đèn tầm xa dùng soi đường và giữ ma-nơ-canh dưới ánh sáng từ xa. Cọc giúp đánh dấu chỗ rẽ hoặc điểm tập kết hàng. Làm model đèn, cọc và thùng giao dụng cụ. Nghiệm thu giao đúng ca, hai người mua cùng lúc chỉ trừ quỹ theo đơn hợp lệ, và mỗi món có một người giữ tại một thời điểm.
+2. **Điều phối.** Dùng bốn màn có sẵn và tên khu đã tồn tại. Làm một mặt bảng mới, biểu tượng số áo, dấu vị trí cũ và trạm khảo sát dùng lại được. Nghiệm thu bằng hai tình huống thực tế. Ở Xưởng, người dùng bảng gọi đúng khu có hàng rồi quay lại hỗ trợ. Ở Trạm bơm, đội nhận tín hiệu và chủ động đổi sang sàn bảo trì khi nước dâng. Tín hiệu có chữ đọc được khi tắt âm thanh. Bảng dọn thông tin khi sang ca.
+3. **Địa điểm và rủi ro.** Hiện rủi ro cụ thể trước lúc chốt, ví dụ nhịp nước thấp ngắn hơn với cơ hội thu thêm hàng ở kho sâu. Mọi biến thể có một lối rút cho kiện lớn. Dùng fingerprint bố cục hiện có và ghi tên biến thể trên phiếu để tái hiện. Nghiệm thu trên 20 seed cho mỗi nơi với kiểm tra đường đi, vị trí kiện vượt được cửa và kết quả thống nhất giữa các máy.
+4. **Màn và quái mới.** Giới hạn màn đầu ở một tầng và khoảng 8–10 khu. Làm một bộ băng tải, máy ép, lưới chắn, vạch sàn và biển khu, ba món nhỏ, một kiện lớn và một bộ rig quái. Quái lộ hình, quay đầu về phía tiếng động rồi mới truy đuổi. Dải sàn và tư thế quay đầu báo nguy hiểm khi tắt tiếng. Chốt số đòn hạ quái từ ba trở lên. Nghiệm thu sau tối đa hai lần chạm trán, người mới giải thích được quy luật và mang được kiện lớn về xe bằng một tuyến khác.
+5. **Tiến trình.** Hồ sơ cá nhân lưu cục bộ, có phiên bản dữ liệu. Host sở hữu điều kiện và kết quả của hợp đồng đang chơi. Mở khóa bằng việc đã làm hoặc đã quan sát, nên phần thưởng đầu tập trung vào nội dung và nhận diện. Nghiệm thu bằng ba trường hợp mở game lần đầu, đọc hồ sơ cũ và khôi phục hồ sơ hỏng. Kiểm phần thưởng ghi một lần khi thoát ca hoặc mở lại kết quả.
+6. **Phát hành.** Dùng một seed lặp lại ở Trạm bơm để so hai lượt có và thiếu hỗ trợ điều phối. Ghi thời gian đưa món đầu lên xe, số lần tín hiệu khiến đội đổi tuyến, thời gian đứng ở xe, số đòn trúng, số món giao và số người bỏ lại. Chạy thêm các trường hợp tranh nhặt, rời phòng khi cầm đồ, yêu cầu từ ca trước tới muộn, người tải chậm, đóng cửa lúc có hàng và kết thúc khi thiếu người. Nghiệm thu khi quỹ, quyền giữ đồ, lượng hàng, số đòn và kết quả khớp trên các máy.
+
+### 0.17.0 — Trang bị và giao nhận
+
+| Vật tư | Đơn giá thử | Tối đa mỗi lượt giao | Cách dùng |
+| --- | ---: | ---: | --- |
+| Chèn cửa | $20 | 1 | Dùng Q vào cửa đang mở, trừ lượng chung. |
+| Đèn công trường | $30 | 1 | Dùng R trên nền, trừ lượng chung. |
+| Búa cộng hưởng | $40 | 1 | Nhặt bằng E. Cầm búa và nhấp chuột trái để đánh. |
+| Đèn pin tầm xa | $35 | 1 | Nhặt bằng E rồi nhấp chuột trái để trang bị. F bật/tắt chùm 32 m, góc 14°. Pin tính 60 giây chiếu sáng, sau đó trở về đèn mặc định. |
+| Cọc phản quang | $10 | 2 | Nhặt bằng E rồi nhấp chuột trái trên nền để đánh dấu đến cuối ca. |
+
+Quầy vật tư hiện đơn giá, số lượng đã đặt và ca giao ở màn kết quả. Host kiểm tra quỹ, giới hạn và số lượng lúc gửi đơn để hai yêu cầu cùng đặt một đơn vị chỉ tính tiền một lần. Ca tiếp theo có thùng giao cạnh xe, chèn cửa và đèn công trường vào lượng chung, ba dụng cụ cầm tay xuất hiện cạnh thùng. Diễn tập cấp một món mỗi loại.
+
+Đã qua smoke test solo, Diễn tập và ENet trên cùng máy. ENet kiểm tra cả tranh đặt cọc, giao hai cọc ở ca sau và đồng bộ đèn pin đã trang bị cùng cọc đã đặt. Đã kiểm bố cục quầy ở 1280×720 bằng cả hai ngôn ngữ và khởi động bản Windows từ `build/0.17.0`.
+
+Các mức giá, số lượng và pin là thông số thử. Cần một lượt Radmin với hai đội dùng cùng mức quỹ. Một đội ưu tiên phòng vệ, đội kia ưu tiên đánh dấu tuyến và đưa kiện về xe. Ghi món đã mua, thời gian đưa kiện đầu tiên về xe và những chỗ đội thực sự dùng cọc hoặc đèn tầm xa.

@@ -5,7 +5,7 @@ extends Node3D
 ##
 ## Legend:
 ##   #  wall (full height)        .  indoor floor (has ceiling)
-##   D  doorway with a door       L  indoor floor + ceiling light
+##   D/O  closed/open doorway    L  indoor floor + ceiling light
 ##   i  indoor floor + item spawn ,  outdoor ground (no ceiling)
 ##   P  outdoor player spawn      V  van / drop-off area (placeholder)
 ##   M  indoor floor + monster spawn  B  indoor floor + bulky loot spawn
@@ -17,15 +17,27 @@ const WALL_HEIGHT: float = 3.0
 const CEILING_THICKNESS: float = 0.2
 const DOOR_HEIGHT: float = 2.2
 const BOUNDARY_HEIGHT: float = 6.0
-const INDOOR_CHARS: String = ".DLiMB"
+const INDOOR_CHARS: String = ".DLiMBO"
 const OUTDOOR_CHARS: String = ",PV"
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+const DELIVERED_GEAR: Dictionary[int, ItemData] = {
+	ShiftContract.Supply.MALLET: preload("res://features/items/data/resonance_mallet.tres"),
+	ShiftContract.Supply.LONG_FLASHLIGHT: preload("res://features/items/data/long_flashlight.tres"),
+	ShiftContract.Supply.REFLECTOR: preload("res://features/items/data/reflector.tres"),
+}
+const DELIVERY_OFFSETS: Dictionary[int, Vector3] = {
+	ShiftContract.Supply.MALLET: Vector3(1.72, 0.24, -0.49),
+	ShiftContract.Supply.LONG_FLASHLIGHT: Vector3(0.80, 0.20, -0.70),
+	ShiftContract.Supply.REFLECTOR: Vector3(-0.70, 0.26, -0.70),
+}
+const DELIVERY_SLOT_SPACING: float = 0.55
 const DOOR_SCENE: PackedScene = preload("res://features/doors/door.tscn")
 const ITEM_SCENE: PackedScene = preload("res://features/items/item.tscn")
 const HUD_SCENE: PackedScene = preload("res://ui/hud/hud.tscn")
 const VAN_SCENE: PackedScene = preload("res://features/round/van.tscn")
 const MONSTER_SCENE: PackedScene = preload("res://features/monster/mannequin.tscn")
+const TROLLEY_SCENE: PackedScene = preload("res://features/monster/inventory_trolley.tscn")
 ## Mannequins start slightly above the floor and settle with gravity.
 const MONSTER_SPAWN_LIFT: float = 0.1
 ## Longest the loading screen waits for the host to seat this player.
@@ -64,8 +76,17 @@ const FLOOR_THICKNESS: float = 0.01
 var _rows: PackedStringArray = []
 var _player: Player = null
 var _hud: Hud = null
+var _seating_pending: bool = false
 var _round: RoundManager
 var _trip: TripController
+var _supplies: ShiftSupplies
+var _dispatch: ShiftDispatch
+var _work_order: ShiftWorkOrder
+var water_cycle: PumpWaterCycle
+var pump_report: PumpRouteReport
+var combat: ShiftCombat
+var _trolley: InventoryTrolley
+var _trolley_site: Marker3D
 var _van: Van = null
 var _players_root: Node3D
 var _player_spawner: MultiplayerSpawner
@@ -117,17 +138,25 @@ func _ready() -> void:
 	if multiplayer.is_server():
 		_bake_navigation()
 	_setup_round()
+	_setup_site()
 	_setup_item_spawning()
 	_setup_monster_spawning()
 	_setup_player_spawning()
 	if multiplayer.is_server():
 		Net.all_players_loaded.connect(_on_all_players_loaded, CONNECT_ONE_SHOT)
 		Net.player_left.connect(_on_player_left)
-	Net.report_level_loaded()
+	Net.report_level_loaded(get_site(), _rows)
 
 
 func _exit_tree() -> void:
 	Sfx.clear_cache()
+	# Keep shared material overrides alive while the retiring scene frees its instances.
+	var next_frame := get_tree().process_frame
+	if not next_frame.is_connected(GreyboxLevel._clear_render_caches):
+		next_frame.connect(GreyboxLevel._clear_render_caches, CONNECT_ONE_SHOT)
+
+
+static func _clear_render_caches() -> void:
 	PropFactory.clear_cache()
 	LootGlow.clear_cache()
 
@@ -159,6 +188,14 @@ func get_item(index: int) -> Item:
 	return _items_root.get_node_or_null(NodePath("Item_%d" % index)) as Item
 
 
+func get_mallet() -> Item:
+	return get_supply_item(ShiftContract.Supply.MALLET)
+
+
+func get_supply_item(supply: int, index: int = 0) -> Item:
+	return _items_root.get_node_or_null(_supply_name(supply, index)) as Item
+
+
 func get_player_spawns() -> Array[Vector3]:
 	return _player_spawns
 
@@ -177,6 +214,18 @@ func get_round() -> RoundManager:
 
 func get_trip() -> TripController:
 	return _trip
+
+
+func get_dispatch() -> ShiftDispatch:
+	return _dispatch
+
+
+func get_work_order() -> ShiftWorkOrder:
+	return _work_order
+
+
+func get_trolley() -> InventoryTrolley:
+	return _trolley
 
 
 func get_layout_width() -> int:
@@ -205,7 +254,7 @@ func get_reserved_cells() -> Array[Vector2i]:
 			var cell := _rows[row][col]
 			if "iMPB".contains(cell):
 				cells.append(Vector2i(col, row))
-			elif cell == "D":
+			elif cell == "D" or cell == "O":
 				for offset: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 					var next := Vector2i(col, row) + offset
 					if not _is_wall(next.x, next.y) and _is_inside(next):
@@ -216,6 +265,14 @@ func get_reserved_cells() -> Array[Vector2i]:
 ## The layout character at a cell ("" outside the map).
 func get_layout_char(cell: Vector2i) -> String:
 	return _rows[cell.y][cell.x] if _is_inside(cell) else ""
+
+
+func get_layout_fingerprint() -> String:
+	return ShiftSites.fingerprint(get_site(), _rows)
+
+
+func get_site() -> ShiftSites.Site:
+	return ShiftSites.Site.OFFICE
 
 
 ## Steps from the nearest outdoor cell (-1 for walls or unreachable cells).
@@ -264,16 +321,33 @@ func kill_player(peer_id: int) -> void:
 func restart_round() -> void:
 	if not multiplayer.is_server():
 		return
+	if _round.phase != RoundManager.Phase.ENDED or not Net.lock_next_shift():
+		return
 	_stop_player_sync.rpc()
-	await get_tree().create_timer(RESTART_SYNC_STOP_SEC).timeout
+	get_tree().create_timer(RESTART_SYNC_STOP_SEC).timeout.connect(_despawn_before_restart)
+
+
+func _despawn_before_restart() -> void:
+	if not multiplayer.is_server() or not Net.in_game:
+		return
+	if not Net.has_shift_crew():
+		Net.return_to_menu("ROUND_REASON_CREW_SHORT")
+		return
 	for root: Node in [_items_root, _players_root, _monsters_root]:
 		for child in root.get_children():
 			child.queue_free()
 	# Despawn messages must reach clients while they still have this level,
 	# otherwise they arrive for nodes the client already unloaded.
-	for _frame in RESTART_FLUSH_FRAMES:
-		await get_tree().process_frame
-	Net.restart_match()
+	get_tree().process_frame.connect(_flush_restart.bind(RESTART_FLUSH_FRAMES), CONNECT_ONE_SHOT)
+
+
+func _flush_restart(frames_left: int) -> void:
+	if not multiplayer.is_server() or not Net.in_game:
+		return
+	if frames_left > 1:
+		get_tree().process_frame.connect(_flush_restart.bind(frames_left - 1), CONNECT_ONE_SHOT)
+	elif not Net.restart_match():
+		Net.return_to_menu("ROUND_REASON_CREW_SHORT")
 
 
 @rpc("authority", "call_local", "reliable")
@@ -313,6 +387,11 @@ func _end_round_if_all_dead() -> void:
 ## Override: the ASCII rows of the level, all the same length.
 func _get_layout() -> PackedStringArray:
 	return PackedStringArray()
+
+
+## The scene-specific controllers need a round and the generated doors.
+func _setup_site() -> void:
+	pass
 
 
 ## Override: translation key for the sign over outside doors ("" for none).
@@ -433,8 +512,8 @@ func _add_run(kind: RunKind, row: int, first_col: int, last_col: int) -> void:
 func _build_cell(col: int, row: int, cell: String) -> void:
 	var center := _cell_center(col, row)
 	match cell:
-		"D":
-			_add_door(col, row)
+		"D", "O":
+			_add_door(col, row, cell == "O")
 		"L":
 			_add_ceiling_light(center)
 		"i":
@@ -459,7 +538,7 @@ func _is_wall(col: int, row: int) -> bool:
 	return _rows[row][col] == "#"
 
 
-func _add_door(col: int, row: int) -> void:
+func _add_door(col: int, row: int, starts_open: bool) -> void:
 	var door := DOOR_SCENE.instantiate() as Door
 	# Stable names give every peer the same node path for door RPCs.
 	door.name = "Door_%d_%d" % [col, row]
@@ -482,6 +561,7 @@ func _add_door(col: int, row: int) -> void:
 	# Doors open inwards: into the side deeper inside the building.
 	var opens_ahead := get_cell_depth(ahead) >= get_cell_depth(behind)
 	door.open_angle_deg = absf(door.open_angle_deg) * (1.0 if opens_ahead else -1.0)
+	door.starts_open = starts_open
 	add_child(door)
 	_doors.append(door)
 	var lintel_height := WALL_HEIGHT - DOOR_HEIGHT
@@ -577,10 +657,32 @@ func _setup_round() -> void:
 	_round.round_started.connect(_on_round_started)
 	_round.round_ended.connect(_on_round_ended)
 	_round.collected_changed.connect(_on_collected_changed)
+	_round.work_order_fulfilled.connect(_on_work_order_fulfilled)
 	_trip = TripController.new()
 	_trip.name = "Trip"
 	add_child(_trip)
 	_trip.setup(self, _van, _round)
+	_supplies = ShiftSupplies.new()
+	_supplies.name = "Supplies"
+	_supplies.round_manager = _round
+	add_child(_supplies)
+	combat = ShiftCombat.new()
+	combat.name = "Combat"
+	combat.round_manager = _round
+	add_child(combat)
+	_work_order = ShiftWorkOrder.new()
+	_work_order.name = "WorkOrder"
+	_work_order.site = get_site()
+	_work_order.round_manager = _round
+	add_child(_work_order)
+	if _van != null:
+		_dispatch = ShiftDispatch.new()
+		_dispatch.name = "Dispatch"
+		_dispatch.van = _van
+		_dispatch.round_manager = _round
+		_dispatch.site = get_site()
+		add_child(_dispatch)
+	_trolley_site = get_node_or_null(^"TrolleySite") as Marker3D
 	_flicker.round_manager = _round
 	if _van != null and multiplayer.is_server():
 		_van.item_deposited.connect(_on_item_deposited)
@@ -601,8 +703,7 @@ func _setup_item_spawning() -> void:
 	_items_root.child_exiting_tree.connect(_on_item_exiting)
 
 
-## Players live under "Players"; the host adds them and the spawner copies
-## them to every client.
+## Put each player's identity and spawn point in the spawn message before sync.
 func _setup_player_spawning() -> void:
 	_players_root = Node3D.new()
 	_players_root.name = "Players"
@@ -611,16 +712,42 @@ func _setup_player_spawning() -> void:
 	_player_spawner.name = "PlayerSpawner"
 	add_child(_player_spawner)
 	_player_spawner.spawn_path = _player_spawner.get_path_to(_players_root)
-	_player_spawner.add_spawnable_scene(PLAYER_SCENE.resource_path)
+	_player_spawner.spawn_function = _create_player
 	_players_root.child_entered_tree.connect(_on_player_entered)
 
 
 func _on_all_players_loaded() -> void:
+	if not multiplayer.is_server():
+		return
+	if Net.in_game and not Net.has_shift_crew():
+		Net.return_to_menu.call_deferred("ROUND_REASON_CREW_SHORT")
+		return
 	var total_value := _spawn_all_items()
+	var daily_quota := _quota_for(total_value)
+	Net.begin_contract_shift(daily_quota)
+	if Net.contract.is_active():
+		daily_quota = mini(daily_quota, Net.contract.target - Net.contract.banked)
+		daily_quota = maxi(daily_quota, 0)
+	_spawn_supply_delivery()
 	_spawn_all_players()
 	_spawn_monsters()
-	_round.start(_quota_for(total_value))
+	_round.start(daily_quota)
 	_trip.begin_arrival()
+
+
+func _spawn_supply_delivery() -> void:
+	if not multiplayer.is_server() or _van == null or Net.contract.available.is_empty():
+		return
+	var delivery := _van.approach_point()
+	_supplies.show_delivery.rpc(_supplies.to_local(delivery))
+	for supply: int in DELIVERED_GEAR:
+		for index in Net.contract.available_count(supply):
+			var offset := DELIVERY_OFFSETS[supply] + Vector3.RIGHT * (DELIVERY_SLOT_SPACING * index)
+			_item_spawner.spawn({"supply": supply, "slot": index, "position": to_local(delivery + offset)})
+
+
+func _supply_name(supply: int, index: int) -> NodePath:
+	return NodePath("Supply_%d_%d" % [supply, index])
 
 
 func _quota_for(total_value: int) -> int:
@@ -637,10 +764,11 @@ func _spawn_all_items() -> int:
 	if pool.is_empty():
 		return 0
 	var rng := RandomNumberGenerator.new()
-	if item_seed == 0:
+	var spawn_seed := item_seed if item_seed != 0 else Net.layout_seed
+	if spawn_seed == 0:
 		rng.randomize()
 	else:
-		rng.seed = item_seed
+		rng.seed = spawn_seed
 	var total_value := 0
 	for index in _item_spawns.size():
 		var kind := rng.randi_range(0, pool.size() - 1)
@@ -674,15 +802,23 @@ func _spawn_bulky_items(rng: RandomNumberGenerator) -> int:
 
 func _create_item(spawn_data: Variant) -> Node:
 	var info: Dictionary = spawn_data
+	var item := ITEM_SCENE.instantiate() as Item
+	item.position = info["position"]
+	var supply: int = info.get("supply", ShiftContract.Supply.NONE)
+	if DELIVERED_GEAR.has(supply):
+		var slot: int = info["slot"]
+		item.name = String(_supply_name(supply, slot))
+		item.data = DELIVERED_GEAR[supply]
+		if item.data.melee:
+			item.rotation.z = PI * 0.5
+		return item
 	var index: int = info["index"]
 	var kind: int = info["kind"]
 	var bulky: bool = info.get("bulky", false)
-	var spawn_position: Vector3 = info["position"]
 	var pool := _get_bulky_pool() if bulky else _get_item_pool()
-	var item := ITEM_SCENE.instantiate() as Item
 	item.name = "Item_%d" % index
 	item.data = pool[clampi(kind, 0, pool.size() - 1)]
-	item.position = spawn_position
+	item.work_order_target = Net.in_game and ShiftWorkOrder.accepts(get_site(), item.data)
 	return item
 
 
@@ -699,10 +835,21 @@ func _on_item_exiting(node: Node) -> void:
 
 
 func _on_item_deposited(item: Item, _peer_id: int) -> void:
-	if not multiplayer.is_server() or not _round.is_playing():
+	if (not multiplayer.is_server() or not _round.is_playing() or item.is_queued_for_deletion()
+			or item.carried_by_monster or not item.data.is_loot()):
 		return
 	_round.add_collected(item.data.value)
+	_work_order.record_deposit(item)
+	if _dispatch != null:
+		_dispatch.note_deposit()
+	if pump_report != null:
+		pump_report.note_deposit(item)
 	item.consume()
+
+
+func _on_work_order_fulfilled() -> void:
+	for item in _items:
+		item.hide_work_order_tag()
 
 
 func deposit_for_boarding(player: Player) -> void:
@@ -717,6 +864,8 @@ func _on_round_started(_duration_sec: float, _quota: int) -> void:
 		_van.play_horn()
 	for monster in get_monsters():
 		monster.hunting = true
+	if _trolley != null:
+		_trolley.activate()
 
 
 func _on_round_ended(_success: bool, _collected: int, _quota: int) -> void:
@@ -725,6 +874,8 @@ func _on_round_ended(_success: bool, _collected: int, _quota: int) -> void:
 		_van.play_horn()
 	for monster in get_monsters():
 		monster.hunting = false
+	if _trolley != null:
+		_trolley.deactivate()
 
 
 func _spawn_all_players() -> void:
@@ -737,10 +888,21 @@ func _spawn_all_players() -> void:
 	peer_ids.assign(Net.players.keys())
 	peer_ids.sort()
 	for index in peer_ids.size():
-		var player := PLAYER_SCENE.instantiate() as Player
-		player.name = str(peer_ids[index])
-		player.position = _player_spawns[index]
-		_players_root.add_child(player, true)
+		var peer_id := peer_ids[index]
+		_player_spawner.spawn({
+			"peer_id": peer_id, "position": _player_spawns[index], "crew_slot": Net.get_crew_slot(peer_id),
+		})
+
+
+func _create_player(spawn_data: Variant) -> Node:
+	var info: Dictionary = spawn_data
+	var player := PLAYER_SCENE.instantiate() as Player
+	var peer_id: int = info["peer_id"]
+	player.name = str(peer_id)
+	player.position = info["position"]
+	player.crew_slot = info["crew_slot"]
+	player.set_multiplayer_authority(peer_id)
+	return player
 
 
 func _on_player_left(peer_id: int) -> void:
@@ -751,6 +913,9 @@ func _on_player_left(peer_id: int) -> void:
 	var player := _players_root.get_node_or_null(str(peer_id))
 	if player != null:
 		player.queue_free()
+	if Net.in_game and not Net.has_shift_crew():
+		_round.finish(RoundManager.EndReason.CREW_SHORT)
+		return
 	if _round.is_playing():
 		_end_round_if_all_dead()
 
@@ -760,37 +925,53 @@ func _on_player_entered(node: Node) -> void:
 	if player == null:
 		return
 	player.trip = _trip
+	player.pump_water = water_cycle
 	# The seat list may arrive before this player node does (on clients).
 	if _trip != null:
 		player.seat_index = _trip.seats.find(player.get_peer_id())
 	if player.get_peer_id() != multiplayer.get_unique_id():
 		return
+	player.supply_use_requested.connect(_supplies.request_use)
 	_player = player
 	if _hud == null:
 		_hud = HUD_SCENE.instantiate() as Hud
 		add_child(_hud)
 		_hud.play_again_requested.connect(restart_round)
-	# Wait until the player's own _ready has run so its nodes exist.
-	if not player.is_node_ready():
-		await player.ready
+	if player.is_node_ready():
+		_bind_local_player(player)
+	else:
+		player.ready.connect(_bind_local_player.bind(player), CONNECT_ONE_SHOT)
+
+
+func _bind_local_player(player: Player) -> void:
 	_hud.bind_player(player)
 	_hud.bind_round(_round)
-	await _wait_until_seated(player)
-	Net.hide_loading_screen()
+	combat.swing_resolved.connect(_hud.show_mallet_result)
+	if _dispatch != null:
+		_hud.bind_dispatch(_dispatch)
+	if water_cycle != null:
+		_hud.bind_pump_water(water_cycle)
+	if pump_report != null:
+		_hud.bind_pump_report(pump_report)
+	_seating_pending = Net.is_loading_screen_shown()
+	if not _seating_pending:
+		return
+	if player.seat_index >= 0 or _round.phase != RoundManager.Phase.WAITING:
+		_hide_loading_on_next_physics_frame()
+	else:
+		get_tree().create_timer(SEATING_TIMEOUT_SEC).timeout.connect(_finish_seating)
 
 
-## A new player stands at the map origin until the host seats everyone in the
-## truck; keep the loading screen up until then (or give up after a while).
-## The level may be unloaded meanwhile, so every wait checks the tree again.
-func _wait_until_seated(player: Player) -> void:
-	var waited := 0.0
-	while (is_inside_tree() and is_instance_valid(player) and player.seat_index < 0
-			and _round.phase == RoundManager.Phase.WAITING and waited < SEATING_TIMEOUT_SEC):
-		await get_tree().process_frame
-		waited += get_process_delta_time()
-	# One physics step moves the player onto the seat before the screen clears.
-	if is_inside_tree():
-		await get_tree().physics_frame
+func _hide_loading_on_next_physics_frame() -> void:
+	# Signal connections are removed if the player leaves before this scene settles.
+	if _seating_pending and not get_tree().physics_frame.is_connected(_finish_seating):
+		get_tree().physics_frame.connect(_finish_seating, CONNECT_ONE_SHOT)
+
+
+func _finish_seating() -> void:
+	if _seating_pending:
+		_seating_pending = false
+		Net.hide_loading_screen()
 
 
 ## Host only: walkable areas for the monster, baked from the static geometry.
@@ -911,8 +1092,25 @@ func _setup_atmosphere() -> void:
 
 
 func _on_collected_changed(collected: int, _quota: int) -> void:
+	if _round.phase == RoundManager.Phase.ARRIVING:
+		_setup_trolley_for_shift()
+		_hide_loading_on_next_physics_frame()
 	if collected > 0 and _van != null:
 		_van.play_deposit()
+
+
+func _setup_trolley_for_shift() -> void:
+	if _trolley_site == null or _trolley != null or not Net.contract.is_active():
+		return
+	# Create the same path on all peers during arrival, before any active state can arrive.
+	_trolley = TROLLEY_SCENE.instantiate() as InventoryTrolley
+	_trolley.name = "InventoryTrolley"
+	_trolley.position = _trolley_site.position
+	_trolley.round_manager = _round
+	_trolley.player_hit.connect(kill_player)
+	add_child(_trolley)
+	if multiplayer.is_server():
+		_work_order.bind_trolley(_trolley)
 
 
 func _is_inside(cell: Vector2i) -> bool:

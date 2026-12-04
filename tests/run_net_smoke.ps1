@@ -4,7 +4,10 @@
 # Usage (from the project folder):  powershell -ExecutionPolicy Bypass -File tests/run_net_smoke.ps1
 param(
     [string]$Godot = "D:\GoDot\Godot_v4.7-stable_win64.exe\Godot_v4.7-stable_win64_console.exe",
-    [string]$LogDir = (Join-Path $env:TEMP "night-shift-net-smoke")
+    [string]$LogDir = (Join-Path $env:TEMP "night-shift-net-smoke"),
+    [switch]$PumpStation,
+    [switch]$Practice,
+    [switch]$Combat
 )
 
 $project = Split-Path -Parent $PSScriptRoot
@@ -14,6 +17,9 @@ Get-ChildItem $LogDir -Filter *.log -ErrorAction SilentlyContinue | Remove-Item
 function Start-Role([string]$Role, [string]$Name) {
     $log = Join-Path $LogDir "$Role-$Name.log"
     $argList = @("--headless", "--path", "`"$project`"", "res://tests/net_smoke.tscn", "--", "--role=$Role", "--name=$Name")
+    if ($Combat) { $argList += "--combat" }
+    elseif ($Practice) { $argList += "--practice" }
+    elseif ($PumpStation) { $argList += "--pump" }
     $proc = Start-Process -FilePath $Godot -ArgumentList $argList -NoNewWindow -PassThru `
         -RedirectStandardOutput $log -RedirectStandardError "$log.err"
     # Without an open handle, ExitCode reads as empty once a quick role (a

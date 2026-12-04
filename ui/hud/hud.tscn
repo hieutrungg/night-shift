@@ -76,6 +76,25 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 20
 
+[node name="MalletResult" type="Label" parent="Root"]
+unique_name_in_owner = true
+visible = false
+auto_translate_mode = 2
+layout_mode = 1
+anchors_preset = 10
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = 19.0
+offset_bottom = 53.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1.0, 0.86, 0.56, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
 [node name="PausePanel" type="CenterContainer" parent="Root"]
 unique_name_in_owner = true
 visible = false
@@ -153,6 +172,62 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 20
 horizontal_alignment = 2
+
+[node name="ContractLabel" type="Label" parent="Root/RoundInfo"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 2
+autowrap_mode = 3
+
+[node name="SuppliesLabel" type="Label" parent="Root/RoundInfo"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 2
+autowrap_mode = 3
+
+[node name="BatteryLabel" type="Label" parent="Root/RoundInfo"]
+unique_name_in_owner = true
+visible = false
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_colors/font_color = Color(0.77, 0.9, 0.92, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 2
+autowrap_mode = 3
+
+[node name="WorkOrderLabel" type="Label" parent="Root/RoundInfo"]
+unique_name_in_owner = true
+visible = false
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.90, 0.81, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 2
+autowrap_mode = 3
+
+[node name="PumpLabel" type="Label" parent="Root/RoundInfo"]
+unique_name_in_owner = true
+visible = false
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 2
+autowrap_mode = 3
 
 [node name="DeathPanel" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true
@@ -240,6 +315,63 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
 autowrap_mode = 3
+
+[node name="PumpResults" type="Label" parent="Root/ResultsPanel/Center/Column"]
+unique_name_in_owner = true
+visible = false
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.90, 0.81, 1)
+horizontal_alignment = 1
+
+[node name="SupplyShop" type="VBoxContainer" parent="Root/ResultsPanel/Center/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ShopTitle" type="Label" parent="Root/ResultsPanel/Center/Column/SupplyShop"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="SupplyGrid" type="GridContainer" parent="Root/ResultsPanel/Center/Column/SupplyShop"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="OrderWedgeButton" type="Button" parent="Root/ResultsPanel/Center/Column/SupplyShop/SupplyGrid"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="OrderLightButton" type="Button" parent="Root/ResultsPanel/Center/Column/SupplyShop/SupplyGrid"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="OrderMalletButton" type="Button" parent="Root/ResultsPanel/Center/Column/SupplyShop/SupplyGrid"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="OrderFlashlightButton" type="Button" parent="Root/ResultsPanel/Center/Column/SupplyShop/SupplyGrid"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="OrderReflectorButton" type="Button" parent="Root/ResultsPanel/Center/Column/SupplyShop/SupplyGrid"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="PlayAgainButton" type="Button" parent="Root/ResultsPanel/Center/Column"]
 unique_name_in_owner = true

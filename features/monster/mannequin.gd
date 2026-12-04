@@ -33,6 +33,7 @@ var hunting: bool = false
 var asleep_for: float = GameConfig.MONSTER_WAKE_DELAY_SEC
 ## Host's latest answer to "does any living player see me?".
 var is_seen: bool = false
+var health: ThreatHealth
 ## Synced: the host picks a new pose each time it starts moving, so it has
 ## changed when you look back.
 var pose_index: int = 0:
@@ -61,6 +62,14 @@ func _ready() -> void:
 	_music.stream = Sfx.mannequin_music()
 	# A client may receive the pose before this node is ready.
 	_body.set_pose(pose_index)
+	health = ThreatHealth.new()
+	health.name = "Health"
+	health.body = self
+	health.rig = _body
+	for height in SAMPLE_HEIGHTS:
+		health.points.append(Vector3.UP * height)
+	health.defeated.connect(_on_defeated)
+	add_child(health)
 	_last_position = global_position
 	if not multiplayer.is_server():
 		set_physics_process(false)
@@ -98,6 +107,9 @@ func _physics_process(delta: float) -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravity * delta
+	if health.stagger_remaining > 0.0:
+		move_and_slide()
+		return
 	if hunting:
 		asleep_for = maxf(asleep_for - delta, 0.0)
 	is_seen = _is_seen_by_anyone()
@@ -112,12 +124,22 @@ func _physics_process(delta: float) -> void:
 
 
 func is_awake() -> bool:
-	return hunting and asleep_for <= 0.0
+	return not health.is_defeated() and hunting and asleep_for <= 0.0
 
 
 ## True on every peer while it is visibly moving (drives sound and light flicker).
 func is_moving() -> bool:
 	return _moving_for > 0.0
+
+
+func _on_defeated() -> void:
+	hunting = false
+	velocity = Vector3.ZERO
+	collision_layer = 0
+	_moving_for = 0.0
+	_music.stop()
+	set_physics_process(false)
+	set_process(false)
 
 
 func _pick_new_pose() -> void:

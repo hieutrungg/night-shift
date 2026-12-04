@@ -14,6 +14,9 @@ const INTERACT: StringName = &"interact"
 const DROP: StringName = &"drop"
 const BOARD: StringName = &"board"
 const FLASHLIGHT: StringName = &"flashlight"
+const USE_WEDGE: StringName = &"use_wedge"
+const PLACE_WORK_LIGHT: StringName = &"place_work_light"
+const USE_HELD_GEAR: StringName = &"use_held_gear"
 const PAUSE: StringName = &"pause"
 
 
@@ -29,7 +32,14 @@ static func register_defaults() -> void:
 	_add_key(DROP, KEY_G)
 	_add_key(BOARD, KEY_H)
 	_add_key(FLASHLIGHT, KEY_F)
+	_add_key(USE_WEDGE, KEY_Q)
+	_add_key(PLACE_WORK_LIGHT, KEY_R)
 	_add_key(PAUSE, KEY_ESCAPE)
+	if not InputMap.has_action(USE_HELD_GEAR):
+		InputMap.add_action(USE_HELD_GEAR)
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		InputMap.action_add_event(USE_HELD_GEAR, event)
 
 
 static func _add_key(action: StringName, key: Key) -> void:

@@ -7,6 +7,9 @@
 properties/0/path = NodePath(".:synced_transform")
 properties/0/spawn = false
 properties/0/replication_mode = 2
+properties/1/path = NodePath(".:work_order_verified")
+properties/1/spawn = true
+properties/1/replication_mode = 2
 
 [node name="Item" type="RigidBody3D"]
 collision_layer = 4

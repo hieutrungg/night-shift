@@ -8,6 +8,9 @@ static var _glowing: Dictionary[int, BaseMaterial3D] = {}
 
 
 static func apply(model: Node3D, energy: float) -> void:
+	# The headless renderer does not need per-surface overrides for despawned loot.
+	if DisplayServer.get_name() == "headless":
+		return
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null:

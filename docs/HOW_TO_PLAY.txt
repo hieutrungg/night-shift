@@ -1,4 +1,4 @@
-NIGHT SHIFT  -  playtest build (MVP)
+NIGHT SHIFT  -  three-shift playtest
 ====================================
 
 ENGLISH
@@ -16,20 +16,40 @@ Solo is a bit easier: lower quota, one slower mannequin.
 4. Others: type a name and the host's 26.x.x.x address, click "Join".
 5. Host clicks "Start" once at least 2 players are in.
 
-Goal: bring loot from the building to the garbage truck and press E on it
-to load it. Reach the quota before the clock runs out.
+Goal: bring loot to the garbage truck and press E on it to load it.
+Your total from three shifts counts toward the contract. The host advances
+from the results screen. You can bank loot below the early departure quota
+when at least one player gets away.
 At the start, ride into the lot and press H to get off after the truck stops.
 Press H near the truck to board or leave it. Loot you carry is loaded when
 you board. The mannequin cannot kill you aboard, but you can still watch it.
 The first player to board becomes the driver. Once the quota is met, the
 driver can hold G for 3 seconds to leave, abandoning anyone still outside.
 If all living players board with the quota met, the truck leaves automatically.
-When time runs out it leaves regardless; missing the quota is a failure.
-BULKY loot (old TV, mini fridge) waits in the farthest room. It is worth
+When time runs out the truck leaves. The contract is judged after shift 3.
+BULKY loot is worth
 a lot, but you can only walk very slowly while carrying it: no running,
 no jumping. Have a friend watch your back.
 
-THE MANNEQUINS: one with 1 player, two with 2-3 players, three with 4.
+SUPPLIES. Order from the results screen using the team's wallet. The shop
+shows price per unit, quantity ordered and the delivery shift. Find the
+delivery crate beside the parked truck next shift. The wedge (Q at an open
+door) and work light (R on solid ground) use shared stock. Pick up the
+carried gear beside the crate with E. Keep at most one item in your hands.
+
+LONG-RANGE FLASHLIGHT ($35). Left-click with it in hand to equip it and free
+your hands. F toggles the narrower beam. It has 60 seconds of light and
+switches back to the standard flashlight when the battery runs out.
+REFLECTIVE MARKER ($10, up to two per delivery). Carry it to a junction or
+meeting point. Left-click on solid ground to place it for the rest of the shift.
+
+RESONANCE MALLET ($40).
+Pick it up with E, aim at a nearby creature and left-click. Mannequins,
+the Seam Stalker and the exposed Pipe Crawler take 3 hits. Cargo Jaw
+takes 4. Swing at the creature with a clear line of sight. Put the
+mallet down with G to pick up loot. The inventory trolley uses its reset.
+
+SHIFT 1 / OFFICE: one mannequin with 1 player, two with 2-3, three with 4.
 They start in the showroom, the staff lockers and the meeting room, and wake
 one after another (20 s, 50 s, 80 s after everyone gets off). In the showroom
 the real one hides among dummies, and it is a different one every round.
@@ -38,7 +58,42 @@ flashlight or ceiling light. Looking in darkness will not stop it.
 Stay more than 1.2 m away: it can kill even while frozen, but cannot reach
 through walls or closed doors. Chase music starts when it moves,
 gets louder nearby, and continues for 2 seconds after it stops. Nearby lights flicker.
+The inventory trolley counts crossings on its marked track. Use a reset panel
+to let a teammate through, or use its timed reset when playing solo.
+SHIFT 2 / WAREHOUSE: Cargo Jaw tracks handled loot inside the marked lane.
+It turns and knocks before lunging. Drop or throw a cheap item to bait it.
+It drags the item to the retention bay. The service aisles go around the lane.
+SHIFT 3 / SEWING MILL: Check the doorframe before trying door A or B.
+A moving seam and a false sign reveal the stalker. The clear transfer door
+opens briefly. Service aisles let you bypass both transfer doors.
+The truck's dispatch panel shows the selected zone, time and handoff lamp.
+Look at a button and press E. Select a zone, then send Rally or Need help.
+Return to truck always names the truck. Each signal has a sound and a text cue.
+In co-op, operate the lamp from the panel. In solo, use the timer at the
+handoff point. The lamp stays on for 12 seconds and recharges for 20 seconds.
+Optional jobs use marked cargo. At the Office, cross both reset strips
+toward the exit while carrying bulky loot. At the Warehouse, recover a freight
+crate that Cargo Jaw hauled to the holding bay. At the Mill, carry a fabric
+carton through the clear transfer door toward the exit. When the tag reads
+READY TO LOAD, bring that same item to the truck. One job per shift pays $15
+into the supplies wallet when at least one worker extracts.
 Dead players watch the others (Space = next).
+
+PUMP STATION (optional final shift). Tick the pump station option before
+starting solo or hosting. The first two shifts are Office and Warehouse.
+Watch the water timer. The low route is quicker when the basin is clear.
+Deep water slows workers and the Pipe Crawler hunts inside the basin.
+The raised maintenance deck stays dry. Carry a marked valve across it
+toward the truck to earn the optional job reward.
+The reserve pump cabinet is just before the north end of the low route.
+Press E at the cabinet in low water to extend that phase by 8 seconds once
+per shift. The results count loaded crossings completed in the added time.
+
+PRACTICE. Choose Single-shift practice and a site before playing solo or
+hosting. Your team starts at that site with one of each supply. The
+results offer a replay with the same layout and loot spawns. The Pump
+Station results include loaded crossings by route and time from the
+south end of each route to the truck for delivered items.
 
 Controls: WASD move, Shift sprint, Ctrl crouch (quiet), Space jump,
 F flashlight, E use / pick up, G drop / driver hold, H board / exit, Esc menu.
@@ -69,18 +124,19 @@ Esc tạm dừng game. Chế độ này dễ hơn: chỉ tiêu thấp hơn, mộ
 4. Người khác: nhập tên và địa chỉ 26.x.x.x của chủ phòng, bấm "Vào phòng".
 5. Chủ phòng bấm "Bắt đầu" khi có ít nhất 2 người.
 
-Mục tiêu: mang đồ trong tòa nhà ra xe rác, nhìn vào xe và bấm E để chất lên.
-Đạt chỉ tiêu trước khi hết giờ.
+Mục tiêu là mang đồ ra xe rác, nhìn vào xe và bấm E để chất lên.
+Tổng thu ba ca tính vào hợp đồng. Chủ phòng chọn ca tiếp theo ở màn kết quả.
+Chuyến có người sống rời đi vẫn ghi tiền hàng dù chưa đủ chỉ tiêu rút sớm.
 Đầu vòng, ngồi trên xe vào bãi; khi xe dừng, bấm H để xuống.
 Bấm H gần xe để lên hoặc xuống. Đồ đang cầm tự được chất lên xe. Trên xe
 ma-nơ-canh không giết được bạn, nhưng bạn vẫn nhìn và giữ nó đứng yên được.
 Người đầu tiên lên xe là tài xế. Khi đủ chỉ tiêu, tài xế giữ G 3 giây để
 xe chạy, bỏ lại người còn ở ngoài. Nếu tất cả người sống đều lên xe và đã
-đủ chỉ tiêu, xe tự chạy. Hết giờ xe luôn chạy; thiếu chỉ tiêu là thất bại.
-ĐỒ CỒNG KỀNH (TV cũ, tủ lạnh mini) nằm ở phòng xa nhất. Rất giá trị, nhưng
-khi khiêng chỉ đi được rất chậm: không chạy, không nhảy. Nhờ bạn canh lưng.
+đủ chỉ tiêu, xe tự chạy. Hết giờ xe vẫn chạy. Kết quả hợp đồng chốt sau ca 3.
+Đồ cồng kềnh có giá trị cao và khiến bạn đi chậm. Khi đang khiêng, bạn không
+thể chạy hoặc nhảy. Nhờ đồng đội canh lưng khi cần.
 
-MA-NƠ-CANH: 1 con khi chơi 1 người, 2 con khi 2-3 người, 3 con khi 4 người.
+CA 1 / VĂN PHÒNG. Có 1 ma-nơ-canh khi chơi solo, 2 khi 2–3 người, 3 khi 4 người.
 Chúng nằm ở phòng trưng bày, phòng tủ đồ nhân viên và phòng họp, thức dậy lần
 lượt (20 s, 50 s, 80 s sau khi mọi người xuống xe). Ở phòng trưng bày, con thật
 lẫn giữa các ma-nơ-canh giả, và mỗi vòng là một con khác.
@@ -89,11 +145,61 @@ pin hoặc đèn trần chiếu sáng. Nhìn nó trong bóng tối không ngăn 
 Giữ khoảng cách hơn 1,2 m: nó vẫn giết được khi đứng yên, nhưng không với
 xuyên tường hoặc cửa đóng. Nhạc truy đuổi bắt đầu khi nó di chuyển,
 càng gần càng rõ và phát thêm 2 giây sau khi nó dừng. Đèn gần nó nhấp nháy.
+Xe đẩy kiểm kê đếm lượt qua vạch. Dùng nút reset để đồng đội qua, hoặc dùng
+chế độ reset hẹn giờ khi chơi một mình.
+CA 2 / KHO TRUNG CHUYỂN. Hàm Cân quay về phía hàng trong làn và gõ hai càng
+trước khi lao. Dùng món rẻ làm mồi. Nó kéo món đã giật về ô hàng giữ. Hai
+lối bên đi vòng qua làn kiểm hàng.
+CA 3 / XƯỞNG MAY. Kiểm tra đường chỉ và bàn tay cầm biển trước khi mở cửa A
+hoặc B. Cửa trống mở lối tắt trong thời gian ngắn. Có thể đi hai lối bên
+để tránh cả hai cửa chuyển hàng.
+Bảng điều phối bên hông xe hiện khu đang chọn, thời gian và trạng thái đèn.
+Nhìn vào nút rồi bấm E. Chọn khu trước khi gửi Tập kết hoặc Cần hỗ trợ.
+Rút về xe luôn chỉ về xe. Mỗi tín hiệu hiện chữ và có âm báo ngắn.
+Chơi nhóm thì bật đèn từ bảng. Chơi một mình thì bấm công tắc ở điểm bàn
+giao. Đèn sáng 12 giây rồi hồi 20 giây.
+Mỗi ca có một phiếu việc phụ. Ở Văn phòng, bê đồ cồng kềnh qua cả hai vạch
+đang reset theo hướng ra xe. Ở Kho, thu hồi kiện phụ tùng bị Hàm Cân kéo về
+ô hàng giữ. Ở Xưởng, bê thùng vải qua cửa chuyển hàng trống theo hướng ra xe.
+Khi hàng hiện SẴN SÀNG GIAO, đưa đúng món đó lên xe. Nếu có người rút được,
+phiếu thưởng $15 vào quỹ vật tư.
 Người chết được xem góc nhìn người khác (Space = người tiếp theo).
+
+TRẠM BƠM BỎ HOANG (tùy chọn ca cuối). Tích chọn Trạm bơm ở menu trước
+khi chơi solo hoặc tạo phòng. Hai ca đầu vẫn là Văn phòng và Kho.
+Xem đồng hồ mực nước. Lối thấp nhanh hơn khi nước thấp. Lúc ngập, người
+đi chậm và Bọ Ẩm Ống săn trong bể. Sàn bảo trì cao luôn khô. Bê cụm van
+có dấu qua sàn bảo trì theo hướng ra xe để làm phiếu việc phụ.
+Tủ bơm dự phòng nằm ngay trước đầu bắc lối thấp. Bấm E khi nước thấp
+để kéo dài pha đó thêm 8 giây, mỗi ca dùng một lần. Kết quả ghi số lượt
+bê hàng qua hết lối thấp trong thời gian thêm.
+
+DIỄN TẬP. Chọn Diễn tập một ca và địa điểm trước khi chơi một mình
+hoặc tạo phòng. Đội vào thẳng màn đã chọn với một món mỗi loại vật tư.
+Thử lại giữ cùng bố cục và lượt sinh đồ. Kết quả Trạm bơm
+hiện số lượt bê qua mỗi tuyến cùng thời gian từ đầu nam tuyến tới xe
+đối với hàng đã giao.
 
 Phím: WASD đi, Shift chạy, Ctrl ngồi (đi êm), Space nhảy, F đèn pin,
 E dùng / nhặt, G thả / tài xế giữ để chạy, H lên / xuống xe, Esc mở menu.
 Ngôn ngữ, độ nhạy chuột, âm lượng: trong Cài đặt.
+
+VẬT TƯ. Đặt mua bằng quỹ chung ở màn kết quả. Quầy hiện đơn giá, số
+lượng đã đặt và ca giao. Thùng giao vật tư nằm cạnh xe khi xe đã đỗ ở
+ca sau. Chèn cửa (Q khi ngắm cửa đang mở) và đèn công trường (R khi
+đứng trên nền) dùng lượng chung. Bấm E để nhặt dụng cụ cạnh thùng.
+
+ĐÈN PIN TẦM XA ($35). Cầm đèn và nhấp chuột trái để trang bị và rảnh tay.
+Bấm F để bật/tắt chùm sáng hẹp. Pin sáng được 60 giây. Hết pin thì đèn
+pin thường hoạt động lại.
+CỌC PHẢN QUANG ($10, tối đa hai cọc mỗi lượt giao). Mang đến chỗ rẽ hoặc
+điểm tập kết rồi nhấp chuột trái khi đứng trên nền để đặt đến cuối ca.
+
+BÚA CỘNG HƯỞNG ($40).
+Bấm E nhặt búa, ngắm quái ở gần rồi nhấp chuột trái để đánh. Ma-nơ-canh,
+Áo Lộn Mặt và Bọ Ẩm Ống đã ra khỏi ống cần 3 cú trúng. Hàm Cân cần 4.
+Cửa đóng và tường cản đòn. Bấm G thả búa để nhặt hàng. Xe đẩy kiểm kê
+vẫn dùng nút reset.
 
 Không vào được phòng? Kiểm tra lần lượt:
 - Radmin VPN đang bật, mọi người hiện online (xanh) trong cùng một mạng.

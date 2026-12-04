@@ -4,7 +4,8 @@
 *.translation
 
 # Export output
-/build/
+/build/*
+!/build/.gdignore
 *.exe
 *.pck
 *.zip

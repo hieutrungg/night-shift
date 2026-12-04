@@ -102,6 +102,14 @@ static func clear_cache() -> void:
 	_cache.clear()
 
 
+static func cargo_knock() -> AudioStream:
+	return _cached(&"cargo_knock", _make_cargo_knock)
+
+
+static func seam_tear() -> AudioStream:
+	return _cached(&"seam_tear", _make_seam_tear)
+
+
 ## Plays a one-shot sound at a world position; the player frees itself.
 static func play_at(parent: Node, stream: AudioStream, at: Vector3, volume_db: float = 0.0) -> void:
 	var player := AudioStreamPlayer3D.new()
@@ -129,6 +137,29 @@ static func _make_thud() -> AudioStreamWAV:
 		var t := float(i) / MIX_RATE
 		low += (rng.randf_range(-1.0, 1.0) - low) * 0.1
 		samples[i] = (sin(TAU * 70.0 * t) * 0.9 + low * 1.5) * exp(-t * 18.0)
+	return _to_wav(samples, false)
+
+
+static func _make_cargo_knock() -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(int(0.62 * MIX_RATE))
+	for index in samples.size():
+		var t := float(index) / MIX_RATE
+		var hit := t if t < 0.28 else t - 0.28
+		samples[index] = (sin(TAU * 124.0 * hit) + sin(TAU * 590.0 * hit) * 0.55) * exp(-hit * 32.0) * 0.45
+	return _to_wav(samples, false)
+
+
+static func _make_seam_tear() -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(int(0.78 * MIX_RATE))
+	var rng := _rng()
+	var noise := 0.0
+	for index in samples.size():
+		var t := float(index) / MIX_RATE
+		noise = lerpf(noise, rng.randf_range(-1.0, 1.0), 0.4)
+		var pulse := 0.25 + absf(sin(TAU * 7.0 * t)) * 0.75
+		samples[index] = noise * pulse * sin(PI * t / 0.78) * 0.85
 	return _to_wav(samples, false)
 
 

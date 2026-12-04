@@ -1,0 +1,193 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/monster/inventory_trolley.gd" id="1_trolley"]
+[ext_resource type="Script" path="res://features/interaction/interactable.gd" id="2_interact"]
+
+[sub_resource type="StandardMaterial3D" id="Shell"]
+albedo_color = Color(0.31, 0.39, 0.38, 1)
+metallic = 0.55
+roughness = 0.43
+
+[sub_resource type="StandardMaterial3D" id="Rubber"]
+albedo_color = Color(0.13, 0.15, 0.15, 1)
+
+[sub_resource type="StandardMaterial3D" id="TripPaint"]
+shading_mode = 0
+albedo_color = Color(0.88, 0.62, 0.16, 1)
+
+[sub_resource type="StandardMaterial3D" id="HandoffPaint"]
+shading_mode = 0
+albedo_color = Color(0.06, 0.24, 0.21, 1)
+
+[sub_resource type="BoxMesh" id="Deck"]
+material = SubResource("Shell")
+size = Vector3(1.02, 0.15, 0.79)
+
+[sub_resource type="BoxMesh" id="Crate"]
+material = SubResource("Shell")
+size = Vector3(0.85, 0.56, 0.52)
+
+[sub_resource type="CylinderMesh" id="Wheel"]
+material = SubResource("Rubber")
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.1
+
+[sub_resource type="BoxMesh" id="Pip"]
+material = SubResource("TripPaint")
+size = Vector3(0.14, 0.08, 0.54)
+
+[sub_resource type="BoxMesh" id="RailMesh"]
+size = Vector3(1.72, 0.012, 4.9)
+
+[sub_resource type="BoxMesh" id="Strip"]
+material = SubResource("TripPaint")
+size = Vector3(2.9, 0.012, 0.08)
+
+[sub_resource type="BoxMesh" id="Pad"]
+material = SubResource("HandoffPaint")
+size = Vector3(0.98, 0.012, 0.9)
+
+[sub_resource type="BoxMesh" id="PanelBox"]
+material = SubResource("Shell")
+size = Vector3(0.22, 0.38, 0.34)
+
+[sub_resource type="BoxShape3D" id="PanelShape"]
+size = Vector3(0.22, 0.38, 0.34)
+
+[node name="InventoryTrolley" type="Node3D"]
+visible = false
+script = ExtResource("1_trolley")
+
+[node name="RailEnd" type="Marker3D" parent="."]
+position = Vector3(0, 0, 4)
+
+[node name="Rail" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.013, 2)
+mesh = SubResource("RailMesh")
+
+[node name="TripNorth" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.02, 1)
+mesh = SubResource("Strip")
+
+[node name="TripSouth" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.02, 3)
+mesh = SubResource("Strip")
+
+[node name="Cart" type="Node3D" parent="."]
+
+[node name="Deck" type="MeshInstance3D" parent="Cart"]
+position = Vector3(0, 0.28, 0)
+mesh = SubResource("Deck")
+
+[node name="Crate" type="MeshInstance3D" parent="Cart"]
+position = Vector3(0, 0.6, 0)
+mesh = SubResource("Crate")
+
+[node name="WheelFrontLeft" type="MeshInstance3D" parent="Cart"]
+position = Vector3(-0.42, 0.12, -0.3)
+rotation = Vector3(0, 0, 1.570796)
+mesh = SubResource("Wheel")
+
+[node name="WheelFrontRight" type="MeshInstance3D" parent="Cart"]
+position = Vector3(0.42, 0.12, -0.3)
+rotation = Vector3(0, 0, 1.570796)
+mesh = SubResource("Wheel")
+
+[node name="WheelRearLeft" type="MeshInstance3D" parent="Cart"]
+position = Vector3(-0.42, 0.12, 0.3)
+rotation = Vector3(0, 0, 1.570796)
+mesh = SubResource("Wheel")
+
+[node name="WheelRearRight" type="MeshInstance3D" parent="Cart"]
+position = Vector3(0.42, 0.12, 0.3)
+rotation = Vector3(0, 0, 1.570796)
+mesh = SubResource("Wheel")
+
+[node name="Pip1" type="MeshInstance3D" parent="Cart"]
+position = Vector3(-0.26, 0.91, 0)
+mesh = SubResource("Pip")
+
+[node name="Pip2" type="MeshInstance3D" parent="Cart"]
+position = Vector3(0, 0.91, 0)
+mesh = SubResource("Pip")
+
+[node name="Pip3" type="MeshInstance3D" parent="Cart"]
+position = Vector3(0.26, 0.91, 0)
+mesh = SubResource("Pip")
+
+[node name="Status" type="Label3D" parent="Cart"]
+position = Vector3(0, 1.48, 0)
+auto_translate_mode = 2
+billboard = 1
+pixel_size = 0.005
+font_size = 32
+
+[node name="Sound" type="AudioStreamPlayer3D" parent="Cart"]
+unit_size = 6.0
+max_distance = 16.0
+volume_db = -6.0
+
+[node name="ResetNorth" type="StaticBody3D" parent="."]
+position = Vector3(-1.35, 1.18, -0.55)
+collision_layer = 0
+collision_mask = 0
+
+[node name="PanelMesh" type="MeshInstance3D" parent="ResetNorth"]
+mesh = SubResource("PanelBox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ResetNorth"]
+shape = SubResource("PanelShape")
+
+[node name="Interactable" type="Node" parent="ResetNorth"]
+script = ExtResource("2_interact")
+enabled = false
+
+[node name="Sign" type="Label3D" parent="ResetNorth"]
+position = Vector3(0.128, 0.109, 0)
+rotation = Vector3(0, 1.570796, 0)
+font_size = 30
+pixel_size = 0.00105
+outline_size = 5
+
+[node name="ResetSouth" type="StaticBody3D" parent="."]
+position = Vector3(-1.35, 1.18, 4.55)
+collision_layer = 0
+collision_mask = 0
+
+[node name="PanelMesh" type="MeshInstance3D" parent="ResetSouth"]
+mesh = SubResource("PanelBox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ResetSouth"]
+shape = SubResource("PanelShape")
+
+[node name="Interactable" type="Node" parent="ResetSouth"]
+script = ExtResource("2_interact")
+enabled = false
+
+[node name="Sign" type="Label3D" parent="ResetSouth"]
+position = Vector3(0.128, 0.109, 0)
+rotation = Vector3(0, 1.570796, 0)
+font_size = 30
+pixel_size = 0.00105
+outline_size = 5
+
+[node name="HandoffNorth" type="MeshInstance3D" parent="."]
+position = Vector3(0.91, 0.018, -0.64)
+mesh = SubResource("Pad")
+
+[node name="Mark" type="Label3D" parent="HandoffNorth"]
+position = Vector3(0, 0.012, 0)
+rotation = Vector3(-1.570796, 0, 0)
+font_size = 30
+pixel_size = 0.003
+
+[node name="HandoffSouth" type="MeshInstance3D" parent="."]
+position = Vector3(0.91, 0.018, 4.64)
+mesh = SubResource("Pad")
+
+[node name="Mark" type="Label3D" parent="HandoffSouth"]
+position = Vector3(0, 0.012, 0)
+rotation = Vector3(-1.570796, 0, 0)
+font_size = 30
+pixel_size = 0.003

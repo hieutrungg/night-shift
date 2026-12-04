@@ -8,6 +8,7 @@ extends CharacterBody3D
 signal held_item_changed(item: Item)
 signal interact_prompt_changed(text: String)
 signal died
+signal supply_use_requested(supply: int, target: NodePath)
 
 const GROUP: StringName = &"players"
 
@@ -25,6 +26,8 @@ const GROUP: StringName = &"players"
 @export var bulky_carry_speed: float = 1.1
 
 var held_item: Item = null
+## Assigned by the host in the player spawn payload.
+var crew_slot: int = 0
 ## Set on every peer by the host (see GreyboxLevel.kill_player).
 var is_dead: bool = false
 var seat_index: int = -1:
@@ -33,6 +36,9 @@ var seat_index: int = -1:
 		if is_node_ready():
 			_footsteps.set_boarded(value >= 0)
 var trip: TripController = null
+var pump_water: PumpWaterCycle
+## -1 before a long-range flashlight is equipped. Updated by the host.
+var long_flashlight_seconds: int = -1
 ## Replicated so other players see us crouch.
 var crouching: bool = false:
 	set(value):
@@ -44,13 +50,18 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _head_stand_y: float = 0.0
 var _capsule: CapsuleShape3D
 var _current_prompt: String = ""
+var _held_interaction: Interactable = null
 ## Forces the prompt to be sent again, e.g. after the language changed.
 var _prompt_dirty: bool = false
 ## The first motion event after capturing the mouse is a large warp jump.
 var _skip_next_mouse_motion: bool = true
+var _last_body_position: Vector3
+var _body_speed: float = 0.0
+var _standard_flashlight_range: float
+var _standard_flashlight_angle: float
 
 @onready var _collision: CollisionShape3D = $CollisionShape3D
-@onready var _body_mesh: MeshInstance3D = $Body
+@onready var _body: WorkerBody = $Body
 @onready var _head: Node3D = $Head
 @onready var _camera: Camera3D = $Head/Camera3D
 @onready var _flashlight: SpotLight3D = $Head/Camera3D/Flashlight
@@ -72,10 +83,14 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	_footsteps.set_boarded(seat_index >= 0)
 	_flashlight.add_to_group(MannequinSight.LIGHT_GROUP)
+	_standard_flashlight_range = _flashlight.spot_range
+	_standard_flashlight_angle = _flashlight.spot_angle
 	_capsule = _collision.shape as CapsuleShape3D
 	_head_stand_y = _head.position.y
 	_interact_ray.add_exception(self)
 	_nameplate.text = Net.players.get(get_peer_id(), "")
+	_body.set_crew(crew_slot)
+	_last_body_position = global_position
 	_apply_crouch_shape()
 	if is_multiplayer_authority():
 		_setup_local()
@@ -83,7 +98,22 @@ func _ready() -> void:
 		_setup_remote()
 
 
+func _process(delta: float) -> void:
+	var step := global_position - _last_body_position
+	_last_body_position = global_position
+	if not _body.visible:
+		return
+	var distance := Vector2(step.x, step.z).length()
+	# Remote positions arrive in batches. Smooth their average without animating teleports.
+	var speed := distance / maxf(delta, 0.001) if distance < 0.65 else 0.0
+	_body_speed = minf(5.5, lerpf(_body_speed, speed, 1.0 - exp(-12.0 * delta)))
+	_body.pose(delta, _body_speed, crouching, seat_index >= 0, is_instance_valid(held_item),
+		is_carrying_bulky(), _head.rotation.x)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_released(InputActions.INTERACT):
+		_release_interaction()
 	var mouse_motion := event as InputEventMouseMotion
 	if mouse_motion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if is_dead:
@@ -108,8 +138,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	elif event.is_action_pressed(InputActions.FLASHLIGHT):
 		toggle_flashlight()
+	elif event.is_action_pressed(InputActions.USE_HELD_GEAR) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_use_held_gear()
 	elif event.is_action_pressed(InputActions.INTERACT):
 		_try_interact()
+	elif event.is_action_pressed(InputActions.USE_WEDGE):
+		_request_wedge()
+	elif event.is_action_pressed(InputActions.PLACE_WORK_LIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		supply_use_requested.emit(ShiftContract.Supply.WORK_LIGHT, NodePath())
 	elif event.is_action_pressed(InputActions.BOARD) and trip != null:
 		trip.request_board_toggle()
 	elif event.is_action_pressed(InputActions.DROP):
@@ -124,6 +160,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_multiplayer_authority() or is_dead:
 		return
+	if is_instance_valid(_held_interaction) and (not Input.is_action_pressed(InputActions.INTERACT)
+			or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or seat_index >= 0):
+		_release_interaction()
 	if seat_index >= 0 and trip != null:
 		velocity = Vector3.ZERO
 		global_position = trip.seat_position(seat_index)
@@ -161,6 +200,12 @@ func is_flashlight_on() -> bool:
 	return _flashlight.visible
 
 
+func apply_flashlight_charge(seconds: int) -> void:
+	long_flashlight_seconds = seconds
+	_flashlight.spot_range = GameConfig.LONG_FLASHLIGHT_RANGE if seconds > 0 else _standard_flashlight_range
+	_flashlight.spot_angle = GameConfig.LONG_FLASHLIGHT_ANGLE if seconds > 0 else _standard_flashlight_angle
+
+
 ## Stops sending our movement so nothing arrives for this node after the host
 ## despawns it (used before a new round).
 func stop_syncing() -> void:
@@ -174,6 +219,7 @@ func get_view_transform() -> Transform3D:
 
 ## Runs on every peer when the host says this player died.
 func die() -> void:
+	_release_interaction()
 	if is_dead:
 		return
 	is_dead = true
@@ -192,7 +238,7 @@ func die() -> void:
 ## Local only: look through this player's eyes while spectating them.
 func set_spectated(spectated: bool) -> void:
 	_camera.current = spectated
-	_body_mesh.visible = not spectated
+	_body.visible = not spectated and not is_local()
 	_nameplate.visible = not spectated and not is_local()
 
 
@@ -231,6 +277,7 @@ func _setup_local() -> void:
 	_footsteps.is_own = true
 	Settings.locale_changed.connect(_on_locale_changed)
 	_camera.current = true
+	_body.hide()
 	_nameplate.visible = false
 	capture_mouse()
 
@@ -239,8 +286,6 @@ func _setup_remote() -> void:
 	_camera.current = false
 	_interact_ray.enabled = false
 	set_process_unhandled_input(false)
-	# Our own body is hidden from inside; other players should see and cast shadows.
-	_body_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_nameplate.visible = true
 
 
@@ -258,16 +303,18 @@ func _look(relative: Vector2) -> void:
 
 
 func _apply_movement(delta: float) -> void:
+	var wading := pump_water != null and pump_water.slows_at(global_position)
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	elif Input.is_action_just_pressed(InputActions.JUMP) and not crouching and not is_carrying_bulky():
+	elif Input.is_action_just_pressed(InputActions.JUMP) and not crouching and not is_carrying_bulky() and not wading:
 		velocity.y = jump_velocity
 
 	var input_dir := Input.get_vector(
 		InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT,
 		InputActions.MOVE_FORWARD, InputActions.MOVE_BACK)
 	var direction := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
-	var target_velocity := direction * _current_speed()
+	var wading_scale := PumpWaterCycle.WADING_SCALE if wading else 1.0
+	var target_velocity := direction * _current_speed() * wading_scale
 	var weight := clampf(acceleration * delta, 0.0, 1.0)
 	velocity.x = lerpf(velocity.x, target_velocity.x, weight)
 	velocity.z = lerpf(velocity.z, target_velocity.z, weight)
@@ -297,8 +344,6 @@ func _apply_crouch_shape() -> void:
 	var height := crouch_height if crouching else stand_height
 	_capsule.height = height
 	_collision.position.y = height * 0.5
-	_body_mesh.scale.y = height / stand_height
-	_body_mesh.position.y = height * 0.5
 	_head.position.y = _head_stand_y - (stand_height - height)
 
 
@@ -315,12 +360,41 @@ func _find_interactable() -> Interactable:
 	return collider.get_node_or_null(^"Interactable") as Interactable
 
 
+func _request_wedge() -> void:
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	var target := _find_interactable()
+	if target != null and target.owner is Door:
+		supply_use_requested.emit(ShiftContract.Supply.WEDGE, (target.owner as Door).get_path())
+
+
+func _use_held_gear() -> void:
+	if seat_index >= 0 or not is_instance_valid(held_item) or held_item.data.is_loot():
+		return
+	if held_item.data.melee:
+		Net.request_mallet_swing()
+	else:
+		supply_use_requested.emit(held_item.data.supply, held_item.get_path())
+
+
 func _try_interact() -> void:
 	if seat_index >= 0:
 		return
 	var target := _find_interactable()
 	if target != null:
+		if target.hold_to_interact:
+			if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or not target.can_interact(self):
+				return
+			_held_interaction = target
 		target.interact(self)
+
+
+func _release_interaction() -> void:
+	if not is_instance_valid(_held_interaction):
+		return
+	var target := _held_interaction
+	_held_interaction = null
+	target.interaction_released.emit(self)
 
 
 func _update_interact_prompt() -> void:

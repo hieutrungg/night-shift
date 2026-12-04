@@ -76,7 +76,135 @@ HUD_SPECTATING,Watching {name} · [Space] next player,Đang xem {name} · [Space
 ROUND_REASON_TIME_UP,Time's up.,Hết giờ.
 ROUND_REASON_ALL_COLLECTED,All loot collected.,Đã thu hết đồ.
 ROUND_REASON_ALL_DEAD,Everyone died.,Cả đội đã chết.
+ROUND_REASON_CREW_SHORT,At least two players are needed to continue online.,Cần ít nhất hai người để tiếp tục chơi online.
+ROUND_SHIFT_DONE,Shift complete,Kết thúc ca
+ROUND_CONTRACT_MET,Contract complete,Hoàn thành hợp đồng
+ROUND_CONTRACT_MISSED,Contract quota missed,Không đạt chỉ tiêu hợp đồng
+ROUND_CONTRACT_INTERRUPTED,Contract interrupted,Hợp đồng bị gián đoạn
+ROUND_SHIFT_ACCOUNT,Shift {shift}/{total} · Banked ${amount},Ca {shift}/{total} · Đã ghi sổ ${amount}
+ROUND_SUPPLY_SHOP,Delivery beside the truck in shift {shift} · quantities ordered,Giao cạnh xe trong ca {shift} · số lượng đã đặt
+ROUND_SUPPLY_ORDER,{item} · ${price} · {quantity}/{limit},{item} · ${price} · {quantity}/{limit}
+HUD_SHIFT,Shift {shift}/{total},Ca {shift}/{total}
+HUD_CONTRACT_TOTAL,Contract ${banked}/${target} · Funds ${credits},Hợp đồng ${banked}/${target} · Quỹ ${credits}
+HUD_EARLY_DEPARTURE,Early departure ${current}/${target},Rời sớm ${current}/${target}
+HUD_EARLY_DEPARTURE_READY,Early departure available. Board the truck.,Đã đủ hàng để rời sớm. Lên xe.
+HUD_EARLY_DEPARTURE_MISSING,Early departure needs ${missing} more,Cần thêm ${missing} để rời sớm
+HUD_USE_WEDGE,Q · Wedge an open door,Q · Chèn cửa đang mở
+HUD_PLACE_WORK_LIGHT,R · Set down the work light,R · Đặt đèn công trường
+HUD_DOOR_WEDGED,Door is wedged open,Cửa đang được chèn mở
+ITEM_DOOR_WEDGE,Door wedge,Chèn cửa
+ITEM_WORK_LIGHT,Work light,Đèn công trường
+UI_NEW_CONTRACT,New contract,Hợp đồng mới
+UI_NEXT_SHIFT,Next shift,Ca tiếp theo
+WORLD_TROLLEY_RESET,Sensor reset,Ngắt cảm biến
+WORLD_TROLLEY_HANDOFF,HANDOFF,BÀN GIAO
+WORLD_TROLLEY_COUNT,Trips {count}/{total},Lượt qua vạch {count}/{total}
+WORLD_TROLLEY_BYPASS,Sensors paused,Cảm biến đã ngắt
+WORLD_TROLLEY_CLEAR,Clear the track!,Tránh khỏi đường xe!
+WORLD_TROLLEY_RETURNING,Trolley returning,Xe đang về chỗ
+HUD_TROLLEY_HOLD_RESET,Hold E to pause the sensors,Giữ E để ngắt cảm biến
+HUD_TROLLEY_SOLO_RESET,E to pause sensors for 10 s,E để ngắt cảm biến 10 giây
+HUD_TROLLEY_RESET_BUSY,Reset unavailable,Chưa thể ngắt cảm biến
+ERR_LAYOUT_MISMATCH,The site layout differs from the host's layout.,Bố cục địa điểm khác với máy chủ.
+ERR_LAYOUT_LOAD_TIMEOUT,A player took too long to load the site.,Có người chơi tải địa điểm quá lâu.
+ERR_LAYOUT_LOAD_FAILED,The site could not be loaded.,Không tải được địa điểm.
 UI_SOLO,Play solo,Chơi một mình
 UI_WITH_FRIENDS,With friends ({min}–{max} players):,Chơi cùng bạn bè ({min}–{max} người):
 UI_PAUSED,Paused,Tạm dừng
 UI_LOADING,"Loading, waiting for everyone...","Đang tải, chờ mọi người..."
+WORLD_OFFICE,Old Office,Văn phòng cũ
+WORLD_WAREHOUSE,Transfer Warehouse,Kho trung chuyển
+WORLD_MILL,Late Shift Sewing Mill,Xưởng may cuối ca
+WORLD_JAW_LANE,Inspection lane · Watch your cargo,Làn kiểm hàng · Coi chừng kiện đồ
+WORLD_CARGO_HOLD,Retained cargo,Ô hàng giữ
+WORLD_LONG_ROUTE,Service route,Lối đi vòng
+WORLD_TRANSFER_A,Transfer A,Cửa chuyển hàng A
+WORLD_TRANSFER_B,Transfer B,Cửa chuyển hàng B
+WORLD_FALSE_EXIT,EXIT ↓,LỐI RA ↓
+WORLD_SEAM_CLUE,Check the doorframe for a moving seam,Nhìn đường chỉ động trên khung cửa
+ITEM_BARCODE_READER,Barcode reader,Máy quét mã
+ITEM_BENCH_SCALE,Bench scale,Cân để bàn
+ITEM_SPARE_PARTS,Parts box,Hộp linh kiện
+ITEM_FREIGHT_CRATE,Freight crate,Kiện phụ tùng
+ITEM_SEWING_GUIDE,Sewing guide set,Bộ cữ may
+ITEM_SEWING_DRIVE,Sewing motor,Mô-tơ máy may
+ITEM_BOBBIN_CASE,Bobbin case,Hộp suốt chỉ
+ITEM_FABRIC_CARTON,Fabric carton,Thùng vải
+HUD_OFFICE_BRIEF,Keep the mannequins lit.,Giữ ma-nơ-canh trong vùng sáng.
+HUD_WAREHOUSE_BRIEF,Bait Cargo Jaw with a cheap item.,Dùng món rẻ để dụ Hàm Cân.
+HUD_MILL_BRIEF,Check the seam before opening a transfer door.,Nhìn đường chỉ trước khi mở cửa chuyển hàng.
+WORLD_DISPATCH_ZONE,Next zone,Đổi khu
+WORLD_DISPATCH_RALLY,Rally,Tập kết
+WORLD_DISPATCH_HELP,Need help,Cần hỗ trợ
+WORLD_DISPATCH_RETURN,Return to truck,Rút về xe
+WORLD_DISPATCH_LAMP,Handoff lamp,Đèn bàn giao
+WORLD_DISPATCH_TIMER,Lamp timer,Công tắc hẹn giờ
+WORLD_DISPATCH_READY,Lamp ready,Đèn sẵn sàng
+WORLD_DISPATCH_ON,Lamp on • {seconds}s,Đèn đang bật • {seconds} giây
+WORLD_DISPATCH_COOLDOWN,Lamp recharges in {seconds}s,Đèn hồi sau {seconds} giây
+WORLD_DISPATCH_STANDBY,Waiting for deployment,Chờ xuống xe
+WORLD_DISPATCH_SOLO,Use the timer at the handoff point,Dùng công tắc tại điểm bàn giao
+WORLD_DISPATCH_LOBBY,Exit lobby,Sảnh lối ra
+WORLD_DISPATCH_HALL,Central corridor,Hành lang trung tâm
+WORLD_DISPATCH_WAIT,Bypass waiting point,Điểm chờ lối vòng
+WORLD_DISPATCH_SCALE,Weighing lane,Làn cân
+WORLD_DISPATCH_VIEW,Transfer viewpoint,Góc quan sát
+WORLD_DISPATCH_GATE_A,Transfer door A,Cửa chuyển hàng A
+WORLD_DISPATCH_GATE_B,Transfer door B,Cửa chuyển hàng B
+WORLD_DISPATCH_TRUCK,Truck,Xe
+HUD_DISPATCH_USE,[E] {item},[E] {item}
+HUD_DISPATCH_PING,{action} • {zone}  /  {sender},{action} • {zone}  /  {sender}
+HUD_WORK_ORDER_BRIEF,Optional job · ${reward},Phiếu việc phụ · ${reward}
+HUD_WORK_ORDER_OFFICE,Carry marked bulky loot across both reset strips toward the exit and load it.,Bê đồ cồng kềnh có dấu qua hai vạch đang reset theo hướng ra xe rồi giao hàng.
+HUD_WORK_ORDER_WAREHOUSE,Recover a freight crate hauled to the holding bay by Cargo Jaw and load it.,Thu hồi kiện phụ tùng bị Hàm Cân kéo về ô hàng giữ rồi đưa lên xe.
+HUD_WORK_ORDER_MILL,Carry a fabric carton through the clear transfer door toward the exit and load it.,Bê thùng vải qua cửa chuyển hàng trống theo hướng ra xe rồi giao hàng.
+HUD_WORK_ORDER_LOADED,Job cargo loaded. Extract to collect the reward.,Đã giao hàng theo phiếu. Rút khỏi ca để nhận thưởng.
+ROUND_WORK_ORDER_REWARD,Optional job paid · +${reward} to supplies,Phiếu việc phụ · +${reward} vào quỹ vật tư
+ROUND_WORK_ORDER_LOST,Job cargo loaded. Reward lost with the crew.,Đã giao hàng theo phiếu. Đội không rút được nên mất thưởng.
+ROUND_WORK_ORDER_SKIPPED,Optional job skipped,Phiếu việc phụ chưa hoàn thành
+WORLD_WORK_ORDER_TAG,JOB CARGO,HÀNG THEO PHIẾU
+WORLD_WORK_ORDER_READY,READY TO LOAD,SẴN SÀNG GIAO
+UI_PUMP_OPTION,Final shift at the abandoned pump station,Chọn Trạm bơm bỏ hoang cho ca cuối
+UI_LOBBY_FINAL_SITE,Final shift · {site},Ca cuối · {site}
+WORLD_PUMP,Abandoned Pump Station,Trạm bơm bỏ hoang
+HUD_PUMP_BRIEF,The low route floods. The maintenance deck stays dry.,Lối thấp sẽ ngập. Sàn bảo trì luôn khô ráo.
+WORLD_PUMP_LOW_EXTENDED,Extended low water · {seconds}s,Nước thấp kéo dài · {seconds} giây
+WORLD_PUMP_RESERVE_PANEL,RESERVE PUMP,BƠM DỰ PHÒNG
+WORLD_PUMP_RESERVE_READY,READY · +{seconds}s,SẴN SÀNG · +{seconds} GIÂY
+WORLD_PUMP_RESERVE_LOCKED,WAIT FOR LOW WATER,CHỜ NƯỚC THẤP
+WORLD_PUMP_RESERVE_SPENT,RESERVE USED,ĐÃ DÙNG DỰ PHÒNG
+HUD_PUMP_RESERVE_USE,[E] Start the reserve pump,[E] Bật bơm dự phòng
+ROUND_PUMP_RESERVE_USED,Reserve window · {count} loaded crossings,Bơm dự phòng · {count} lượt bê trong thời gian thêm
+ROUND_PUMP_RESERVE_UNUSED,Reserve pump unused,Chưa dùng bơm dự phòng
+ITEM_RESONANCE_MALLET,Resonance mallet,Búa cộng hưởng
+HUD_MALLET_CONTROL,Resonance mallet · Left click to swing,Búa cộng hưởng · Nhấp chuột trái để đánh
+HUD_SUPPLY_DELIVERY,Supplies delivered beside the truck,Đã giao vật tư cạnh xe
+WORLD_SUPPLY_CRATE,SUPPLIES,VẬT TƯ
+ITEM_LONG_FLASHLIGHT,Long-range flashlight,Đèn pin tầm xa
+ITEM_REFLECTOR,Reflective marker,Cọc phản quang
+HUD_LONG_FLASHLIGHT_CONTROL,Long-range flashlight · Left click to equip,Đèn pin tầm xa · Nhấp chuột trái để trang bị
+HUD_REFLECTOR_CONTROL,Reflective marker · Left click to place,Cọc phản quang · Nhấp chuột trái để đặt
+HUD_LONG_FLASHLIGHT_BATTERY,Long-range battery · {seconds} s,Pin đèn tầm xa · {seconds} giây
+HUD_LONG_FLASHLIGHT_EMPTY,Standard flashlight · Long-range battery empty,Đèn pin thường · Đèn tầm xa hết pin
+HUD_MALLET_MISS,Miss,Đánh hụt
+HUD_MALLET_HIT,Hit · {hits}/{total},Trúng · {hits}/{total}
+HUD_MALLET_DOWN,Threat down · {hits}/{total},Đã hạ quái · {hits}/{total}
+WORLD_PUMP_LOW,Low water · {seconds}s,Nước thấp · {seconds} giây
+WORLD_PUMP_RISING,Water rising · {seconds}s,Nước đang dâng · {seconds} giây
+WORLD_PUMP_HIGH,Flooded · {seconds}s,Đang ngập · {seconds} giây
+WORLD_PUMP_FALLING,Water falling · {seconds}s,Nước đang rút · {seconds} giây
+WORLD_PUMP_HANDOFF,Pump hall handoff,Điểm bàn giao
+WORLD_PUMP_CATWALK,Maintenance deck,Sàn bảo trì
+WORLD_PUMP_BASIN,Low route,Lối thấp
+ITEM_PUMP_VALVE,Pump valve assembly,Cụm van trạm bơm
+HUD_WORK_ORDER_PUMP,Carry a marked pump valve assembly across the maintenance deck and load it.,Bê cụm van có dấu qua sàn bảo trì theo hướng ra xe rồi giao hàng.
+UI_MODE_CONTRACT,Three-shift contract,Hợp đồng 3 ca
+UI_MODE_PRACTICE,Single-shift practice,Diễn tập một ca
+UI_LOBBY_PRACTICE_SITE,Practice · {site},Diễn tập · {site}
+UI_REPLAY_PRACTICE,Replay this site,Thử lại ca này
+HUD_PRACTICE_JOB,Optional practice job,Phiếu việc phụ trong diễn tập
+HUD_PRACTICE_JOB_LOADED,Job cargo loaded. Extract to complete the job.,Đã giao hàng theo phiếu. Rút khỏi ca để hoàn thành.
+ROUND_PRACTICE_JOB_DONE,Optional practice job completed,Đã hoàn thành phiếu việc phụ
+ROUND_PUMP_ROUTE,{route} · {delivered} delivered / {crossings} loaded crossings,{route} · giao {delivered} món / {crossings} lượt bê
+ROUND_PUMP_AVERAGE,· avg. {seconds}s from exit to truck,· trung bình {seconds} giây tới xe
+ROUND_PUMP_REROUTES,Switched to the deck after the water rose · {count},Đổi sang sàn sau khi nước dâng · {count}

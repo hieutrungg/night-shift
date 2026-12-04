@@ -4,10 +4,12 @@ extends Node
 ## use with the interact key. The owner listens to `interacted`.
 
 signal interacted(player: Player)
+signal interaction_released(player: Player)
 
 ## Translation key shown when the player looks at this object.
 @export var prompt_key: String = ""
 @export var enabled: bool = true
+@export var hold_to_interact: bool = false
 
 ## Translation key inserted into the prompt as {item}, e.g. the item's name.
 var prompt_subject_key: String = ""

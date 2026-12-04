@@ -37,10 +37,16 @@ const OUTDATED_VERSION: String = "0.0.0-outdated"
 const ITEM_COUNT: int = 17
 ## Lets clients check the result before the host starts the next round.
 const ROUND_RESULT_WAIT_SEC: float = 2.0
+const COMBAT_TARGET: Vector3 = Vector3(15.3, 0.04, 24.6)
 
 var _failures: int = 0
 var _role: String = ""
 var _player_name: String = ""
+var _final_site: ShiftSites.Site = ShiftSites.Site.MILL
+var _port: int = PORT
+var _practice: bool = false
+var _combat: bool = false
+var _crew_slots_at_start: Dictionary[int, int] = {}
 
 
 func _ready() -> void:
@@ -50,9 +56,19 @@ func _ready() -> void:
 	_parse_args()
 	match _role:
 		"host":
-			await _run_host()
+			if _combat:
+				await _run_host_combat()
+			elif _practice:
+				await _run_host_practice()
+			else:
+				await _run_host()
 		"client":
-			await _run_client()
+			if _combat:
+				await _run_client_combat()
+			elif _practice:
+				await _run_client_practice()
+			else:
+				await _run_client()
 		"extra":
 			await _run_extra()
 		"outdated":
@@ -75,10 +91,247 @@ func _parse_args() -> void:
 			_role = arg.trim_prefix("--role=")
 		elif arg.begins_with("--name="):
 			_player_name = arg.trim_prefix("--name=")
+		elif arg == "--pump":
+			_final_site = ShiftSites.Site.PUMP
+			_port = PORT + 1
+		elif arg == "--practice":
+			_practice = true
+			_port = PORT + 2
+		elif arg == "--combat":
+			_combat = true
+			_port = PORT + 3
+
+
+func _run_host_combat() -> void:
+	_check(Net.host("Host", _port, ShiftSites.Site.MILL, ShiftSites.Site.OFFICE) == OK, "host opens combat practice")
+	var full := await _wait_until(func() -> bool: return Net.players.size() == GameConfig.MAX_PLAYERS, 20.0)
+	_check(full, "combat practice admits the full crew")
+	await _seconds(EXTRA_ATTEMPT_WAIT_SEC)
+	_check(Net.start_game(), "host starts combat practice")
+	var office := await _wait_for_combat()
+	if office == null:
+		return
+	var mannequin := office.get_monster()
+	mannequin.asleep_for = 40.0
+	_teleport_mannequin(mannequin)
+	var defeated := await _wait_until(mannequin.health.is_defeated, 17.0)
+	_check(defeated and mannequin.health.hits == 3 and not mannequin.is_awake(),
+		"host confirms three distinct swings and disables the threat")
+	await _check_practice_gear(office)
+	await _seconds(3.0)
+
+
+func _teleport_mannequin(mannequin: Mannequin) -> void:
+	mannequin.global_position = COMBAT_TARGET
+	mannequin.velocity = Vector3.ZERO
+
+
+func _run_client_combat() -> void:
+	_check(Net.join(ADDRESS, _player_name, _port) == OK, "client joins combat practice")
+	_check(await _wait_signal_or_timeout(Net.connected_to_lobby, 15.0), "client receives the combat room")
+	var office := await _wait_for_combat()
+	if office == null:
+		return
+	var mannequin := office.get_monster()
+	if _player_name == CONTENDERS[0]:
+		await _client_swing_mallet(office, mannequin)
+	elif _player_name == CONTENDERS[1]:
+		await _client_use_gear(office, ShiftContract.Supply.LONG_FLASHLIGHT)
+	else:
+		await _client_use_gear(office, ShiftContract.Supply.REFLECTOR)
+	var killed := await _wait_until(func() -> bool:
+		return is_instance_valid(mannequin) and mannequin.health.is_defeated(), 17.0)
+	_check(killed and mannequin.health.hits == 3 and not mannequin.is_moving(), "client sees the same defeated mannequin")
+	await _check_practice_gear(office)
+	await _seconds(1.0)
+	await _leave_match()
+
+
+func _client_use_gear(level: GreyboxLevel, supply: int) -> void:
+	var player := level.get_player()
+	var gear := level.get_supply_item(supply)
+	if gear == null:
+		_check(false, "practice spawns the carried supply")
+		return
+	_teleport(player, gear.global_position + Vector3.BACK * 0.55)
+	await _seconds(POSITION_SETTLE_SEC)
+	gear.request_pick_up()
+	var picked := await _wait_until(func() -> bool: return player.held_item == gear, 5.0)
+	_check(picked, "client can pick up the delivered supply")
+	if picked:
+		player._use_held_gear()
+		_check(await _wait_until(func() -> bool: return player.held_item == null, 5.0), "using gear releases the carry slot on the client")
+
+
+func _check_practice_gear(level: GreyboxLevel) -> void:
+	var supplies := level.get_node(^"Supplies") as ShiftSupplies
+	var equipped := await _wait_until(func() -> bool:
+		var worker := Player.find_by_peer(get_tree(), _peer_id_of(CONTENDERS[1]))
+		return worker != null and worker.long_flashlight_seconds > 0 \
+			and worker._flashlight.spot_range == GameConfig.LONG_FLASHLIGHT_RANGE, 5.0)
+	_check(equipped and not Net.contract.has_supply(ShiftContract.Supply.LONG_FLASHLIGHT),
+		"all peers see the same equipped long-range flashlight")
+	var placed := await _wait_until(func() -> bool: return supplies.has_node(^"Reflector1"), 5.0)
+	_check(placed and not Net.contract.has_supply(ShiftContract.Supply.REFLECTOR),
+		"all peers see the same reflector and depleted team stock")
+
+
+func _client_swing_mallet(office: GreyboxLevel, mannequin: Mannequin) -> void:
+	var player := office.get_player()
+	var mallet := office.get_mallet()
+	_teleport(player, mallet.global_position + Vector3.BACK * 0.65)
+	await _seconds(POSITION_SETTLE_SEC)
+	mallet.request_pick_up()
+	_check(await _wait_until(func() -> bool: return player.held_item == mallet, 5.0), "client picks up the delivered mallet")
+	_teleport(player, COMBAT_TARGET + Vector3.BACK * 1.55)
+	player.rotation.y = 0.0
+	player._head.look_at(COMBAT_TARGET + Vector3.UP * 1.7)
+	await _seconds(POSITION_SETTLE_SEC)
+	Net._request_mallet_swing.rpc_id(1, Net.contract.id, Net.contract.shift, Net.layout_revision - 1)
+	await _seconds(0.25)
+	_check(mannequin.health.hits == 0, "a stale swing cannot hit")
+	for index in 3:
+		Net.request_mallet_swing()
+		Net.request_mallet_swing()
+		var hit := await _wait_until(func() -> bool:
+			return is_instance_valid(mannequin) and mannequin.health.hits >= index + 1, 2.5)
+		_check(hit and mannequin.health.hits == index + 1, "client receives hit %d exactly once" % (index + 1))
+		await _seconds(GameConfig.MALLET_SWING_INTERVAL + 0.15)
+
+
+func _wait_for_combat() -> GreyboxLevel:
+	var ready := await _wait_until(func() -> bool:
+		var level := get_tree().current_scene as GreyboxLevel
+		return level != null and level.get_player() != null and level.get_round().is_playing() \
+			and level.get_monster() != null and level.get_mallet() != null, 27.0)
+	_check(ready, "combat level and its equipment replicate")
+	return get_tree().current_scene as GreyboxLevel if ready else null
+
+
+func _run_host_practice() -> void:
+	_check(Net.host("Host", _port, ShiftSites.Site.MILL, ShiftSites.Site.PUMP) == OK, "host opened a practice room")
+	_check(not Net.start_game(), "practice uses the same online crew minimum")
+	var full := await _wait_until(func() -> bool: return Net.players.size() == GameConfig.MAX_PLAYERS, 20.0)
+	_check(full, "practice admits a full crew")
+	await _seconds(EXTRA_ATTEMPT_WAIT_SEC)
+	_check(Net.start_game(), "practice starts for the registered crew")
+	var pump := await _wait_for_practice(-1)
+	_check(pump != null and Net.contract.is_final_shift() and Net.contract.shift == 1,
+		"the host starts directly in the single-shift pump station")
+	if pump == null:
+		return
+	var round_manager := pump.get_round()
+	var loaded := await _wait_until(func() -> bool: return round_manager.collected > 0, 34.0)
+	_check(loaded, "the host received cargo brought through the low route by a client")
+	round_manager.finish(RoundManager.EndReason.TIME_UP, Net.players.size())
+	var report := pump.pump_report.summary
+	_check(report.size() == PumpRouteReport.SUMMARY_SIZE and report[0] == 1 and report[1] == 1 and report[2] > 0,
+		"host derives the route report from actual replicated movement and deposit")
+	_check(report.size() == PumpRouteReport.SUMMARY_SIZE and report[PumpRouteReport.RESERVE_USED_INDEX] == 1
+		and report[PumpRouteReport.RESERVE_CROSSINGS_INDEX] == 1
+		and is_equal_approx(pump.water_cycle.phase_duration(), _extended_low_duration()),
+		"two client requests spend one reserve, and the loaded crossing counts in its window")
+	var old_id := pump.get_instance_id()
+	var seed_value := Net.layout_seed
+	await _seconds(ROUND_RESULT_WAIT_SEC)
+	pump.restart_round()
+	var replay := await _wait_for_practice(old_id)
+	_check(replay != null and Net.layout_seed == seed_value and replay.pump_report.summary.is_empty(),
+		"host replays the same practice seed with a fresh report")
+	_check(replay != null and not replay.water_cycle.reserve_used, "the host starts the replay with a new reserve")
+	var crew_left := await _wait_until(func() -> bool: return Net.players.size() == 1, 5.0)
+	_check(crew_left and replay != null and replay.get_round().end_reason == RoundManager.EndReason.CREW_SHORT,
+		"all three clients can leave the replay together and the host closes the shift")
+
+
+func _run_client_practice() -> void:
+	_check(Net.join(ADDRESS, _player_name, _port) == OK, "client joined the practice room")
+	var joined := await _wait_signal_or_timeout(Net.connected_to_lobby, 15.0)
+	_check(joined and Net.practice_site == ShiftSites.Site.PUMP, "lobby displays the host's practice site")
+	var pump := await _wait_for_practice(-1)
+	_check(pump != null and Net.contract.is_final_shift() and Net.contract.shift_count == 1,
+		"client loads the selected site directly")
+	if pump == null:
+		return
+	if _player_name == CONTENDERS[0]:
+		await _bring_practice_cargo(pump)
+	else:
+		await _activate_practice_reserve(pump)
+	var report := await _wait_until(func() -> bool: return pump._hud._pump_results.visible, 35.0)
+	_check(report and pump.pump_report.summary[0] == 1 and pump.pump_report.summary[1] == 1,
+		"client sees the same host-authoritative route report after settlement")
+	_check(report and pump.pump_report.summary[PumpRouteReport.RESERVE_CROSSINGS_INDEX] == 1,
+		"client receives the team's reserve crossing")
+	var old_id := pump.get_instance_id()
+	var seed_value := Net.layout_seed
+	var replay := await _wait_for_practice(old_id)
+	_check(replay != null and Net.layout_seed == seed_value and replay.pump_report.summary.is_empty(),
+		"client receives the practice replay with cleared results")
+	_check(replay != null and not replay.water_cycle.reserve_used, "the replay returns the reserve on the client")
+	# Let the host sample the active replay before this crew leaves together.
+	await _seconds(1.0)
+	await _leave_match()
+
+
+func _bring_practice_cargo(level: PumpStationLevel) -> void:
+	var player := level.get_player()
+	var item := level.get_item(0)
+	_teleport(player, item.global_position + Vector3(0.44, 0, 0))
+	await _seconds(POSITION_SETTLE_SEC)
+	item.request_pick_up()
+	_check(await _wait_until(func() -> bool: return player.held_item == item, 3.0), "client picks up real cargo")
+	_teleport(player, Vector3(16.5, 0.04, 6.25))
+	await _seconds(POSITION_SETTLE_SEC)
+	var window := await _wait_until(func() -> bool:
+		return level.water_cycle.reserve_used and level.water_cycle.is_in_reserve_window(), 22.0)
+	_check(window, "client sees the extended low-water window while holding cargo")
+	player.rotation.y = PI
+	Input.action_press(InputActions.MOVE_FORWARD)
+	var crossed := await _wait_until(func() -> bool: return player.global_position.z >= 15.86, 7.0)
+	Input.action_release(InputActions.MOVE_FORWARD)
+	_check(crossed, "client walks the full low route before loading")
+	_teleport(player, level.get_van().approach_point())
+	await _seconds(POSITION_SETTLE_SEC)
+	level.get_van().request_deposit()
+
+
+func _activate_practice_reserve(level: PumpStationLevel) -> void:
+	var water := level.water_cycle
+	var checks_rejections := _player_name == CONTENDERS[1]
+	if checks_rejections:
+		Net.request_pump_reserve()
+		await _seconds(POSITION_SETTLE_SEC)
+		_check(not water.reserve_used, "distant clients cannot start the reserve from the truck")
+	var player := level.get_player()
+	var button := level.reserve_panel.button_position()
+	_teleport(player, Vector3(button.x, 0.04, button.z - 0.90))
+	await _seconds(POSITION_SETTLE_SEC)
+	if checks_rejections:
+		Net._request_pump_reserve.rpc_id(1, Net.contract.id, Net.contract.shift, Net.layout_revision - 1)
+		await _seconds(POSITION_SETTLE_SEC)
+		_check(not water.reserve_used, "a request from the previous layout cannot spend the reserve")
+	else:
+		_check(await _wait_until(func() -> bool: return water.reserve_used, 9.0), "teammate activates the reserve first")
+	Net.request_pump_reserve()
+	var used := await _wait_until(func() -> bool: return water.reserve_used, 3.0)
+	_check(used and is_equal_approx(water.phase_duration(), _extended_low_duration()),
+		"the client receives one extra low-water window")
+
+
+func _extended_low_duration() -> float:
+	return PumpWaterCycle.DURATIONS[PumpWaterCycle.Phase.LOW] + PumpWaterCycle.RESERVE_SECONDS
+
+
+func _wait_for_practice(old_id: int) -> PumpStationLevel:
+	var ready := await _wait_until(func() -> bool:
+		var level := get_tree().current_scene as PumpStationLevel
+		return (level != null and level.get_instance_id() != old_id and level.is_node_ready()
+			and level.get_player() != null and level.get_round().is_playing()), 27.0)
+	return get_tree().current_scene as PumpStationLevel if ready else null
 
 
 func _run_host() -> void:
-	_check(Net.host("Host", PORT) == OK, "host started on port %d" % PORT)
+	_check(Net.host("Host", _port, _final_site) == OK, "host started on port %d" % _port)
 	_check(not Net.can_start_game(), "cannot start with 1 player")
 	_check(not Net.start_game(), "start_game refused with 1 player")
 	var full := await _wait_until(func() -> bool: return Net.players.size() == GameConfig.MAX_PLAYERS, 40.0)
@@ -98,6 +351,7 @@ func _run_host() -> void:
 	var ready := await _wait_until(func() -> bool: return (get_tree().current_scene as GreyboxLevel).get_round().is_playing(), 25.0)
 	_check(ready, "host sees arrival complete")
 	var host_level := get_tree().current_scene as GreyboxLevel
+	_check_office_layout(host_level)
 	_check_mannequins_on_host(host_level)
 	var monster := host_level.get_monster()
 	_check(monster != null, "mannequin spawned on the host")
@@ -172,23 +426,124 @@ func _run_host_round(level: GreyboxLevel, item: Item) -> void:
 	var ended := await _wait_until(func() -> bool: return round_manager.phase == RoundManager.Phase.ENDED, 20.0)
 	var victim := Player.find_by_peer(get_tree(), _peer_id_of(VICTIM))
 	_check(ended and round_manager.success and round_manager.end_reason == RoundManager.EndReason.DRIVER_LEFT and round_manager.survivors == 2 and round_manager.left_names.has("C3") and round_manager.left_names.has("Host") and victim != null and victim.is_dead, "driver leaves client behind with matching result")
+	var work_light := ShiftContract.Supply.WORK_LIGHT
+	var banked := round_manager.collected
+	_check(Net.contract.settled and Net.contract.banked == banked, "host banks the surviving team's loot once")
+	var ordered := await _wait_until(func() -> bool: return Net.contract.has_ordered(work_light), 10.0)
+	_check(ordered, "host accepted a supply order from the clients")
+	var reflectors := await _wait_until(func() -> bool: return Net.contract.ordered_count(ShiftContract.Supply.REFLECTOR) == 2, 8.0)
+	_check(reflectors, "the host accepts a second marker after the first order is confirmed")
 	await _seconds(ROUND_RESULT_WAIT_SEC)
+	_check(Net.contract.credits == _expected_delivery_credits(banked), "racing orders charge only for the accepted quantities")
 	var old_level_id := level.get_instance_id()
+	var old_layout_code := Net.layout_code
 	level.restart_round()
 	var restarted := await _wait_until(func() -> bool: return _is_new_round(old_level_id), 30.0)
 	_check(restarted, "new round running with %d players" % GameConfig.MAX_PLAYERS)
+	_check(restarted and Net.layout_code != old_layout_code, "next shift selects a different site")
+	_check(Net.contract.shift == 2 and Net.contract.banked == banked and Net.contract.has_supply(work_light)
+		and Net.contract.available_count(ShiftContract.Supply.REFLECTOR) == 2,
+		"host preserved the contract and delivered the order across the scene reload")
+	if restarted:
+		await _run_host_contract_tail()
+
+
+func _run_host_contract_tail() -> void:
+	var second := get_tree().current_scene as GreyboxLevel
+	_check_site(second, ShiftSites.Site.WAREHOUSE)
+	var supplies := second.get_node(^"Supplies") as ShiftSupplies
+	var placed := await _wait_until(func() -> bool: return supplies.has_node(^"WorkLight"), 30.0)
+	_check(placed and Net.players.size() == GameConfig.MAX_PLAYERS - 1
+		and not Net.contract.has_supply(ShiftContract.Supply.WORK_LIGHT), "a three-player crew deploys the shared light once")
+	var dispatch := second.get_dispatch()
+	var signalled := await _wait_until(func() -> bool: return dispatch._pings > 0, 10.0)
+	_check(signalled and dispatch.selected_zone == 1 and dispatch._pings == 1,
+		"host accepts only the current shift and rate limits simultaneous signals")
+	var jaw := (second as WarehouseLevel).cargo_jaw
+	var bait := second.get_item(second.get_item_spawns().size())
+	var warned := await _wait_until(func() -> bool: return jaw.phase == CargoJaw.State.WARNING, 14.0)
+	_check(warned, "the host detects the client's carried bait")
+	var taken := await _wait_until(func() -> bool: return bait.carried_by_monster, 8.0)
+	_check(taken and bait.holder_id == Item.NO_HOLDER, "the host transfers the single item to the jaw")
+	var two_remain := await _wait_until(func() -> bool:
+		return Net.players.size() == GameConfig.MIN_PLAYERS and not bait.carried_by_monster, 12.0)
+	_check(two_remain and bait.global_position.x > WarehouseLevel.LANE.end.x,
+		"the jaw releases the original loot after a player disconnects")
+	if not two_remain:
+		return
+	_check(dispatch.lamp_on and dispatch._lamp_uses == 1, "handoff lamp keeps its timer when its operator disconnects")
+	var round_manager := second.get_round()
+	var before := Net.contract.credits
+	var loaded := await _wait_until(func() -> bool: return round_manager.work_order_completed, 10.0)
+	_check(loaded and Net.contract.last_work_order_reward == 0, "client deposits the verified crate before settlement")
+	second.get_round().finish(RoundManager.EndReason.TIME_UP, 1)
+	_check(not dispatch.lamp_on, "settling turns off the handoff lamp")
+	_check(Net.contract.last_work_order_reward == GameConfig.WORK_ORDER_REWARD
+		and Net.contract.credits == before + round_manager.collected + GameConfig.WORK_ORDER_REWARD,
+		"the host pays the warehouse work order once")
+	await _seconds(POSITION_SETTLE_SEC)
+	second.restart_round()
+	var third := await _wait_for_final_shift()
+	_check(third != null, "two players can finish loading the contract's final shift")
+	if third == null:
+		return
+	_check_site(third, _final_site)
+	_check(not third.get_round().work_order_completed and Net.contract.last_work_order_reward == 0,
+		"the next shift starts without the warehouse work order")
+	if third is PumpStationLevel:
+		await _run_host_pump(third as PumpStationLevel)
+	else:
+		await _run_host_mill(third as SewingMillLevel)
+	var remaining := Net.contract.target - Net.contract.banked
+	third.get_round().add_collected(remaining)
+	third.get_round().finish(RoundManager.EndReason.TIME_UP, 1)
+	_check(Net.contract.banked == Net.contract.target, "final settlement meets the fixed target")
+	var completed_id := Net.contract.id
+	await _seconds(ROUND_RESULT_WAIT_SEC)
+	third.restart_round()
+	var interrupted := await _wait_until(func() -> bool:
+		var level := get_tree().current_scene as GreyboxLevel
+		return (Net.contract.id > completed_id and level != null and level.is_node_ready()
+			and level.get_round().end_reason == RoundManager.EndReason.CREW_SHORT), 20.0)
+	_check(interrupted and Net.contract.banked == 0 and not Net.lock_next_shift(),
+		"losing the last client interrupts the new contract and blocks another shift")
+
+
+func _run_host_mill(level: SewingMillLevel) -> void:
+	var stalker := level.seam_stalker
+	var warned := await _wait_until(func() -> bool: return stalker.phase == SeamStalker.State.WARNING, 10.0)
+	_check(warned, "the host sees the wrong door trigger the stalker's warning")
+	var open := await _wait_until(func() -> bool: return stalker.doors.any(
+		func(door: Door) -> bool: return door.is_open), 10.0)
+	_check(open, "the host opens the unguarded door for the client")
+
+
+func _run_host_pump(level: PumpStationLevel) -> void:
+	var water := level.water_cycle
+	await _seconds(1.5)
+	for expected: PumpWaterCycle.Phase in [
+		PumpWaterCycle.Phase.RISING, PumpWaterCycle.Phase.HIGH, PumpWaterCycle.Phase.FALLING, PumpWaterCycle.Phase.LOW,
+	]:
+		water.phase_elapsed = PumpWaterCycle.DURATIONS[water.phase]
+		await _seconds(0.9)
+		_check(water.phase == expected, "host publishes pump phase %d" % expected)
+	var crawler := level.crawler
+	_check(crawler.phase == PipeCrawler.State.HIDDEN and crawler.global_position.is_equal_approx(crawler.pipe_mouth),
+		"the host returns the crawler to the pipe")
 
 
 func _run_client() -> void:
-	_check(Net.join(ADDRESS, _player_name, PORT) == OK, "join started")
+	_check(Net.join(ADDRESS, _player_name, _port) == OK, "join started")
 	var in_lobby := await _wait_signal_or_timeout(Net.connected_to_lobby, 20.0)
 	_check(in_lobby, "joined the lobby")
+	_check(Net.final_site == _final_site, "the lobby displays the final site selected by the host")
 	_check(not Net.can_start_game(), "client cannot start the match")
 	var spawned := await _wait_until(func() -> bool: return _level_players().size() == GameConfig.MAX_PLAYERS, 60.0)
 	_check(spawned, "client sees %d players (has %d)" % [GameConfig.MAX_PLAYERS, _level_players().size()])
 	var level := get_tree().current_scene as GreyboxLevel
 	var me := level.get_player() if level != null else null
 	_check(me != null and me.is_multiplayer_authority(), "client controls its own player")
+	_check_office_layout(level)
 	_check(await _wait_until(func() -> bool: return not Net.is_loading_screen_shown(), 10.0), "loading screen clears once we are seated")
 	if me == null:
 		return
@@ -202,6 +557,18 @@ func _run_client() -> void:
 	for other in _level_players():
 		if other != me and other.is_multiplayer_authority():
 			_check(false, "client must not control player %s" % other.name)
+	var local_body := me.get_node(^"Body") as WorkerBody
+	var remote_body := Player.find_by_peer(get_tree(), 1).get_node(^"Body") as WorkerBody
+	_check(local_body != null and not local_body.visible and remote_body != null and remote_body.visible,
+		"client sees other crew in PPE and keeps its own first-person view")
+	var visible_numbers: Array[String] = []
+	for player in _level_players():
+		_crew_slots_at_start[player.get_peer_id()] = player.crew_slot
+		var body := player.get_node(^"Body") as WorkerBody
+		if body != null and body._crew_numbers[0].text == "%02d" % (player.crew_slot + 1) \
+				and not visible_numbers.has(body._crew_numbers[0].text):
+			visible_numbers.append(body._crew_numbers[0].text)
+	_check(visible_numbers.size() == GameConfig.MAX_PLAYERS, "a full crew displays four distinct uniform numbers")
 	var monster_spawned := await _wait_until(func() -> bool: return level.get_monster() != null, 10.0)
 	_check(monster_spawned, "client mannequin loaded before movement audio check")
 	if not monster_spawned:
@@ -217,8 +584,9 @@ func _run_client() -> void:
 	_check(silent, "client stops music when synced mannequin stops")
 	await _seconds(CONTEST_START_DELAY_SEC)
 	await _run_client_contest(me)
-	var host_left := await _wait_until(func() -> bool: return not Net.is_online(), 60.0)
-	_check(host_left, "host ended the session")
+	if Net.is_online():
+		var host_left := await _wait_until(func() -> bool: return not Net.is_online(), 60.0)
+		_check(host_left, "host ended the session")
 
 
 func _run_client_contest(me: Player) -> void:
@@ -268,9 +636,259 @@ func _run_client_round(level: GreyboxLevel, me: Player, item: Item, i_won: bool)
 	_check(engine_started, "client hears engine during departure")
 	var ended := await _wait_until(func() -> bool: return round_manager.phase == RoundManager.Phase.ENDED, 20.0)
 	_check(ended and round_manager.success and round_manager.end_reason == RoundManager.EndReason.DRIVER_LEFT and round_manager.survivors == 2 and round_manager.left_names.has("C3") and round_manager.left_names.has("Host"), "same driver departure result as the host")
+	var banked := round_manager.collected
+	var work_light := ShiftContract.Supply.WORK_LIGHT
+	_check(Net.contract.settled and Net.contract.banked == banked, "client receives the same banked amount")
+	_check(not round_manager.work_order_completed and Net.contract.last_work_order_reward == 0,
+		"ordinary loot does not fulfill a work order or prevent departure")
+	if _player_name in CONTENDERS:
+		Net.order_supply(work_light)
+		Net._request_supply_order.rpc_id(1, Net.contract.id, Net.contract.shift, ShiftContract.Supply.REFLECTOR, 0)
+	await _check_marker_order()
+	var ordered := await _wait_until(func() -> bool: return Net.contract.has_ordered(work_light), 8.0)
+	_check(ordered, "client receives one ordered light")
 	var old_level_id := level.get_instance_id()
+	var old_layout_code := Net.layout_code
 	var restarted := await _wait_until(func() -> bool: return _is_new_round(old_level_id), 30.0)
 	_check(restarted, "new round loaded after play again")
+	_check(restarted and Net.layout_code != old_layout_code, "client loads the different site on the next shift")
+	_check(Net.contract.shift == 2 and Net.contract.banked == banked and Net.contract.credits == _expected_delivery_credits(banked)
+		and Net.contract.has_supply(work_light) and Net.contract.available_count(ShiftContract.Supply.REFLECTOR) == 2,
+		"second shift shows the agreed purchases and unchanged banked loot")
+	var next := get_tree().current_scene as GreyboxLevel
+	_check(next != null and not next.get_player().is_dead, "client is alive in the next shift")
+	_check_crew_slots()
+	_check_site(next, ShiftSites.Site.WAREHOUSE)
+	if restarted:
+		await _run_client_contract_tail(next)
+
+
+func _check_marker_order() -> void:
+	var supply := ShiftContract.Supply.REFLECTOR
+	var reached := await _wait_until(func() -> bool: return Net.contract.ordered_count(supply) == 1, 6.0)
+	_check(reached, "competing requests for the same marker produce one order")
+	if _player_name == CONTENDERS[0] and reached:
+		await _seconds(0.5)
+		Net.order_supply(supply)
+
+
+func _expected_delivery_credits(banked: int) -> int:
+	var price: int = ShiftContract.CATALOG[ShiftContract.Supply.REFLECTOR]["price"]
+	return GameConfig.CONTRACT_STARTING_CREDITS + banked - GameConfig.WORK_LIGHT_PRICE - price * 2
+
+
+func _run_client_contract_tail(second: GreyboxLevel) -> void:
+	if _player_name == VICTIM:
+		await _leave_match()
+		return
+	var second_round := second.get_round()
+	var playing := await _wait_until(second_round.is_playing, 25.0)
+	_check(playing, "second shift starts with the remaining crew")
+	var supplies := second.get_node(^"Supplies") as ShiftSupplies
+	if playing and _player_name == CONTENDERS[0]:
+		_teleport(second.get_player(), second.get_van().approach_point())
+		await _seconds(POSITION_SETTLE_SEC)
+		Net._request_supply_use.rpc_id(1, Net.contract.id, Net.contract.shift - 1, Net.layout_revision,
+			ShiftContract.Supply.WORK_LIGHT, NodePath())
+		await _seconds(POSITION_SETTLE_SEC)
+		_check(Net.contract.has_supply(ShiftContract.Supply.WORK_LIGHT) and not supplies.has_node(^"WorkLight"),
+			"an old shift cannot spend the current shift's supply")
+		supplies.request_use(ShiftContract.Supply.WORK_LIGHT)
+	var placed := await _wait_until(func() -> bool: return supplies.has_node(^"WorkLight"), 10.0)
+	_check(placed and not Net.contract.has_supply(ShiftContract.Supply.WORK_LIGHT), "client sees the shared light and spent stock")
+	await _run_client_dispatch(second)
+	await _run_client_warehouse(second as WarehouseLevel)
+	if not Net.is_online():
+		return
+	var settled := await _wait_until(func() -> bool: return second_round.phase == RoundManager.Phase.ENDED, 10.0)
+	_check(settled, "second shift settles on the client")
+	_check(second_round.work_order_completed and Net.contract.last_work_order_reward == GameConfig.WORK_ORDER_REWARD
+		and second._hud._result_detail.text.contains(tr("ROUND_WORK_ORDER_REWARD").format({"reward": GameConfig.WORK_ORDER_REWARD})),
+		"the extraction reward and results reach the surviving client")
+	var third := await _wait_for_final_shift()
+	_check(third != null, "two-player crew reaches the third shift on the client")
+	if third == null:
+		return
+	_check_crew_slots()
+	_check_site(third, _final_site)
+	var zone := "WORLD_PUMP_HANDOFF" if _final_site == ShiftSites.Site.PUMP else "WORLD_DISPATCH_VIEW"
+	_check(not third.get_dispatch().lamp_on and third.get_dispatch().selected_zone == 0
+		and third.get_dispatch().zone_key(0) == zone, "the final site clears old dispatch state")
+	if third is PumpStationLevel:
+		await _run_client_pump(third as PumpStationLevel)
+	else:
+		await _run_client_mill(third as SewingMillLevel)
+	var final_round := third.get_round()
+	var ended := await _wait_until(func() -> bool: return final_round.phase == RoundManager.Phase.ENDED, 10.0)
+	_check(ended and Net.contract.banked == Net.contract.target, "client receives the completed contract")
+	var completed_id := Net.contract.id
+	var new_contract := await _wait_until(func() -> bool: return Net.contract.id > completed_id, 15.0)
+	_check(new_contract, "client sees a fresh contract before leaving")
+	await _leave_match()
+
+
+func _check_crew_slots() -> void:
+	var workers := _level_players()
+	_check(not workers.is_empty() and workers.all(func(player: Player) -> bool:
+		return _crew_slots_at_start.get(player.get_peer_id(), -1) == player.crew_slot),
+		"returning crew keep their uniform numbers across shifts")
+
+
+func _run_client_dispatch(level: GreyboxLevel) -> void:
+	var dispatch := level.get_dispatch()
+	var first_operator := _player_name == CONTENDERS[0]
+	var at := dispatch.control_position(ShiftDispatch.Action.ZONE if first_operator else ShiftDispatch.Action.LAMP)
+	_teleport(level.get_player(), Vector3(at.x, 0.1, at.z - 1.05))
+	var locale_before := TranslationServer.get_locale()
+	var muted_before := AudioServer.is_bus_mute(0)
+	TranslationServer.set_locale("en" if first_operator else "vi")
+	AudioServer.set_bus_mute(0, not first_operator)
+	if first_operator:
+		await _seconds(POSITION_SETTLE_SEC)
+		Net._request_dispatch.rpc_id(1, Net.contract.id, Net.contract.shift, Net.layout_revision - 1, ShiftDispatch.Action.ZONE)
+		Net._request_dispatch.rpc_id(1, Net.contract.id, Net.contract.shift - 1, Net.layout_revision, ShiftDispatch.Action.ZONE)
+		await _seconds(POSITION_SETTLE_SEC)
+		_check(dispatch.selected_zone == 0, "old layout and shift dispatch requests are rejected")
+		Net.request_dispatch(ShiftDispatch.Action.ZONE)
+		Net.request_dispatch(ShiftDispatch.Action.RALLY)
+		Net.request_dispatch(ShiftDispatch.Action.HELP)
+	var heard := await _wait_until(func() -> bool: return level._hud._dispatch_label.visible, 7.0)
+	var expected := "Rally • Weighing lane" if first_operator else "Tập kết • Làn cân"
+	_check(heard and dispatch.selected_zone == 1 and level._hud._dispatch_zone == 1
+		and level._hud._dispatch_action == ShiftDispatch.Action.RALLY
+		and level._hud._dispatch_label.text.contains(expected), "named rally is readable in the peer's language with or without audio")
+	if not first_operator:
+		Net.request_dispatch(ShiftDispatch.Action.RETURN)
+	await _seconds(0.4)
+	_check(level._hud._dispatch_action == ShiftDispatch.Action.RALLY, "a burst does not replace the rally")
+	AudioServer.set_bus_mute(0, muted_before)
+	TranslationServer.set_locale(locale_before)
+
+
+func _run_client_warehouse(level: WarehouseLevel) -> void:
+	var jaw := level.cargo_jaw
+	var bait := level.get_item(level.get_item_spawns().size())
+	var player := level.get_player()
+	if _player_name == CONTENDERS[0]:
+		_teleport(player, bait.global_position + Vector3(0.5, 0.0, 0.0))
+		await _seconds(POSITION_SETTLE_SEC)
+		bait.request_pick_up()
+		_check(await _wait_until(func() -> bool: return player.held_item == bait, 5.0), "client takes a real item as bait")
+		_teleport(player, Vector3(17.3, 0.1, 12.6))
+	var warned := await _wait_until(func() -> bool: return jaw.phase == CargoJaw.State.WARNING, 13.0)
+	_check(warned, "both clients see the cargo jaw warn at the same phase")
+	if _player_name == CONTENDERS[0] and warned:
+		bait.request_drop(Transform3D(Basis.IDENTITY, Vector3(17.3, 0.82, 11.5)), Vector3.ZERO)
+		_teleport(player, Vector3(16.5, 0.1, 18.3))
+	var taken := await _wait_until(func() -> bool: return bait.carried_by_monster, 7.0)
+	_check(taken and bait.holder_id == Item.NO_HOLDER, "client sees the same item taken by the jaw")
+	_check(jaw.global_position.distance_to(WarehouseLevel.DEN) > 1.0,
+		"client receives the jaw's movement as well as its phase")
+	if _player_name == CONTENDERS[1]:
+		Net.request_dispatch(ShiftDispatch.Action.LAMP)
+		_check(await _wait_until(func() -> bool: return level.get_dispatch().lamp_on, 3.0),
+			"operator receives the handoff circuit after requesting it")
+		await _leave_match()
+		return
+	var released := await _wait_until(func() -> bool: return not bait.carried_by_monster, 9.0)
+	_check(released and bait.global_position.x > WarehouseLevel.LANE.end.x and not player.is_dead,
+		"client sees the bait returned to the holding area and survives")
+	_check(level.get_dispatch().lamp_on or level.get_round().phase == RoundManager.Phase.ENDED,
+		"remaining crew receives the handoff circuit before settlement")
+	await _recover_work_order_crate(level, bait)
+
+
+func _recover_work_order_crate(level: WarehouseLevel, crate: Item) -> void:
+	var verified := await _wait_until(func() -> bool: return crate.work_order_verified, 3.0)
+	_check(verified and crate.work_order_target and not level.get_round().work_order_completed,
+		"client sees the verified tag before delivering a specific crate")
+	_teleport(level.get_player(), Vector3(crate.global_position.x - 0.65, 0.1, crate.global_position.z))
+	await _seconds(POSITION_SETTLE_SEC)
+	crate.request_pick_up()
+	_check(await _wait_until(func() -> bool: return level.get_player().held_item == crate, 3.0),
+		"client recovers the same crate from the holding bay")
+	_teleport(level.get_player(), level.get_van().approach_point())
+	await _seconds(POSITION_SETTLE_SEC)
+	level.get_van().request_deposit()
+
+
+func _run_client_mill(level: SewingMillLevel) -> void:
+	var stalker := level.seam_stalker
+	var player := level.get_player()
+	var ready := await _wait_until(func() -> bool: return stalker.phase == SeamStalker.State.LATCHED, 7.0)
+	_check(ready, "client sees the stalker latch onto a transfer door")
+	var index := posmod(Net.layout_seed, stalker.doors.size())
+	var wrong := stalker.doors[index]
+	var safe := stalker.doors[1 - index]
+	_teleport(player, stalker.anchors[index] + Vector3(0.0, 0.07, 0.7))
+	await _seconds(POSITION_SETTLE_SEC)
+	wrong.request_set_open(true)
+	var warned := await _wait_until(func() -> bool: return stalker.phase == SeamStalker.State.WARNING, 5.0)
+	_check(warned and not wrong.is_open, "the wrong door stays closed and the stalker warns on the client")
+	_teleport(player, stalker.anchors[1 - index] + Vector3(0.0, 0.07, 0.35))
+	await _seconds(POSITION_SETTLE_SEC)
+	safe.request_set_open(true)
+	_check(await _wait_until(func() -> bool: return safe.is_open, 6.0), "the other door opens on both peers")
+
+func _run_client_pump(level: PumpStationLevel) -> void:
+	var player := level.get_player()
+	var water := level.water_cycle
+	_teleport(player, Vector3(7.0, PumpStationLevel.DECK_HEIGHT + 0.06, 11.0))
+	var ready := await _wait_until(func() -> bool:
+		return water.phase == PumpWaterCycle.Phase.RISING and level.crawler.phase == PipeCrawler.State.EMERGING, 8.0)
+	_check(ready, "client sees the warning and the crawler emerging")
+	var high := await _wait_until(func() -> bool:
+		return water.phase == PumpWaterCycle.Phase.HIGH and level.crawler.phase == PipeCrawler.State.HUNTING, 4.0)
+	_check(high and water.slows_at(Vector3(16.5, 0.05, 11.0)) and not water.slows_at(player.global_position),
+		"the flooded basin and dry catwalk agree with the host")
+	var drained := await _wait_until(func() -> bool:
+		return water.phase == PumpWaterCycle.Phase.LOW and level.crawler.phase == PipeCrawler.State.HIDDEN, 5.0)
+	_check(drained and not player.is_dead, "the water drains and the client stays safe on the catwalk")
+
+
+
+func _leave_match() -> void:
+	Net.return_to_menu()
+	var at_menu := await _wait_until(func() -> bool:
+		var scene := get_tree().current_scene
+		return scene != null and scene.scene_file_path == Net.MENU_SCENE_PATH, 10.0)
+	_check(at_menu and not Net.is_online(), "leaving unloads the level and returns to the menu")
+
+
+func _check_office_layout(level: GreyboxLevel) -> void:
+	if level == null or Net.layout_modules.is_empty():
+		_check(false, "received the host's modular office")
+		return
+	var shortcut := OfficeLayout.SHORTCUTS[Net.layout_modules[-2]]
+	var door := level.get_node_or_null(NodePath("Door_%d_%d" % [shortcut.x, shortcut.y])) as Door
+	var rows_text := "".join(Net.layout_rows)
+	var doors := rows_text.count("D") + rows_text.count("O")
+	_check(Net.layout_code == level.get_layout_fingerprint() and level.get_doors().size() == doors
+		and level.get_items().size() == ITEM_COUNT and door != null and door.is_open == (Net.layout_modules[-1] == 1),
+		"office %s agrees with host on geometry, loot and shortcut state" % Net.layout_code.left(12))
+
+
+func _check_site(level: GreyboxLevel, site: ShiftSites.Site) -> void:
+	_check(level != null and level.get_site() == site and Net.level_id == site
+		and level.get_layout_fingerprint() == Net.layout_code and _count_loot(level) == ITEM_COUNT
+		and level.get_monsters().is_empty(), "industrial site %d matches the host layout and loot" % site)
+
+
+func _count_loot(level: GreyboxLevel) -> int:
+	var count := 0
+	for item: Item in level.get_items():
+		if item.data.is_loot():
+			count += 1
+	return count
+
+
+func _wait_for_final_shift() -> GreyboxLevel:
+	var ready := await _wait_until(func() -> bool:
+		var level := get_tree().current_scene as GreyboxLevel
+		return (Net.contract.is_final_shift() and level != null and level.is_node_ready()
+			and level.get_round().phase >= RoundManager.Phase.PLAYING
+			and level.get_players().size() == GameConfig.MIN_PLAYERS), 25.0)
+	return get_tree().current_scene as GreyboxLevel if ready else null
 
 
 func _run_client_departure(level: GreyboxLevel, me: Player) -> void:
@@ -353,14 +971,14 @@ func _check_mannequins_on_client(level: GreyboxLevel) -> void:
 ## A client with another build is refused with a clear reason.
 func _run_outdated() -> void:
 	Net.game_version = OUTDATED_VERSION
-	_check(Net.join(ADDRESS, "Old", PORT) == OK, "outdated join started")
+	_check(Net.join(ADDRESS, "Old", _port) == OK, "outdated join started")
 	var refused := await _wait_until(func() -> bool: return not Net.last_end_reason_key.is_empty(), 20.0)
 	var reason := Net.last_end_reason_key
 	_check(refused and reason == "ERR_VERSION_MISMATCH", "outdated build refused with ERR_VERSION_MISMATCH (got '%s')" % reason)
 
 
 func _run_extra() -> void:
-	_check(Net.join(ADDRESS, "Extra", PORT) == OK, "extra join started")
+	_check(Net.join(ADDRESS, "Extra", _port) == OK, "extra join started")
 	# join_failed carries an argument, so poll the stored reason instead.
 	var refused := await _wait_until(func() -> bool: return not Net.last_end_reason_key.is_empty(), 20.0)
 	var reason := Net.last_end_reason_key
@@ -391,7 +1009,8 @@ func _is_new_round(old_level_id: int) -> bool:
 	var round_manager := level.get_round()
 	return (round_manager.phase == RoundManager.Phase.ARRIVING and round_manager.collected == 0
 		and level.get_players().size() == GameConfig.MAX_PLAYERS
-		and level.get_items().size() == ITEM_COUNT)
+		and _count_loot(level) == ITEM_COUNT
+		and level.get_supply_item(ShiftContract.Supply.REFLECTOR, 1) != null)
 
 
 func _arrival_synced() -> bool:

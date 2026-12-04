@@ -86,13 +86,15 @@ func _request_deposit() -> void:
 	var player := Player.find_by_peer(get_tree(), sender)
 	if player == null or player.is_dead or player.held_item == null:
 		return
+	if not player.held_item.data.is_loot():
+		return
 	if distance_to(player.global_position) > GameConfig.INTERACT_MAX_DISTANCE:
 		return
 	item_deposited.emit(player.held_item, sender)
 
 
 func _can_deposit(player: Player) -> bool:
-	return accepting and player.held_item != null
+	return accepting and player.held_item != null and player.held_item.data.is_loot()
 
 
 func _on_interacted(_player: Player) -> void:

@@ -3,12 +3,13 @@
 # Usage (from the project folder):  powershell -ExecutionPolicy Bypass -File tests/export_build.ps1
 # Needs the Godot 4.7 export templates (Editor > Manage Export Templates).
 param(
-    [string]$Godot = "D:\GoDot\Godot_v4.7-stable_win64.exe\Godot_v4.7-stable_win64_console.exe"
+    [string]$Godot = "D:\GoDot\Godot_v4.7-stable_win64.exe\Godot_v4.7-stable_win64_console.exe",
+    [string]$OutputDir = ""
 )
 
 $ErrorActionPreference = "Stop"
 $project = Split-Path -Parent $PSScriptRoot
-$build = Join-Path $project "build"
+$build = if ($OutputDir) { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDir) } else { Join-Path $project "build" }
 New-Item -ItemType Directory -Force $build | Out-Null
 
 & $Godot --headless --path $project --import | Out-Null

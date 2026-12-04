@@ -8,6 +8,7 @@ extends RefCounted
 
 const FURNITURE_DIR: String = "res://assets/models/kenney_furniture/"
 const CAR_KIT_DIR: String = "res://assets/models/kenney_car_kit/"
+const FACTORY_DIR: String = "res://assets/models/kenney_factory_kit/"
 ## Kenney kits are built smaller than real life.
 const FURNITURE_SCALE: float = 2.0
 const CAR_KIT_SCALE: float = 1.7
@@ -55,6 +56,12 @@ const OTHER_MODELS: Dictionary[String, Array] = {
 	"tire": [CAR_KIT_DIR + "debris-tire.glb", CAR_KIT_SCALE],
 	"carDoor": [CAR_KIT_DIR + "debris-door.glb", CAR_KIT_SCALE],
 	"wheel": [CAR_KIT_DIR + "wheel-default.glb", CAR_KIT_SCALE],
+	"factory_box": [FACTORY_DIR + "box-large.glb", 1.0],
+	"factory_conveyor": [FACTORY_DIR + "conveyor-bars-stripe-high.glb", 1.3],
+	"factory_scanner": [FACTORY_DIR + "scanner-low.glb", 1.0],
+	"factory_machine": [FACTORY_DIR + "machine-window.glb", 1.0],
+	"factory_cutting": [FACTORY_DIR + "machine-bed.glb", 0.83],
+	"factory_pipe": [FACTORY_DIR + "pipe-large-valve.glb", 1.0],
 }
 
 ## id -> scaled model bounds, so each model is measured once.
@@ -65,6 +72,8 @@ static var _weathered: Dictionary[int, BaseMaterial3D] = {}
 
 ## `pose` is only used by the mannequin decoy.
 static func create(id: String, pose: int = 0) -> Node3D:
+	if IndustrialFurniture.SIZES.has(id):
+		return IndustrialFurniture.create(id)
 	if ExteriorProps.SIZES.has(id):
 		return ExteriorProps.create(id)
 	if id == MANNEQUIN:
@@ -113,6 +122,8 @@ static func clear_cache() -> void:
 
 ## Size of the prop before turning (x = width, y = height, z = depth).
 static func size_of(id: String) -> Vector3:
+	if IndustrialFurniture.SIZES.has(id):
+		return IndustrialFurniture.SIZES[id]
 	if ExteriorProps.SIZES.has(id):
 		return ExteriorProps.SIZES[id]
 	if id == MANNEQUIN:

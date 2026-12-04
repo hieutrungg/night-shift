@@ -8,10 +8,11 @@ const MIN_PLAYERS: int = 2
 const MAX_PLAYERS: int = 4
 
 const DEFAULT_PORT: int = 7777
+const LEVEL_LOAD_TIMEOUT_SEC: float = 35.0
 
 ## Players must run the same build: the host refuses a different version.
 ## Bump this every time a new build is shared with friends.
-const GAME_VERSION: String = "0.5.3"
+const GAME_VERSION: String = "0.17.0"
 
 ## How far (m, from the player's feet) the host accepts a door or item request.
 ## Longer than the interact ray to absorb network lag.
@@ -29,10 +30,38 @@ const TRUCK_SEAT_SPACING: float = 0.65
 const TRUCK_OUTSIDE_DISTANCE: float = 8.0
 const GATE_MOVE_SEC: float = 1.0
 const TRIP_NOTICE_SEC: float = 5.0
+const DISPATCH_LIGHT_SEC: float = 12.0
+const DISPATCH_COOLDOWN_SEC: float = 20.0
+const DISPATCH_PING_SEC: float = 5.0
+const DISPATCH_PING_INTERVAL_SEC: float = 2.0
+const DISPATCH_ZONE_INTERVAL_SEC: float = 0.35
 ## Share of the spawned loot value the team must bring back to the van.
 const QUOTA_RATIO: float = 0.5
 ## Quotas are rounded to this step so they read nicely.
 const QUOTA_STEP: int = 10
+
+const CONTRACT_SHIFTS: int = 3
+const CONTRACT_QUOTA_MULTIPLIER: int = 2
+const CONTRACT_STARTING_CREDITS: int = 30
+const WORK_ORDER_REWARD: int = 15
+const WEDGE_PRICE: int = 20
+const WEDGE_DURATION_SEC: float = 30.0
+const WORK_LIGHT_PRICE: int = 30
+const MALLET_PRICE: int = 40
+const LONG_FLASHLIGHT_RANGE: float = 32.0
+const LONG_FLASHLIGHT_ANGLE: float = 14.0
+const LONG_FLASHLIGHT_BATTERY_SEC: float = 60.0
+const MALLET_REACH: float = 2.10
+const MALLET_SWING_INTERVAL: float = 0.72
+const MALLET_STAGGER: float = 0.30
+const MIN_THREAT_HITS: int = 3
+const WORK_LIGHT_DURATION_SEC: float = 60.0
+
+const TROLLEY_TRIPS_TO_CHARGE: int = 3
+const TROLLEY_WARNING_SEC: float = 1.6
+const TROLLEY_CHARGE_SEC: float = 1.2
+const TROLLEY_RETURN_SEC: float = 2.8
+const SOLO_TROLLEY_BYPASS_SEC: float = 10.0
 
 ## The first mannequin stays still this long after a round starts, so players can get inside.
 const MONSTER_WAKE_DELAY_SEC: float = 20.0

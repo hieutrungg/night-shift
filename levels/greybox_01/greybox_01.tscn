@@ -30,3 +30,6 @@ script = ExtResource("1_level")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_night")
+
+[node name="TrolleySite" type="Marker3D" parent="."]
+position = Vector3(18.5, 0, 6)
