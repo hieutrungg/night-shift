@@ -132,9 +132,7 @@ func _capture_scrap() -> void:
 	var alert := FloorListener.new()
 	alert.ready.connect(func() -> void:
 		alert.phase = FloorListener.State.TURNING
-		alert.phase_changed()
-		for ear in alert._ears:
-			ear.scale = Vector3.ONE * 1.45)
+		alert.phase_changed())
 	await _shoot(alert, "ke_nghe_san_quay_dau", true)
 	for loot: String in ["gear_cluster", "control_board", "copper_coil", "compactor_bale"]:
 		var data := load("res://features/items/data/%s.tres" % loot) as ItemData

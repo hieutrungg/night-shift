@@ -12,7 +12,7 @@ const LEVEL_LOAD_TIMEOUT_SEC: float = 35.0
 
 ## Players must run the same build: the host refuses a different version.
 ## Bump this every time a new build is shared with friends.
-const GAME_VERSION: String = "0.20.0"
+const GAME_VERSION: String = "0.20.1"
 
 ## How far (m, from the player's feet) the host accepts a door or item request.
 ## Longer than the interact ray to absorb network lag.

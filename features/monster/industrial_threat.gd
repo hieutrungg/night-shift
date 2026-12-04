@@ -24,7 +24,7 @@ func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.29
-	shape.height = 0.86
+	shape.height = hitbox_height()
 	var hitbox := CollisionShape3D.new()
 	hitbox.shape = shape
 	hitbox.position.y = shape.height * 0.5
@@ -146,6 +146,11 @@ func can_catch(player: Player, radius: float) -> bool:
 
 func melee_targets() -> Array[Vector3]:
 	return [Vector3(0, 0.56, 0), Vector3(0, 0.33, -0.28)]
+
+
+## Height of the collision capsule; most threats stay low to the floor.
+func hitbox_height() -> float:
+	return 0.86
 
 
 func melee_hit_count() -> int:

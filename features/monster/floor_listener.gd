@@ -22,8 +22,20 @@ const LANDING_SPEED: float = 1.8
 ## Faster than any worker moves: a respawn or leaving a seat, not a footstep.
 const TELEPORT_SPEED: float = 12.0
 const DOOR_REACH: float = 1.3
+## Stooped height of the body model; doors are 2.2 m.
+const BODY_HEIGHT: float = 1.8
 const EYES_CALM: Color = Color("#7fb6a3")
 const EYES_ALERT: Color = Color("#ff5a3c")
+
+## Body pose per state: thigh swing, stride rate, forward lean, arm reach, head nod.
+const GAITS: Dictionary[int, Dictionary] = {
+	State.DORMANT: {"stride": 0.0, "rate": 1.0, "lean": 0.75, "reach": 0.0, "nod": 0.55},
+	State.LISTENING: {"stride": 0.0, "rate": 1.0, "lean": 0.3, "reach": 0.0, "nod": 0.1},
+	State.TURNING: {"stride": 0.0, "rate": 1.0, "lean": 0.15, "reach": 0.2, "nod": -0.1},
+	State.CHARGING: {"stride": 0.75, "rate": 12.5, "lean": 0.45, "reach": 1.0, "nod": -0.25},
+	State.SEARCHING: {"stride": 0.2, "rate": 5.0, "lean": 0.35, "reach": 0.4, "nod": 0.2},
+	State.RETURNING: {"stride": 0.35, "rate": 5.5, "lean": 0.4, "reach": 0.0, "nod": 0.3},
+}
 
 class Trace:
 	var start: Vector3
@@ -39,9 +51,7 @@ var _target: Vector3
 var _path: PackedVector3Array = []
 var _path_index: int = 0
 var _traces: Dictionary[int, Trace] = {}
-var _head: Node3D
-var _ears: Array[Node3D] = []
-var _legs: Array[Node3D] = []
+var _body: ListenerBody
 var _eyes: StandardMaterial3D
 
 
@@ -103,12 +113,16 @@ func melee_hit_count() -> int:
 	return GameConfig.LISTENER_HITS
 
 
+func hitbox_height() -> float:
+	return BODY_HEIGHT
+
+
 func can_be_struck() -> bool:
 	return phase != State.DORMANT and super.can_be_struck()
 
 
 func melee_targets() -> Array[Vector3]:
-	return [Vector3(0, 0.42, 0), Vector3(0, 0.55, -0.62)]
+	return [Vector3(0, 1.05, 0), Vector3(0, 1.55, -0.15)]
 
 
 func _alert(noise: Vector3) -> void:
@@ -186,64 +200,27 @@ func _turn_towards(at: Vector3, delta: float) -> void:
 
 
 func build_rig() -> void:
-	var shell := IndustrialGraphics.textured_material(Color("#3d3a36"), IndustrialGraphics.Finish.METAL)
-	var skin := IndustrialGraphics.textured_material(Color("#6b5b4d"), IndustrialGraphics.Finish.WORKWEAR)
-	var membrane := IndustrialGraphics.material(Color("#5a3b35"))
-	membrane.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var claw := IndustrialGraphics.material(Color("#2a2522"))
-	_eyes = IndustrialGraphics.material(EYES_CALM, 0.4)
-	IndustrialGraphics.ellipsoid(_rig, Vector3(0, 0.36, 0.12), Vector3(0.92, 0.34, 1.25), shell)
-	IndustrialGraphics.ellipsoid(_rig, Vector3(0, 0.30, 0.10), Vector3(0.80, 0.26, 1.10), skin)
-	for plate in 4:
-		IndustrialGraphics.box(_rig, Vector3(0, 0.53, 0.42 - plate * 0.24), Vector3(0.5 - plate * 0.04, 0.03, 0.12), shell)
-	_head = Node3D.new()
-	_head.position = Vector3(0, 0.42, -0.55)
-	_rig.add_child(_head)
-	IndustrialGraphics.ellipsoid(_head, Vector3(0, 0, -0.15), Vector3(0.42, 0.22, 0.48), skin)
-	for side: float in [-1.0, 1.0]:
-		IndustrialGraphics.ellipsoid(_head, Vector3(side * 0.09, 0.05, -0.36), Vector3(0.06, 0.035, 0.05), _eyes)
-		var ear := Node3D.new()
-		ear.position = Vector3(side * 0.16, 0.08, 0.02)
-		# Swept back and out, like a bat's ear turned towards the floor.
-		ear.rotation = Vector3(0.35, side * 0.5, -side * 0.55)
-		_head.add_child(ear)
-		_ears.append(ear)
-		# Ribbed listening fans: they flare open when it hears something.
-		IndustrialGraphics.ellipsoid(ear, Vector3(0, 0.22, 0), Vector3(0.24, 0.46, 0.02), membrane)
-		for spread: float in [-0.32, 0.0, 0.32]:
-			IndustrialGraphics.rod(ear, Vector3.ZERO, Vector3(sin(spread) * 0.42, cos(spread) * 0.42, 0.0),
-				0.018, 0.006, claw, 6)
-		for pair in 3:
-			_build_leg(side, 0.38 - pair * 0.34, skin, claw)
-
-
-func _build_leg(side: float, z: float, skin: StandardMaterial3D, claw: StandardMaterial3D) -> void:
-	var leg := Node3D.new()
-	leg.position = Vector3(side * 0.36, 0.32, z)
-	_rig.add_child(leg)
-	_legs.append(leg)
-	var knee := Vector3(side * 0.30, 0.18, 0)
-	IndustrialGraphics.rod(leg, Vector3.ZERO, knee, 0.05, 0.04, skin, 7)
-	IndustrialGraphics.rod(leg, knee, Vector3(side * 0.42, -0.31, 0), 0.035, 0.012, claw, 7)
+	_body = ListenerBody.new()
+	_rig.add_child(_body)
+	_eyes = _body.eyes
 
 
 func update_pose() -> void:
-	var alert := phase == State.TURNING or phase == State.CHARGING
-	var pace := 13.0 if phase == State.CHARGING else 4.0
-	var moving := phase in [State.CHARGING, State.RETURNING, State.SEARCHING]
-	for index in _legs.size():
-		_legs[index].rotation.x = sin(elapsed * pace + index * 1.7) * (0.35 if moving else 0.04)
-	var flare := 1.0
-	if alert:
-		flare = 1.45
-	elif phase == State.DORMANT:
-		flare = 0.55
-	for ear in _ears:
-		ear.scale = ear.scale.lerp(Vector3.ONE * flare, 0.2)
+	var gait: Dictionary = GAITS[phase]
+	var lean: float = gait["lean"]
+	var reach: float = gait["reach"]
+	var nod: float = gait["nod"]
+	_body.stride = gait["stride"]
+	_body.stride_rate = gait["rate"]
+	_body.lean = lerpf(_body.lean, lean, 0.12)
+	_body.reach = lerpf(_body.reach, reach, 0.12)
+	_body.head_nod = lerpf(_body.head_nod, nod, 0.12)
 	if phase == State.TURNING:
-		_head.rotation.x = -0.25 + sin(elapsed * 22.0) * 0.06
+		# Cocks its head at the noise in small jerks before it charges.
+		_body.head_tilt = 0.45 + sin(elapsed * 22.0) * 0.08
 	else:
-		_head.rotation.x = lerpf(_head.rotation.x, 0.25 if phase == State.DORMANT else 0.0, 0.1)
+		_body.head_tilt = lerpf(_body.head_tilt, 0.0, 0.1)
+	_body.pose(elapsed)
 
 
 func phase_changed() -> void:
