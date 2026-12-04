@@ -8,8 +8,8 @@ const CATALOG: Dictionary[int, Dictionary] = {
 	Supply.WEDGE: {"name": "ITEM_DOOR_WEDGE", "price": GameConfig.WEDGE_PRICE, "limit": 1},
 	Supply.WORK_LIGHT: {"name": "ITEM_WORK_LIGHT", "price": GameConfig.WORK_LIGHT_PRICE, "limit": 1},
 	Supply.MALLET: {"name": "ITEM_RESONANCE_MALLET", "price": GameConfig.MALLET_PRICE, "limit": 1},
-	Supply.LONG_FLASHLIGHT: {"name": "ITEM_LONG_FLASHLIGHT", "price": 35, "limit": 1},
-	Supply.REFLECTOR: {"name": "ITEM_REFLECTOR", "price": 10, "limit": 2},
+	Supply.LONG_FLASHLIGHT: {"name": "ITEM_LONG_FLASHLIGHT", "price": GameConfig.LONG_FLASHLIGHT_PRICE, "limit": 1},
+	Supply.REFLECTOR: {"name": "ITEM_REFLECTOR", "price": GameConfig.REFLECTOR_PRICE, "limit": 2},
 }
 
 var id: int = 0
