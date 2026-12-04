@@ -54,7 +54,11 @@ res://
     round/         đồng hồ, chỉ tiêu, xe, kết quả vòng
     props/         đồ trang trí đứng yên (PropFactory), dữ liệu đặt đồ nằm ở từng level
   levels/
-    greybox_01/    map dựng bằng khối hộp
+    shift_sites.gd danh mục địa điểm (mã màn, scene, bố cục, mã kiểm tra)
+    greybox_01/    Văn phòng: map khối hộp, bố cục đổi theo ca (office_layout.gd)
+    warehouse/     Kho trung chuyển
+    sewing_mill/   Xưởng may
+    pump_station/  Trạm bơm
   ui/
     main_menu/
     hud/
@@ -122,7 +126,11 @@ Thêm:
 - Đồ vật: chỉ host chạy vật lý; client giữ đồ ở trạng thái `freeze` và chép `synced_transform`. Khi có người cầm, mỗi máy tự cho món đồ bám theo tay người đó (không đồng bộ vị trí lúc đang cầm).
 - Vòng chơi (`features/round/round_manager.gd`): host quyết định bắt đầu, tiền đã thu, kết thúc; client chỉ tự đếm giờ giữa các tin nhắn. Luật vòng (thời gian, tỉ lệ chỉ tiêu) nằm trong `GameConfig`.
 - Xe đến và rời đi: host quyết định phase, ghế, tài xế và việc rời bãi; client gửi yêu cầu lên/xuống hoặc bắt đầu/nhả giữ G. Host kiểm tra và phát sự kiện tin cậy, từng máy tự chạy đường xe cố định; không gửi vị trí xe mỗi frame. Chỉ bắt đầu đồng hồ và thời gian ngủ của quái khi mọi người đã xuống xe.
-- Chơi lại: dùng `GreyboxLevel.restart_round()` (dừng đồng bộ người chơi → xóa người chơi/đồ → mới tải lại map). Không gọi thẳng `Net.restart_match()`, vì sẽ sinh lỗi "Node not found" ở client.
+- Chơi lại / sang ca sau: dùng `GreyboxLevel.restart_round()` (chỉ khi vòng đã `ENDED`; khóa ca bằng `Net.lock_next_shift()` → dừng đồng bộ người chơi → xóa người chơi/đồ → mới tải màn tiếp). Không gọi thẳng `Net.restart_match()`, vì sẽ sinh lỗi "Node not found" ở client.
+- Đổi màn: host chọn địa điểm theo ca (`ShiftSites.for_shift()`), rồi gửi trong `_begin_game` lần tải (`layout_revision`), `ShiftSites.VERSION`, mã màn, seed, mô-đun bố cục và mã kiểm tra (`ShiftSites.fingerprint()`). Mỗi máy tự dựng bố cục, so mã kiểm tra rồi mới báo `report_level_loaded()`. Sai mã → `ERR_LAYOUT_MISMATCH`; quá `GameConfig.LEVEL_LOAD_TIMEOUT_SEC` → `ERR_LAYOUT_LOAD_TIMEOUT`. Màn mới phải đăng ký trong `levels/shift_sites.gd` và tăng `ShiftSites.VERSION` khi đổi bố cục.
+- Hợp đồng ba ca (`Net.contract`, lớp `ShiftContract`): chỉ host sửa (chỉ tiêu, quỹ, vật tư đã đặt/đã giao), rồi gửi bản sao qua `_sync_contract`. Giá và luật vật tư lấy từ `GameConfig`. Mọi yêu cầu trong ca (vật tư, điều phối, búa, bơm, xe đẩy) gửi kèm mã hợp đồng, số ca và lần tải; host bỏ yêu cầu cũ bằng `_shift_action_is_current()` và kiểm tra `_loading_level`.
+- Diễn tập (practice): một ca ở địa điểm host chọn, đủ mỗi loại vật tư một món, chơi lại cùng seed. Diễn tập online vẫn theo luật 2–4 người; diễn tập offline đi qua `Net.start_solo()`.
+- File số liệu chơi thử (`user://dispatch-playtest.jsonl`, `user://pump-playtest/`) chỉ được ghi khi `GameConfig.records_playtest_metrics()` đúng: bản debug, hoặc bản phát hành chạy với `-- --playtest-metrics`. Bản build gửi bạn bè không tự ghi file.
 - Khoảng cách tối đa host chấp nhận yêu cầu mở cửa/nhặt đồ: `GameConfig.INTERACT_MAX_DISTANCE`. Tìm node người chơi theo peer id bằng `Player.find_by_peer()`.
 - Lớp vật lý (`GameConfig.LAYER_*`, tên trong `project.godot`): 1 `world`, 2 `doors`, 3 `items`. Người chơi, đồ vật và tia tương tác va chạm cả 3 lớp; ma-nơ-canh chỉ va chạm `world` (nó tự mở cửa khi đến gần và đi xuyên qua đồ). Mọi thứ mới phải chọn lớp rõ ràng.
 - Cái chết do host quyết định: `GreyboxLevel.kill_player(peer_id)`. Người chết chuyển sang chế độ xem (`Spectator`); cả đội chết thì vòng kết thúc.
@@ -184,6 +192,12 @@ Thêm:
      `godot --headless --path . res://tests/solo_smoke.tscn`
      Thay đổi về mạng thì chạy thêm bài test nhiều tiến trình (1 host, 3 client, 1 người thừa):
      `powershell -ExecutionPolicy Bypass -File tests/run_net_smoke.ps1`
+     Thay đổi về Trạm bơm, Diễn tập hay búa/quái chịu đòn thì chạy thêm biến thể tương ứng (chạy từng bài một, chạy liền nhau có thể trượt vì cổng chưa nhả):
+     `powershell -ExecutionPolicy Bypass -File tests/run_net_smoke.ps1 -PumpStation`
+     `powershell -ExecutionPolicy Bypass -File tests/run_net_smoke.ps1 -Practice`
+     `powershell -ExecutionPolicy Bypass -File tests/run_net_smoke.ps1 -Combat`
+     Thay đổi về bố cục Văn phòng hay tải màn thì chạy thêm:
+     `godot --headless --path . res://tests/office_layout_smoke.tscn`
      Xuất bản build cho bạn bè (exe + LICENSES.txt + HOW_TO_PLAY.txt, nén thành `build/NightShift.zip`):
      `powershell -ExecutionPolicy Bypass -File tests/export_build.ps1`
   4. Nói rõ người dùng cần chạy thử gì trong editor (bao nhiêu instance, bấm gì, kết quả mong đợi).

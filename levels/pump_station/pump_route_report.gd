@@ -189,7 +189,8 @@ func _report_round(_success: bool, _collected: int, _quota: int) -> void:
 		values.append_array(PackedInt32Array([_crossings[route], _delivered[route], _delivery_ms[route]]))
 	values.append_array(PackedInt32Array([_reroutes, int(water.reserve_used), _reserve_crossings]))
 	_receive_summary.rpc(values)
-	_save_report()
+	if GameConfig.records_playtest_metrics():
+		_save_report()
 
 
 @rpc("authority", "call_local", "reliable")

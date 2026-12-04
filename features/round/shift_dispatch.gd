@@ -273,6 +273,8 @@ func _sample_board(delta: float) -> void:
 func _record_metrics(_success: bool, _collected: int, _quota: int) -> void:
 	if lamp_on:
 		Net.publish_dispatch_state(selected_zone, false, _off_at, _ready_at)
+	if not GameConfig.records_playtest_metrics():
+		return
 	var record := {
 		"contract": Net.contract.id, "shift": Net.contract.shift, "site": int(site),
 		"solo": Net.is_solo, "first_loot_sec": snappedf(_first_loot_sec, 0.1),

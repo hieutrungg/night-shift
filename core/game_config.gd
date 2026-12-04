@@ -85,6 +85,9 @@ const LAYER_WORLD: int = 1
 const LAYER_DOORS: int = 2
 const LAYER_ITEMS: int = 4
 
+## Opt-in for playtest metric files in a release build (they are always on in debug).
+const PLAYTEST_METRICS_ARG: String = "--playtest-metrics"
+
 
 static func mannequin_count(players: int) -> int:
 	return MANNEQUINS_BY_PLAYERS[clampi(players, 0, MANNEQUINS_BY_PLAYERS.size() - 1)]
@@ -95,3 +98,8 @@ static func mannequin_wake_delay(index: int, solo: bool) -> float:
 	if solo:
 		return SOLO_MONSTER_WAKE_DELAY_SEC
 	return MANNEQUIN_WAKE_DELAYS_SEC[clampi(index, 0, MANNEQUIN_WAKE_DELAYS_SEC.size() - 1)]
+
+
+## Friends' release builds must not fill user:// with playtest logs every round.
+static func records_playtest_metrics() -> bool:
+	return OS.is_debug_build() or OS.get_cmdline_user_args().has(PLAYTEST_METRICS_ARG)

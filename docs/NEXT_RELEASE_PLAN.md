@@ -1,5 +1,7 @@
 # Kế hoạch phát triển màn và asset Night Shift
 
+> **Trạng thái:** kế hoạch này đã hoàn thành từ bản `0.9.x` (Văn phòng → Kho trung chuyển → Xưởng may). Bản hiện tại là `0.17.0`; lộ trình đang theo nằm ở [ROADMAP_AFTER_0_9_1.md](ROADMAP_AFTER_0_9_1.md). Giữ file này để tra thiết kế gốc của hai màn và hai quái.
+
 Mục tiêu đề xuất cho `0.9.0` là một hợp đồng dẫn đội qua ba địa điểm theo thứ tự **Văn phòng → Kho trung chuyển → Xưởng may**. Giữ hợp đồng ba ca, quỹ chung, cửa hàng vật tư và vòng đi xe hiện có. Mỗi ca đặt ra một kiểu phối hợp riêng. Phạm vi dự kiến là hai màn mới một tầng, hai quái vật hiện hình, một bảng điều phối trên xe và một bộ asset công nghiệp dùng chung.
 
 `0.8.0` có một scene văn phòng với bố cục thay đổi theo ca, hai mối đe dọa và chế độ solo offline. Mã tải màn hiện gắn với scene văn phòng. Một hợp đồng đi qua nhiều scene cần định danh màn và xác nhận đúng màn trước khi spawn. [Lộ trình sau MVP](LETHAL_COMPANY_DESIGN_RESEARCH.md#c-lộ-trình-sau-mvp) · [Mã tải màn](../core/net.gd) · [Quy ước dự án](CONVENTIONS.md)
