@@ -121,6 +121,18 @@ Carry a marked capacitor bank south down the cable gallery to earn the
 optional job reward. Blackout variant: the hall lamps are out, with three
 extra items in the hall.
 
+ABANDONED COLD STORAGE (optional final shift). Something hangs head-down
+among the frozen stock on the hall's ceiling hook rail. It can only move
+along the rail (follow the yellow floor line under it). It sees anyone
+standing upright near the rail: its hook rattles and its arms come up,
+then it rushes along the rail. Crouch (Ctrl) to vanish from its sight,
+even during the rattle. Carton stacks also hide you. The hanging hall is
+the short way north; the packing corridor on the east side is longer and
+has no rail. Carry a marked compressor south down the packing corridor
+to earn the optional job reward. Long-rail variant: the rail runs on
+through the corridor door and down the whole corridor, with three extra
+items.
+
 PRACTICE. Choose Single-shift practice and a site before playing solo or
 hosting. Your team starts at that site with one of each supply. The
 results offer a replay with the same layout and loot spawns. The Pump
@@ -240,6 +252,17 @@ còn sáng. Sảnh có đèn là lối ngắn lên phía bắc; hành lang cáp 
 phía tây dài hơn và phải bật đèn pin. Bê giàn tụ điện có dấu theo
 hành lang cáp về hướng nam để làm phiếu việc phụ. Biến thể mất điện:
 đèn sảnh tắt hết, đổi lại có thêm ba món hàng trong sảnh.
+
+KHO LẠNH BỎ HOANG (tùy chọn ca cuối). Có thứ treo ngược giữa đám hàng
+đông lạnh trên ray móc trần sảnh. Nó chỉ di chuyển được theo ray (đường
+vạch vàng dưới sàn nằm ngay dưới ray). Nó thấy ai đứng thẳng gần ray:
+móc lách cách, hai tay giơ lên, rồi nó lao theo ray. Cúi xuống (Ctrl)
+là nó không thấy bạn, kể cả khi móc đang lách cách. Chồng thùng hàng
+cũng che được bạn. Sảnh treo hàng là lối ngắn lên phía bắc; hành lang
+đóng gói phía đông dài hơn nhưng không có ray. Bê cụm máy nén có dấu
+theo hành lang đóng gói về hướng nam để làm phiếu việc phụ. Biến thể
+ray kéo dài: ray chạy tiếp qua cửa sang suốt hành lang, đổi lại có thêm
+ba món hàng.
 
 DIỄN TẬP. Chọn Diễn tập một ca và địa điểm trước khi chơi một mình
 hoặc tạo phòng. Đội vào thẳng màn đã chọn với một món mỗi loại vật tư.

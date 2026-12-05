@@ -118,6 +118,10 @@ static func moth_buzz() -> AudioStream:
 	return _cached(&"moth_buzz", _make_moth_buzz)
 
 
+static func hanger_rattle() -> AudioStream:
+	return _cached(&"hanger_rattle", _make_hanger_rattle)
+
+
 ## Plays a one-shot sound at a world position; the player frees itself.
 static func play_at(parent: Node, stream: AudioStream, at: Vector3, volume_db: float = 0.0) -> void:
 	var player := AudioStreamPlayer3D.new()
@@ -171,6 +175,25 @@ static func _make_moth_buzz() -> AudioStreamWAV:
 		var beat := pow(absf(sin(TAU * (14.0 + t * 16.0) * t)), 3.0)
 		var hum := sin(TAU * (96.0 + t * 40.0) * t) * 0.3
 		samples[index] = (noise * 0.8 + hum) * (0.25 + 0.75 * beat) * sin(PI * t / length) * 0.85
+	return _to_wav(samples, false)
+
+
+## Steel trolley wheels jolting on a rail, then a long creak of the hook:
+## the rail hanger has seen someone standing.
+static func _make_hanger_rattle() -> AudioStreamWAV:
+	var length := 1.0
+	var samples := PackedFloat32Array()
+	samples.resize(int(length * MIX_RATE))
+	var rng := _rng()
+	var noise := 0.0
+	for index in samples.size():
+		var t := float(index) / MIX_RATE
+		noise = lerpf(noise, rng.randf_range(-1.0, 1.0), 0.6)
+		# Clanks come quicker, like links of chain running over a wheel.
+		var clank_phase := fmod(t * (9.0 + t * 14.0), 1.0)
+		var clank := exp(-clank_phase * 28.0) * (sin(TAU * 1730.0 * t) * 0.6 + sin(TAU * 2410.0 * t) * 0.4)
+		var creak := sin(TAU * (210.0 - t * 90.0) * t + sin(TAU * 7.0 * t) * 3.0) * 0.35 * smoothstep(0.3, 0.7, t)
+		samples[index] = (clank * 0.75 + noise * 0.12 * clank_phase + creak) * (1.0 - t / length * 0.6)
 	return _to_wav(samples, false)
 
 

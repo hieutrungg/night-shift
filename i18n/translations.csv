@@ -310,3 +310,20 @@ SITE_SUBSTATION_V1,Hall blackout,Sảnh mất điện
 SITE_SUBSTATION_V1_NOTE,"Every hall lamp is out, so the hall needs a flashlight, but three extra items wait there.","Mọi đèn sảnh đều tắt nên phải bật đèn pin trong sảnh, nhưng ở đó có thêm ba món hàng."
 UI_LOG_THREAT_LAMP_MOTH,Lamp Moth,Thiêu Thân
 UI_LOG_TELL_LAMP_MOTH,"Circles the lamps. When it sees a lit flashlight, its wing spots glow orange and it buzzes, then it dives at that light. Switch your flashlight off during the buzz to lose it. A placed work light draws it away.","Lượn quanh đèn. Khi thấy đèn pin đang bật, đốm trên cánh nó sáng cam và nó vo ve, rồi lao vào chỗ đèn đó. Tắt đèn pin trong lúc nó vo ve để cắt đuôi. Đèn công trường đặt xuống sẽ dụ nó đi chỗ khác."
+WORLD_COLD_STORAGE,Abandoned Cold Storage,Kho lạnh bỏ hoang
+HUD_COLD_STORAGE_BRIEF,Something hangs on the hall's hook rail. It sees anyone standing near the rail. Crouch under it.,Có thứ treo trên ray móc của sảnh. Nó thấy ai đứng thẳng gần ray. Cúi xuống khi đi dưới ray.
+HUD_WORK_ORDER_COLD_STORAGE,Carry a marked compressor south down the packing corridor and load it.,Bê cụm máy nén có dấu theo hành lang đóng gói về phía nam rồi giao hàng.
+WORLD_COLD_STORAGE_DOCK,Loading dock,Bến bốc hàng
+WORLD_COLD_STORAGE_HALL,Hanging hall · keep low under the rail,Sảnh treo hàng · cúi thấp dưới ray
+WORLD_COLD_STORAGE_CORRIDOR,Packing corridor,Hành lang đóng gói
+WORLD_COLD_STORAGE_AMMONIA,AMMONIA · NO NAKED FLAME,AMONIAC · CẤM LỬA
+ITEM_FROZEN_TUNA,Frozen tuna,Cá ngừ đông lạnh
+ITEM_AMMONIA_VALVE,Ammonia valve,Van amoniac
+ITEM_TEMPERATURE_LOGGER,Temperature logger,Máy ghi nhiệt độ
+ITEM_COMPRESSOR_UNIT,Compressor unit,Cụm máy nén
+SITE_COLD_STORAGE_V0,Hall rail only,Ray chỉ trong sảnh
+SITE_COLD_STORAGE_V0_NOTE,The Rail Hanger can only travel along the hall's hook rail. The packing corridor is the long way round with no rail.,Kẻ Treo Móc chỉ di chuyển được theo ray móc trong sảnh. Hành lang đóng gói là đường vòng xa nhưng không có ray.
+SITE_COLD_STORAGE_V1,Long rail,Ray kéo dài
+SITE_COLD_STORAGE_V1_NOTE,"The rail runs on through the corridor door and down the whole packing corridor, but three extra items wait along it.","Ray chạy tiếp qua cửa sang suốt hành lang đóng gói, nhưng dọc đường có thêm ba món hàng."
+UI_LOG_THREAT_RAIL_HANGER,Rail Hanger,Kẻ Treo Móc
+UI_LOG_TELL_RAIL_HANGER,"Hangs head-down among the frozen stock and slides along the ceiling rail. When it sees someone standing near the rail, its hook rattles and its arms come up, then it rushes along the rail. Crouch to vanish from its sight; it cannot leave the rail.","Treo ngược giữa đám hàng đông lạnh và trượt theo ray trên trần. Khi thấy ai đứng thẳng gần ray, móc của nó lách cách và hai tay giơ lên, rồi nó lao theo ray. Cúi xuống là nó không thấy bạn; nó không rời được ray."

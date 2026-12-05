@@ -49,6 +49,8 @@ static func entry_for(node: Node) -> int:
 		return Profile.Threat.FLOOR_LISTENER
 	if node is LampMoth:
 		return Profile.Threat.LAMP_MOTH
+	if node is RailHanger:
+		return Profile.Threat.RAIL_HANGER
 	return -1
 
 

@@ -192,6 +192,32 @@ Kiểm tra: test bố cục chạy cả hai biến thể (đường từ xe tớ
 
 Chưa làm trong bước này: model quái tải về (hiện dựng bằng khối), âm thanh thu sẵn cho quái, cầu dao bật/tắt đèn sảnh trong ca, và buổi chơi thử Radmin trên màn mới. Phase kiểm thử và đóng gói dời sang 0.23.0.
 
+### 0.23.0 — Kho lạnh bỏ hoang (màn thứ bảy, bước đầu)
+
+Màn ca cuối thứ năm. Luật của màn là **tư thế**: quái chỉ thấy người đứng thẳng gần ray móc trên trần, nên đội phải chọn giữa đi nhanh mà bị thấy và cúi xuống đi chậm.
+
+| Khu | Vai trò |
+| --- | --- |
+| Bến bốc hàng (phía nam) | Điểm bàn giao, cạnh cửa chính. |
+| Sảnh treo hàng (giữa) | Ray móc hình chữ 日 trên trần, xác đông lạnh treo dọc ray, vạch vàng dưới sàn đánh dấu ray. Ba chồng thùng hàng cao 1,9 m che được người đứng. Lối ngắn lên phía bắc. |
+| Hành lang đóng gói (phía đông) | Lối dài, không ray, nối bến bốc hàng với phòng máy. Có cửa sang sảnh. |
+| Hai phòng cấp đông (tây bắc, bắc) và phòng máy nén (đông bắc) | Nhiều hàng nhỏ và hai cụm máy nén. Ba phòng nối với nhau bằng cửa, nên đi được từ hành lang sang cả ba mà không qua sảnh. |
+
+**Kẻ Treo Móc** treo ngược trên ray, ngủ `GameConfig.HANGER_WAKE_DELAY_SEC` giây đầu ca, rồi đi tuần theo ray. Nó thấy người **đứng thẳng** (không ngồi), cách nó tới `HANGER_NOTICE_RANGE` m, cách ray tới `HANGER_RAIL_REACH` m, không bị tường/cửa/chồng thùng che. Khi thấy, móc lách cách, hai tay giơ lên trong `HANGER_TELL_SEC` giây (một mình lâu hơn); ngồi xuống lúc đó thì nó mất dấu. Hết thời gian cảnh báo, nó lao theo ray tới điểm gần người nhất và bắt người đứng trong 1,25 m. Nó không rời ray được. Búa cần `HANGER_HITS` cú. Đèn gần nó chập chờn khi nó thức.
+
+Hàng: cá ngừ đông lạnh, van amoniac, máy ghi nhiệt độ. Kiện lớn: cụm máy nén. Phiếu việc phụ: bê cụm máy nén có dấu theo hành lang đóng gói từ bắc xuống nam.
+
+| Biến thể | Nội dung | Rủi ro |
+| --- | --- | --- |
+| 0 · Ray chỉ trong sảnh | Bố cục gốc. Hành lang đóng gói an toàn. | Vừa |
+| 1 · Ray kéo dài | Cửa sảnh–hành lang thành lối mở, ray chạy tiếp suốt hành lang, có thêm ba món. | Cao |
+
+Phiếu ca cuối giờ có năm thẻ và vẫn vừa màn hình 720p. Dấu "Người ghi chép" cần thấy đủ 8 loại quái, "Đi khắp nơi" cần đủ 7 địa điểm.
+
+Kiểm tra: test bố cục chạy cả hai biến thể. Test chơi một mình `--cold` kiểm tra quái ngủ đầu ca, bỏ qua người ngồi, chồng thùng che người đứng, hành lang ngoài ray, cảnh báo trước khi lao, ngồi xuống thì mất dấu, và người đứng bị bắt.
+
+Chưa làm trong bước này: model quái tải về (hiện dựng bằng khối), âm thanh thu sẵn, và buổi chơi thử Radmin. Phase kiểm thử và đóng gói dời sang 0.24.0.
+
 ### 0.19.0 — Trạm phân loại phế liệu (bước đầu)
 
 Phase 4 làm trước phase 3 theo yêu cầu, nên phase 3 dời sang 0.20.0. Nghiên cứu cách Lethal Company dựng map và thiết kế chi tiết nằm ở [SCRAP_YARD_PLAN.md](SCRAP_YARD_PLAN.md).

@@ -2,9 +2,9 @@ class_name ShiftSites
 extends RefCounted
 ## Stable identifiers are sent through Net before any scene nodes replicate.
 
-enum Site { OFFICE, WAREHOUSE, MILL, PUMP, SCRAP, SUBSTATION }
+enum Site { OFFICE, WAREHOUSE, MILL, PUMP, SCRAP, SUBSTATION, COLD_STORAGE }
 
-const VERSION: int = 6
+const VERSION: int = 7
 const SCENES: PackedStringArray = [
 	"res://levels/greybox_01/greybox_01.tscn",
 	"res://levels/warehouse/warehouse.tscn",
@@ -12,11 +12,12 @@ const SCENES: PackedStringArray = [
 	"res://levels/pump_station/pump_station.tscn",
 	"res://levels/scrap_yard/scrap_yard.tscn",
 	"res://levels/substation/substation.tscn",
+	"res://levels/cold_storage/cold_storage.tscn",
 ]
 const TITLES: PackedStringArray = ["WORLD_OFFICE", "WORLD_WAREHOUSE", "WORLD_MILL", "WORLD_PUMP", "WORLD_SCRAP",
-	"WORLD_SUBSTATION"]
+	"WORLD_SUBSTATION", "WORLD_COLD_STORAGE"]
 const BRIEFS: PackedStringArray = ["HUD_OFFICE_BRIEF", "HUD_WAREHOUSE_BRIEF", "HUD_MILL_BRIEF", "HUD_PUMP_BRIEF", "HUD_SCRAP_BRIEF",
-	"HUD_SUBSTATION_BRIEF"]
+	"HUD_SUBSTATION_BRIEF", "HUD_COLD_STORAGE_BRIEF"]
 const WAREHOUSE_ROWS: PackedStringArray = [
 	"#################################",
 	"#........#.............#........#",
@@ -200,8 +201,45 @@ const SUBSTATION_ROWS: PackedStringArray = [
 	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
 ]
 
+const COLD_STORAGE_ROWS: PackedStringArray = [
+	"#################################",
+	"#.i......#.i......#.i.....#.....#",
+	"#...L....D...L.B..D...L......L..#",
+	"#......i.#........#..B..i.......#",
+	"#........#......i.#.......#.....#",
+	"####D########..#######D####...i.#",
+	"#.........................#.....#",
+	"#...L......L.......L......#.....#",
+	"#..............i..........#.....#",
+	"#..i....................L.#..L..#",
+	"#.........................D.....#",
+	"#.......i.................#.....#",
+	"#...L......L.......L......#.i...#",
+	"#.....................i...#.....#",
+	"##########...########D#####.....#",
+	"#.........................#.....#",
+	"#.i..........................L..#",
+	"#.....L.........L.....L.........#",
+	"#............i..........i.....i.#",
+	"#.........................#.....#",
+	"################D################",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,PP,PP,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,VVVV,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+	",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+]
+
 ## Sites a contract may end on, offered in the menu in this order.
-const FINAL_SITES: Array[Site] = [Site.MILL, Site.PUMP, Site.SCRAP, Site.SUBSTATION]
+const FINAL_SITES: Array[Site] = [Site.MILL, Site.PUMP, Site.SCRAP, Site.SUBSTATION, Site.COLD_STORAGE]
 const RISK_KEYS: PackedStringArray = ["SITE_RISK_LOW", "SITE_RISK_MEDIUM", "SITE_RISK_HIGH"]
 ## Cell edits per seeded variant; variant 0 of every site is its base layout.
 const MILL_SIDE_GATES: Dictionary[Vector2i, String] = {
@@ -218,6 +256,10 @@ const SUBSTATION_BLACKOUT: Dictionary[Vector2i, String] = {
 	Vector2i(6, 6): ".", Vector2i(19, 6): ".", Vector2i(29, 6): ".",
 	Vector2i(6, 13): ".", Vector2i(19, 13): ".", Vector2i(29, 13): ".",
 	Vector2i(10, 7): "i", Vector2i(26, 7): "i", Vector2i(22, 12): "i",
+}
+## The hook rail runs on through the corridor door, with three more items on its way.
+const COLD_STORAGE_LONG_RAIL: Dictionary[Vector2i, String] = {
+	Vector2i(26, 10): ".", Vector2i(30, 7): "i", Vector2i(28, 15): "i", Vector2i(6, 9): "i",
 }
 
 
@@ -244,6 +286,7 @@ static func rows_for(site: int, modules: PackedInt32Array = PackedInt32Array()) 
 		Site.PUMP: rows = PUMP_ROWS.duplicate()
 		Site.SCRAP: rows = SCRAP_ROWS.duplicate()
 		Site.SUBSTATION: rows = SUBSTATION_ROWS.duplicate()
+		Site.COLD_STORAGE: rows = COLD_STORAGE_ROWS.duplicate()
 	if variant > 0:
 		_apply_edits(rows, _variant_edits(site))
 	return rows
@@ -303,6 +346,7 @@ static func _variant_edits(site: int) -> Dictionary[Vector2i, String]:
 		Site.PUMP: return PUMP_DEEP_STOCK
 		Site.SCRAP: return SCRAP_STEEL_STOCK
 		Site.SUBSTATION: return SUBSTATION_BLACKOUT
+		Site.COLD_STORAGE: return COLD_STORAGE_LONG_RAIL
 	return {}
 
 

@@ -11,7 +11,7 @@ class Crossing:
 
 const BRIEF_KEYS: PackedStringArray = [
 	"HUD_WORK_ORDER_OFFICE", "HUD_WORK_ORDER_WAREHOUSE", "HUD_WORK_ORDER_MILL", "HUD_WORK_ORDER_PUMP",
-	"HUD_WORK_ORDER_SCRAP", "HUD_WORK_ORDER_SUBSTATION",
+	"HUD_WORK_ORDER_SCRAP", "HUD_WORK_ORDER_SUBSTATION", "HUD_WORK_ORDER_COLD_STORAGE",
 ]
 const MAX_SAMPLE_STEP: float = 1.5
 const APPROACH_DEPTH: float = 1.25
@@ -52,6 +52,7 @@ static func accepts(site_id: ShiftSites.Site, data: ItemData) -> bool:
 		ShiftSites.Site.PUMP: return data.name_key == "ITEM_PUMP_VALVE"
 		ShiftSites.Site.SCRAP: return data.name_key == "ITEM_COMPACTOR_BALE"
 		ShiftSites.Site.SUBSTATION: return data.name_key == "ITEM_CAPACITOR_BANK"
+		ShiftSites.Site.COLD_STORAGE: return data.name_key == "ITEM_COMPRESSOR_UNIT"
 	return false
 
 
@@ -135,7 +136,7 @@ func _active_passage_at(at: Vector3) -> int:
 			return index
 		if site == ShiftSites.Site.PUMP and at.y >= _deck_height - 0.12:
 			return index
-		if site == ShiftSites.Site.SCRAP or site == ShiftSites.Site.SUBSTATION:
+		if site in [ShiftSites.Site.SCRAP, ShiftSites.Site.SUBSTATION, ShiftSites.Site.COLD_STORAGE]:
 			return index
 	return -1
 

@@ -28,7 +28,10 @@ func _ready() -> void:
 	var scrap := "--scrap" in OS.get_cmdline_user_args()
 	var sites := "--sites" in OS.get_cmdline_user_args()
 	var substation := "--substation" in OS.get_cmdline_user_args()
-	if substation:
+	var cold := "--cold" in OS.get_cmdline_user_args()
+	if cold:
+		await _run_cold_storage()
+	elif substation:
 		await _run_substation()
 	elif sites:
 		await _run_site_choice()
@@ -53,6 +56,8 @@ func _ready() -> void:
 		suite = "SITE CHOICE SOLO SMOKE"
 	if substation:
 		suite = "SUBSTATION SOLO SMOKE"
+	if cold:
+		suite = "COLD STORAGE SOLO SMOKE"
 	print("%s: %s (%d failed)" % [suite, "OK" if _failures == 0 else "FAILED", _failures])
 	get_tree().unload_current_scene()
 	for _frame in SHUTDOWN_FRAMES:
@@ -515,6 +520,84 @@ func _place_moth(moth: LampMoth, player: Player, worker_at: Vector3) -> void:
 	moth.global_position = Vector3(6.5, 0.03, 7.0)
 	moth._path.clear()
 	moth._hover_left = 100.0
+	await _frames(3)
+
+
+func _run_cold_storage() -> void:
+	get_tree().change_scene_to_file(MENU_SCENE_PATH)
+	await get_tree().scene_changed
+	var menu := get_tree().current_scene
+	var mode := menu.get_node(^"%ModePicker") as OptionButton
+	var site := menu.get_node(^"%SitePicker") as OptionButton
+	mode.select(1)
+	mode.item_selected.emit(mode.selected)
+	site.select(ShiftSites.Site.COLD_STORAGE)
+	(menu.get_node(^"%SoloButton") as Button).pressed.emit()
+	var level := await _wait_for_level(-1) as ColdStorageLevel
+	_check(level != null and Net.is_practice(), "solo practice opens the cold storage")
+	if level == null:
+		return
+	await _check_hanger(level)
+	await _check_leave()
+
+
+func _check_hanger(level: ColdStorageLevel) -> void:
+	_start_shift(level)
+	level._hud.set_process(false)
+	get_tree().paused = false
+	var hanger := level.hanger
+	var player := level.get_player()
+	player.set_physics_process(false)
+	player.crouching = true
+	await get_tree().physics_frame
+	_check(hanger.phase == RailHanger.State.DORMANT and hanger.health.required_hits == GameConfig.HANGER_HITS
+		and level.get_light_flicker().restless.has(hanger) and ShiftRecorder.entry_for(hanger) == Profile.Threat.RAIL_HANGER,
+		"the hanger sleeps at the start, takes %d mallet hits and stirs the lamps" % GameConfig.HANGER_HITS)
+	await get_tree().physics_frame
+	hanger.elapsed = GameConfig.SOLO_HANGER_WAKE_DELAY_SEC
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_check(hanger.phase == RailHanger.State.PATROLLING, "the hanger wakes after the solo delay")
+	var open_floor := Vector3(12.5, 0.04, 10.0)
+	await _place_hanger(hanger, player, open_floor)
+	_check(hanger.phase == RailHanger.State.PATROLLING, "a crouching worker under the rail is not seen")
+	player.crouching = false
+	var corridor := Vector3(29.5, 0.04, 8.0)
+	await _place_hanger(hanger, player, corridor)
+	if level.get_variant() == 0:
+		_check(hanger.phase == RailHanger.State.PATROLLING and hanger.rail_distance(corridor) > 5.0,
+			"an upright worker in the packing corridor is off the rail")
+	else:
+		_check(hanger.rail_distance(corridor) < 0.1, "the long rail runs down the packing corridor")
+	await _place_hanger(hanger, player, Vector3(7.5, 0.04, 11.0), Vector3(7.5, 0.03, 8.5))
+	_check(hanger.phase == RailHanger.State.PATROLLING, "a carton stack hides an upright worker")
+	player.crouching = true
+	await _place_hanger(hanger, player, open_floor)
+	player.crouching = false
+	var noticed := await _wait_until(func() -> bool: return hanger.phase == RailHanger.State.NOTICING, 1.0)
+	_check(noticed and hanger.target_peer == player.get_peer_id(), "an upright worker near the rail is noticed first")
+	player.crouching = true
+	var lost := await _wait_until(func() -> bool: return hanger.phase == RailHanger.State.SEARCHING, 1.0)
+	_check(lost and not player.is_dead, "crouching during the rattle loses it")
+	var resumed := await _wait_until(func() -> bool: return hanger.phase == RailHanger.State.PATROLLING, 4.0)
+	_check(resumed and not player.is_dead, "it goes back to its patrol with the worker still crouched")
+	await _place_hanger(hanger, player, open_floor, Vector3(3.5, 0.03, 8.5))
+	player.crouching = false
+	var chased := await _wait_until(func() -> bool: return hanger.phase == RailHanger.State.CHASING, 3.0)
+	_check(chased and not player.is_dead, "the rattle lasts before it rushes along the rail")
+	var caught := await _wait_until(func() -> bool: return player.is_dead, 6.0)
+	_check(caught and level.get_round().phase == RoundManager.Phase.ENDED,
+		"a worker who stays upright is caught and the solo shift ends")
+
+
+## Hangs the hanger at a rail point (by default the middle junction of the north rail).
+func _place_hanger(hanger: RailHanger, player: Player, worker_at: Vector3,
+		hang_at: Vector3 = Vector3(12.5, 0.03, 8.5)) -> void:
+	player.global_position = worker_at
+	hanger._set_phase(RailHanger.State.PATROLLING, hanger.transform, false)
+	hanger.global_position = hang_at
+	hanger._path.clear()
+	hanger._pause_left = 100.0
 	await _frames(3)
 
 

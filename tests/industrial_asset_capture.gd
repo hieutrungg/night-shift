@@ -18,6 +18,7 @@ var _dispatch_only: bool = false
 var _pump_only: bool = false
 var _scrap_only: bool = false
 var _substation_only: bool = false
+var _cold_only: bool = false
 var _crew_only: bool = false
 var _studio: Node3D
 var _camera: Camera3D
@@ -36,6 +37,8 @@ func _ready() -> void:
 			_scrap_only = true
 		elif arg == "--substation":
 			_substation_only = true
+		elif arg == "--cold":
+			_cold_only = true
 		elif arg == "--crew":
 			_crew_only = true
 	if _out.is_empty() or DirAccess.make_dir_recursive_absolute(_out) != OK:
@@ -53,6 +56,8 @@ func _ready() -> void:
 		await _capture_scrap()
 	elif _substation_only:
 		await _capture_substation()
+	elif _cold_only:
+		await _capture_cold_storage()
 	elif _dispatch_only:
 		await _capture_dispatch()
 	else:
@@ -198,6 +203,53 @@ func _capture_substation() -> void:
 		site.queue_free()
 		for _frame in 3:
 			await get_tree().process_frame
+
+
+func _capture_cold_storage() -> void:
+	_build_studio()
+	await _shoot(_posed_hanger(RailHanger.State.DORMANT), "treo_moc_ngu", true)
+	await _shoot(_posed_hanger(RailHanger.State.NOTICING), "treo_moc_canh_bao", true)
+	for loot: String in ["frozen_tuna", "ammonia_valve", "temperature_logger", "compressor_unit"]:
+		var data := load("res://features/items/data/%s.tres" % loot) as ItemData
+		await _shoot(data.instantiate_model(), loot)
+	_studio.queue_free()
+	await get_tree().process_frame
+	for variant in 2:
+		var scene := load(ShiftSites.SCENES[ShiftSites.Site.COLD_STORAGE]) as PackedScene
+		var site := scene.instantiate() as ColdStorageLevel
+		site.variant = variant
+		add_child(site)
+		(site.get_node(^"Ambience") as AudioStreamPlayer).stop()
+		var manager := site.get_round()
+		manager.time_left = manager.duration_sec
+		manager.phase = RoundManager.Phase.PLAYING
+		site.hanger.set_physics_process(false)
+		var suffix := "" if variant == 0 else "_ray_dai"
+		await _shoot_inside(site, Vector3(11.5, 1.66, 16.5), Vector3(12.5, 1.4, 7.0), "kho_lanh_sanh" + suffix)
+		if variant == 1:
+			await _shoot_inside(site, Vector3(29.5, 1.66, 18.5), Vector3(29.5, 1.2, 4.0), "kho_lanh_hanh_lang" + suffix)
+		else:
+			await _shoot_inside(site, Vector3(29.5, 1.66, 18.5), Vector3(29.5, 1.2, 4.0), "kho_lanh_hanh_lang")
+			site.hanger.global_position = Vector3(12.5, 0.03, 11.5)
+			site.hanger.rotation.y = 0.0
+			site.hanger._set_phase(RailHanger.State.NOTICING, site.hanger.transform, false)
+			for _frame in 60:
+				site.hanger.elapsed += 0.03
+				site.hanger.update_pose()
+			await _shoot_inside(site, Vector3(12.5, 1.5, 14.2), Vector3(12.5, 1.5, 11.5), "treo_moc_trong_man")
+		site.queue_free()
+		for _frame in 3:
+			await get_tree().process_frame
+
+
+func _posed_hanger(state: RailHanger.State) -> RailHanger:
+	var hanger := RailHanger.new()
+	hanger.ready.connect(func() -> void:
+		hanger.phase = state
+		for _step in 80:
+			hanger.elapsed += 0.03
+			hanger.update_pose())
+	return hanger
 
 
 func _posed_moth(state: LampMoth.State) -> LampMoth:

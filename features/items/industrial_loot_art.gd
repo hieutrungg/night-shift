@@ -3,7 +3,8 @@ extends RefCounted
 ## Silhouettes and markings let players identify industrial loot in a flashlight beam.
 
 enum Kind { IMPORTED, READER, SCALE, PARTS, FREIGHT, GUIDE, MOTOR, BOBBIN, FABRIC, VALVE, MALLET, FLASHLIGHT, REFLECTOR,
-	BOARD, COIL, BALE, FUSE, METER, INSULATOR, CAPACITOR }
+	BOARD, COIL, BALE, FUSE, METER, INSULATOR, CAPACITOR,
+	TUNA, AMMONIA_VALVE, LOGGER, COMPRESSOR }
 
 
 static func create(kind: Kind) -> Node3D:
@@ -31,6 +32,10 @@ static func create(kind: Kind) -> Node3D:
 		Kind.METER: _meter(anchor, dark)
 		Kind.INSULATOR: _insulator(anchor, dark)
 		Kind.CAPACITOR: _capacitor(anchor, dark, metal)
+		Kind.TUNA: _tuna(anchor)
+		Kind.AMMONIA_VALVE: _ammonia_valve(anchor, metal)
+		Kind.LOGGER: _logger(anchor, dark)
+		Kind.COMPRESSOR: _compressor(anchor, dark, metal)
 	return anchor
 
 
@@ -102,6 +107,81 @@ static func _capacitor(anchor: Node3D, dark: StandardMaterial3D, metal: Standard
 	for z: float in [-0.23, 0.23]:
 		IndustrialGraphics.box(anchor, Vector3(0, 0.6, z), Vector3(0.84, 0.04, 0.04), metal)
 	IndustrialGraphics.box(anchor, Vector3(0, 0.36, 0.182), Vector3(0.2, 0.12, 0.004), warning)
+
+
+
+## A whole frozen tuna, frosted grey-blue, with a paper tag on the tail.
+static func _tuna(anchor: Node3D) -> void:
+	var frost := IndustrialGraphics.material(Color("#8da2ad"))
+	frost.roughness = 0.85
+	var back := IndustrialGraphics.material(Color("#33414c"))
+	var fin := IndustrialGraphics.material(Color("#5f6f78"))
+	fin.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var tag := IndustrialGraphics.material(Color("#e9e1c8"), 0.05)
+	IndustrialGraphics.ellipsoid(anchor, Vector3(0, 0.1, 0), Vector3(0.62, 0.2, 0.2), frost)
+	IndustrialGraphics.ellipsoid(anchor, Vector3(0, 0.15, 0), Vector3(0.56, 0.1, 0.16), back)
+	IndustrialGraphics.ellipsoid(anchor, Vector3(-0.3, 0.1, 0), Vector3(0.14, 0.14, 0.15), frost)
+	IndustrialGraphics.ellipsoid(anchor, Vector3(-0.33, 0.12, -0.06), Vector3(0.035, 0.035, 0.02), back)
+	IndustrialGraphics.rod(anchor, Vector3(0.28, 0.1, 0), Vector3(0.36, 0.1, 0), 0.05, 0.025, frost, 8)
+	for side: float in [-1.0, 1.0]:
+		var tail := IndustrialGraphics.box(anchor, Vector3(0.42, 0.1 + side * 0.07, 0), Vector3(0.1, 0.13, 0.008), fin)
+		tail.rotation.z = side * 0.55
+	var dorsal := IndustrialGraphics.box(anchor, Vector3(-0.04, 0.24, 0), Vector3(0.12, 0.08, 0.006), fin)
+	dorsal.rotation.z = -0.4
+	IndustrialGraphics.box(anchor, Vector3(0.33, 0.1, 0.035), Vector3(0.06, 0.05, 0.004), tag)
+
+
+## A brass stop valve with a red handwheel and a yellow NH3 tag.
+static func _ammonia_valve(anchor: Node3D, metal: StandardMaterial3D) -> void:
+	var brass := IndustrialGraphics.material(Color("#a98a45"))
+	brass.metallic = 0.6
+	brass.roughness = 0.35
+	var wheel := IndustrialGraphics.material(Color("#b3302a"))
+	var tag := IndustrialGraphics.material(Color("#e2c23a"), 0.1)
+	IndustrialGraphics.rod(anchor, Vector3(-0.17, 0.08, 0), Vector3(0.17, 0.08, 0), 0.04, 0.04, metal, 12)
+	for side: float in [-1.0, 1.0]:
+		IndustrialGraphics.rod(anchor, Vector3(side * 0.17, 0.08, 0), Vector3(side * 0.2, 0.08, 0), 0.07, 0.07, brass, 12)
+	IndustrialGraphics.ellipsoid(anchor, Vector3(0, 0.09, 0), Vector3(0.14, 0.14, 0.12), brass)
+	IndustrialGraphics.rod(anchor, Vector3(0, 0.14, 0), Vector3(0, 0.27, 0), 0.025, 0.025, metal, 8)
+	IndustrialGraphics.rod(anchor, Vector3(0, 0.26, 0), Vector3(0, 0.29, 0), 0.1, 0.1, wheel, 18)
+	IndustrialGraphics.rod(anchor, Vector3(0, 0.255, 0), Vector3(0, 0.295, 0), 0.06, 0.06, metal, 12)
+	var label := IndustrialGraphics.box(anchor, Vector3(0.05, 0.2, 0.05), Vector3(0.08, 0.05, 0.004), tag)
+	label.rotation.y = -0.6
+
+
+## A handheld temperature logger: white case, green readout, coiled probe lead.
+static func _logger(anchor: Node3D, dark: StandardMaterial3D) -> void:
+	var shell := IndustrialGraphics.material(Color("#d9dcd6"))
+	var screen := IndustrialGraphics.material(Color("#5fd48a"), 0.9)
+	var probe := IndustrialGraphics.material(Color("#a8adb0"))
+	probe.metallic = 0.7
+	IndustrialGraphics.bezel(anchor, Vector3(0, 0.03, 0), Vector3(0.12, 0.05, 0.2), 0.015, shell)
+	IndustrialGraphics.box(anchor, Vector3(0, 0.056, -0.03), Vector3(0.08, 0.004, 0.06), screen)
+	for key in 3:
+		IndustrialGraphics.box(anchor, Vector3(-0.03 + key * 0.03, 0.056, 0.04), Vector3(0.018, 0.006, 0.018), dark)
+	for loop in 5:
+		var at := Vector3(0.09, 0.02, -0.06 + loop * 0.03)
+		IndustrialGraphics.rod(anchor, at, at + Vector3(0.03, 0.0, 0.015), 0.008, 0.008, dark, 6)
+	IndustrialGraphics.rod(anchor, Vector3(0.12, 0.02, 0.1), Vector3(0.12, 0.02, 0.24), 0.006, 0.004, probe, 6)
+
+
+## Bulky: a refrigeration compressor on a skid, with a receiver tank and gauges.
+static func _compressor(anchor: Node3D, dark: StandardMaterial3D, metal: StandardMaterial3D) -> void:
+	var body := IndustrialGraphics.textured_material(Color("#3d6f8c"), IndustrialGraphics.Finish.METAL)
+	var tank := IndustrialGraphics.textured_material(Color("#9aa3a6"), IndustrialGraphics.Finish.METAL)
+	var dial := IndustrialGraphics.material(Color("#ece6d2"), 0.08)
+	var warning := IndustrialGraphics.material(Color("#d9b23a"), 0.15)
+	IndustrialGraphics.box(anchor, Vector3(0, 0.04, 0), Vector3(0.9, 0.08, 0.52), dark)
+	IndustrialGraphics.bezel(anchor, Vector3(-0.15, 0.3, 0), Vector3(0.46, 0.42, 0.4), 0.04, body)
+	IndustrialGraphics.rod(anchor, Vector3(0.12, 0.26, 0), Vector3(0.4, 0.26, 0), 0.15, 0.15, tank, 18)
+	IndustrialGraphics.rod(anchor, Vector3(-0.15, 0.51, 0), Vector3(-0.15, 0.6, 0), 0.07, 0.07, metal, 12)
+	for index in 2:
+		var at := Vector3(0.18 + index * 0.14, 0.45, -0.06)
+		IndustrialGraphics.rod(anchor, Vector3(at.x, 0.41, at.z), at, 0.012, 0.012, metal, 6)
+		IndustrialGraphics.rod(anchor, at + Vector3(0, 0, 0.0), at + Vector3(0, 0.0, -0.03), 0.045, 0.045, dial, 14)
+	IndustrialGraphics.rod(anchor, Vector3(-0.15, 0.6, 0), Vector3(0.26, 0.6, 0), 0.025, 0.025, metal, 8)
+	IndustrialGraphics.rod(anchor, Vector3(0.26, 0.6, 0), Vector3(0.26, 0.41, 0), 0.025, 0.025, metal, 8)
+	IndustrialGraphics.box(anchor, Vector3(-0.15, 0.3, -0.202), Vector3(0.2, 0.12, 0.004), warning)
 
 
 static func _board(anchor: Node3D, dark: StandardMaterial3D, metal: StandardMaterial3D) -> void:

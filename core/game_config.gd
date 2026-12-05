@@ -12,7 +12,7 @@ const LEVEL_LOAD_TIMEOUT_SEC: float = 35.0
 
 ## Players must run the same build: the host refuses a different version.
 ## Bump this every time a new build is shared with friends.
-const GAME_VERSION: String = "0.22.0"
+const GAME_VERSION: String = "0.23.0"
 
 ## How far (m, from the player's feet) the host accepts a door or item request.
 ## Longer than the interact ray to absorb network lag.
@@ -88,6 +88,16 @@ const MOTH_LURE_RANGE: float = 18.0
 const MOTH_TELL_SEC: float = 1.2
 const SOLO_MOTH_TELL_SEC: float = 1.8
 const MOTH_HITS: int = 3
+
+## Rail hanger (cold storage): rides the ceiling hook rail, sees only upright workers.
+const HANGER_WAKE_DELAY_SEC: float = 20.0
+const SOLO_HANGER_WAKE_DELAY_SEC: float = 35.0
+## An upright worker this close (m) and this close to the rail (m) can be seen.
+const HANGER_NOTICE_RANGE: float = 10.0
+const HANGER_RAIL_REACH: float = 1.8
+const HANGER_TELL_SEC: float = 1.0
+const SOLO_HANGER_TELL_SEC: float = 1.6
+const HANGER_HITS: int = 3
 
 const TROLLEY_TRIPS_TO_CHARGE: int = 3
 const TROLLEY_WARNING_SEC: float = 1.6

@@ -61,6 +61,7 @@ res://
     pump_station/  Trạm bơm
     scrap_yard/    Trạm phân loại phế liệu
     substation/    Trạm biến áp
+    cold_storage/  Kho lạnh
   ui/
     main_menu/
     hud/
@@ -135,6 +136,7 @@ Thêm:
 - Phiếu ca cuối và biến thể: sau khi ca trước ca cuối được chốt, host tung trước một seed cho mỗi địa điểm trong `ShiftSites.FINAL_SITES` (`Net.site_offer`) và gửi qua `_sync_site_offer`. Chỉ host chọn (`Net.choose_final_site()`; yêu cầu từ client bị bỏ). Biến thể = `ShiftSites.variant_for(site, seed)` và được gửi như danh sách mô-đun (`variant_modules`), nên nằm trong hàng bố cục và mã kiểm tra. Màn đọc biến thể bằng `get_variant()`. Biến thể 0 luôn là bố cục gốc; đổi bố cục biến thể thì tăng `ShiftSites.VERSION`.
 - Kẻ Nghe Sàn (`FloorListener`, Trạm phế liệu): chỉ host nghe tiếng, từ vị trí người chơi đã đồng bộ (không có RPC tiếng bước chân). Vùng sàn thép khai báo trong `ScrapYardLevel.METAL_ZONES`; thông số nghe nằm trong `GameConfig.LISTENER_*`. Màn ca cuối chỉ được chọn trong `ShiftSites.FINAL_SITES`.
 - Thiêu Thân (`LampMoth`, Trạm biến áp): chỉ host chọn mục tiêu, từ trạng thái đèn pin đã đồng bộ của người chơi (`is_flashlight_on()`) và vị trí đèn công trường (`ShiftSupplies.work_light_position()`), không thêm RPC. Thông số nằm trong `GameConfig.MOTH_*`. Đèn gần quái nhấp nháy qua `LightFlicker.restless` (tính từ vị trí và trạng thái đã đồng bộ, không dùng `randf()`).
+- Kẻ Treo Móc (`RailHanger`, Kho lạnh): chỉ đi theo ray móc của màn (`ColdStorageLevel.get_rail_points()` / `get_rail_links()`, tính từ biến thể nên mọi máy dựng giống nhau). Chỉ host chọn mục tiêu, từ vị trí và trạng thái ngồi (`crouching`) đã đồng bộ của người chơi, không thêm RPC. Thông số nằm trong `GameConfig.HANGER_*`.
 - Sổ tay (`Profile`, autoload, `core/profile.gd`): hồ sơ riêng của từng người, lưu ở `user://profile.json` có số `DATA_VERSION`. File không đọc được thì đổi tên thành `.broken-<thời gian>` rồi tạo sổ mới, không xóa. Mỗi máy tự ghi từ dữ liệu đã đồng bộ qua `ShiftRecorder` (không thêm RPC). Kết quả hợp đồng do host quyết định; mỗi hợp đồng chỉ được ghi một lần (khóa theo phiên). Khi chạy scene trong `res://tests/`, `Profile` chỉ giữ trong bộ nhớ, không chạm file thật. Dấu tay áo gửi bằng `_request_mark` sau `_request_register` (để bản cũ vẫn nhận `ERR_VERSION_MISMATCH`). Hợp đồng khó: host chọn, luật trong `GameConfig.HARD_CONTRACT_*`. Quái mới phải vào nhóm `Profile.THREAT_GROUP` và có mục trong `Profile.Threat` / `ShiftRecorder.entry_for()`.
 - Diễn tập (practice): một ca ở địa điểm host chọn, đủ mỗi loại vật tư một món, chơi lại cùng seed. Diễn tập online vẫn theo luật 2–4 người; diễn tập offline đi qua `Net.start_solo()`.
 - File số liệu chơi thử (`user://dispatch-playtest.jsonl`, `user://pump-playtest/`) chỉ được ghi khi `GameConfig.records_playtest_metrics()` đúng: bản debug, hoặc bản phát hành chạy với `-- --playtest-metrics`. Bản build gửi bạn bè không tự ghi file.
