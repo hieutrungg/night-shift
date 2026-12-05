@@ -192,6 +192,15 @@ Kiểm tra: test bố cục chạy cả hai biến thể (đường từ xe tớ
 
 Chưa làm trong bước này: model quái tải về (hiện dựng bằng khối), âm thanh thu sẵn cho quái, cầu dao bật/tắt đèn sảnh trong ca, và buổi chơi thử Radmin trên màn mới. Phase kiểm thử và đóng gói dời sang 0.23.0.
 
+### 0.23.1 — Model kinh dị cho Kẻ Treo Móc và Thiêu Thân
+
+Thay hai con quái dựng bằng khối (trông hoạt hình) bằng model Sketchfab CC BY 4.0, ghi trong CREDITS.md:
+
+- **Kẻ Treo Móc**: "Creeping Shadow Creature" (Purple.Point), có khung xương. Treo ngược bằng cổ chân vào móc, tay buông xuống rồi vươn ra khi thấy người, đầu ngẩng lên, mắt sáng. Dáng tính bằng code mỗi frame (`hanger_body.gd`), không dùng animation của model. Lưu ý: lưới của model do AI tạo (Tripo).
+- **Thiêu Thân**: bản quét bướm đầu lâu thật (The Watt Institution). Bản quét gập cánh, nên lúc tải được cắt một lần thành thân và hai cánh có khớp ở vai: cánh xòe về phía trước khi bay, vỗ lên xuống, lật ngửa khi bám trần (`moth_body.gd`).
+
+Luật chơi và mạng không đổi.
+
 ### 0.23.0 — Kho lạnh bỏ hoang (màn thứ bảy, bước đầu)
 
 Màn ca cuối thứ năm. Luật của màn là **tư thế**: quái chỉ thấy người đứng thẳng gần ray móc trên trần, nên đội phải chọn giữa đi nhanh mà bị thấy và cúi xuống đi chậm.

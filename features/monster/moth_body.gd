@@ -1,179 +1,157 @@
 class_name MothBody
 extends Node3D
-## The lamp moth's visible body, built from primitives: a furred thorax, a long
-## ringed abdomen, two pairs of dusty wings with eye spots, and six thin legs
-## that hang under it. Model space: it faces -Z, its right wing is on +X.
+## The lamp moth's visible body: The Watt Institution's scan of a death's-head
+## hawk moth (CC BY), scaled up. The scan rests with its wings folded, so it is
+## cut once into a body and two wings that hinge along the body to beat.
+## Model space: it faces -Z, its right wing is on +X.
 
-const WING_DUST: Color = Color("#6e6352")
-const WING_BAND: Color = Color("#3a332b")
-const WING_VEIN: Color = Color("#2f2a24")
-const FUR: Color = Color("#7a6f5f")
-const COLLAR: Color = Color("#a89c86")
-const FUR_DARK: Color = Color("#4d4439")
-const CHITIN: Color = Color("#1e1b18")
-const RING_DARK: Color = Color("#171412")
-const RING_PALE: Color = Color("#c9bea6")
-const SPOT_CALM: Color = Color("#3b2a1e")
-const SPOT_ALERT: Color = Color("#ff7a1f")
-## Everything is built at moth proportions, then scaled up to a 2.6 m wingspan.
-const BODY_SCALE: float = 1.2
-## Fore- and hind-wing outlines of the right side, root first (x out, z back).
-const FORE_WING: PackedVector2Array = [
-	Vector2(0.0, 0.0), Vector2(0.2, -0.2), Vector2(0.6, -0.33), Vector2(0.98, -0.32),
-	Vector2(1.12, -0.16), Vector2(1.06, 0.06), Vector2(0.76, 0.2), Vector2(0.34, 0.2),
-]
-const HIND_WING: PackedVector2Array = [
-	Vector2(0.0, 0.08), Vector2(0.36, 0.14), Vector2(0.74, 0.3), Vector2(0.84, 0.54),
-	Vector2(0.62, 0.74), Vector2(0.28, 0.66), Vector2(0.06, 0.36),
-]
-const FORE_SPOT: Vector2 = Vector2(0.66, -0.06)
-const HIND_SPOT: Vector2 = Vector2(0.48, 0.42)
-const LEG_ROOTS: Array[Vector3] = [
-	Vector3(0.09, -0.11, -0.12), Vector3(0.1, -0.12, 0.0), Vector3(0.09, -0.11, 0.12),
-]
+const MODEL: PackedScene = preload("res://assets/models/deaths_head_moth/deaths_head_moth.glb")
+## Head to wing tips, in metres.
+const LENGTH: float = 1.7
+## The scan lies head towards -X; this turns the head to -Z.
+const FACING_TURN: float = -PI * 0.5
+## Share of the length on each side of the midline that stays with the body.
+const BODY_HALF_WIDTH: float = 0.06
+## The head and thorax at the front never move with the wings.
+const FRONT_SHARE: float = 0.22
+const GLOW_COLOR: Color = Color("#ff7a1f")
+const GLOW_ENERGY: float = 0.7
+## How far the folded wings sweep forward and out when it spreads them.
+const SWEEP: float = 1.25
 
 ## Pose inputs set by the owner before `pose()`: wing opening (0 folded over
-## the back, 1 spread flat), wingbeats per second, beat size, eye-spot glow
-## and how far the legs reach up (1 when it clings to the ceiling).
+## the back, 1 spread), wingbeats per second, beat size, glow and how far it
+## has rolled over to cling to the ceiling (1 upside down).
 var spread: float = 0.0
 var flap_rate: float = 0.0
 var flap_size: float = 0.0
 var glow: float = 0.0
 var cling: float = 0.0
 
-var _wings: Dictionary[float, Node3D] = {}
-var _legs: Array[Node3D] = []
-var _spots: StandardMaterial3D
+## Body, left wing and right wing meshes, cut once and shared by every moth.
+static var _parts: Array[ArrayMesh] = []
+static var _hinge: Vector3
+
+var _roll: Node3D
+## Per side: the flap joint along the body and the sweep joint at the shoulder.
+var _flaps: Dictionary[float, Node3D] = {}
+var _sweeps: Dictionary[float, Node3D] = {}
+var _skin: StandardMaterial3D
 
 
 func _ready() -> void:
-	scale = Vector3.ONE * BODY_SCALE
-	var fur := IndustrialGraphics.textured_material(FUR, IndustrialGraphics.Finish.TEXTILE)
-	var chitin := IndustrialGraphics.material(CHITIN)
-	chitin.roughness = 0.35
-	_spots = IndustrialGraphics.material(SPOT_CALM)
-	_spots.emission_enabled = true
-	_build_trunk(fur, chitin)
-	var dust := IndustrialGraphics.textured_material(WING_DUST, IndustrialGraphics.Finish.TEXTILE)
-	dust.cull_mode = BaseMaterial3D.CULL_DISABLED
-	dust.roughness = 1.0
-	var vein := IndustrialGraphics.material(WING_VEIN)
-	vein.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var band := IndustrialGraphics.textured_material(WING_BAND, IndustrialGraphics.Finish.TEXTILE)
-	band.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if _parts.is_empty():
+		_cut_scan()
+	_roll = Node3D.new()
+	add_child(_roll)
+	_skin = (_parts[0].surface_get_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
+	_skin.emission_enabled = true
+	_skin.emission = GLOW_COLOR
+	_skin.emission_texture = _skin.albedo_texture
+	_add_part(_roll, _parts[0], Vector3.ZERO)
 	for side: float in [-1.0, 1.0]:
-		_wings[side] = _build_wing(side, dust, vein, band)
-		for root in LEG_ROOTS:
-			_legs.append(_build_leg(Vector3(root.x * side, root.y, root.z), side, chitin))
+		var flap := Node3D.new()
+		flap.position = Vector3(side * _hinge.x, _hinge.y, _hinge.z)
+		_roll.add_child(flap)
+		var sweep := Node3D.new()
+		flap.add_child(sweep)
+		_add_part(sweep, _parts[1 if side < 0.0 else 2], -flap.position)
+		_flaps[side] = flap
+		_sweeps[side] = sweep
 	pose(0.0)
 
 
 func pose(elapsed: float) -> void:
-	var beat := sin(elapsed * TAU * flap_rate) * flap_size
-	# Folded wings slope down over the back like a roof; spread wings lie flat.
-	# When it locks on, the wings rise into a V that shows the eye spots.
-	var lift := lerpf(-1.15, 0.05, spread) + glow * 0.5 + beat
-	for side: float in _wings:
-		var wing := _wings[side]
-		wing.rotation = Vector3(0.0, side * lerpf(0.55, 0.0, spread), side * lift)
-	for index in _legs.size():
-		var twitch := sin(elapsed * 7.0 + index * 1.7) * 0.08 * (1.0 - cling)
-		_legs[index].rotation.x = lerpf(0.25, -2.6, cling) + twitch
-	_spots.albedo_color = SPOT_CALM.lerp(SPOT_ALERT, glow)
-	_spots.emission = _spots.albedo_color
-	_spots.emission_energy_multiplier = lerpf(0.05, 2.4, glow)
+	var beat := sin(elapsed * TAU * flap_rate) * flap_size * 0.7
+	# Folded wings lie swept back along the body; spreading swings them
+	# forward and out from the shoulder, and the beat flaps them up and down.
+	var open := clampf(spread + glow * 0.3, 0.0, 1.0)
+	for side: float in _flaps:
+		_sweeps[side].rotation.y = side * open * SWEEP
+		_flaps[side].rotation.z = side * (beat + glow * 0.2)
+	_roll.rotation.z = cling * PI
+	_skin.emission_energy_multiplier = glow * GLOW_ENERGY
 
 
-func _build_trunk(fur: StandardMaterial3D, chitin: StandardMaterial3D) -> void:
-	var collar := IndustrialGraphics.textured_material(COLLAR, IndustrialGraphics.Finish.TEXTILE)
-	var dark_fur := IndustrialGraphics.textured_material(FUR_DARK, IndustrialGraphics.Finish.TEXTILE)
-	IndustrialGraphics.ellipsoid(self, Vector3(0, 0, -0.05), Vector3(0.34, 0.31, 0.42), fur)
-	# A shaggy pale collar behind the head hides where the wings join.
-	IndustrialGraphics.ellipsoid(self, Vector3(0, 0.03, -0.2), Vector3(0.36, 0.3, 0.16), collar)
-	# The fat, ringed abdomen hangs back and down, segment by segment.
-	for ring in 7:
-		var t := float(ring) / 6.0
-		var width := lerpf(0.3, 0.1, t * t)
-		IndustrialGraphics.ellipsoid(self, Vector3(0, -0.05 - t * 0.2, 0.2 + ring * 0.09),
-			Vector3(width, width * 0.9, 0.15), fur if ring % 2 == 0 else dark_fur)
-	var head := Vector3(0, -0.02, -0.33)
-	IndustrialGraphics.ellipsoid(self, head, Vector3(0.18, 0.16, 0.13), fur)
-	for side: float in [-1.0, 1.0]:
-		IndustrialGraphics.ellipsoid(self, head + Vector3(side * 0.085, 0.0, -0.03), Vector3(0.11, 0.12, 0.1), chitin)
-		# Broad feathered antennae fan up and out over the head.
-		var base := head + Vector3(side * 0.05, 0.06, -0.05)
-		var tip := base + Vector3(side * 0.2, 0.3, -0.06)
-		IndustrialGraphics.rod(self, base, tip, 0.012, 0.006, chitin, 5)
-		for barb in 9:
-			var along := base.lerp(tip, 0.12 + barb * 0.1)
-			var reach := 0.07 * sin(PI * (0.12 + barb * 0.1))
-			for fan: float in [-1.0, 1.0]:
-				IndustrialGraphics.rod(self, along, along + Vector3(side * reach * 0.4, -0.01, fan * reach), 0.005, 0.002, collar, 3)
-	# A coiled proboscis under the head: small, but it reads at close range.
-	IndustrialGraphics.rod(self, head + Vector3(0, -0.07, -0.04), head + Vector3(0, -0.16, -0.02), 0.012, 0.006, chitin, 5)
+func _add_part(parent: Node3D, mesh: ArrayMesh, offset: Vector3) -> void:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.position = offset
+	part.material_override = _skin
+	parent.add_child(part)
 
 
-func _build_wing(side: float, dust: StandardMaterial3D, vein: StandardMaterial3D,
-		band: StandardMaterial3D) -> Node3D:
-	var pivot := Node3D.new()
-	pivot.position = Vector3(side * 0.12, 0.07, -0.08)
-	add_child(pivot)
-	_wing_sheet(pivot, FORE_WING, side, dust, 0.0)
-	_wing_sheet(pivot, HIND_WING, side, dust, -0.004)
-	# A dark band near the outer edge, shrunk from the same outline.
-	var edge := PackedVector2Array()
-	for point in FORE_WING:
-		edge.append(point * 0.84 + Vector2(0.17, -0.01))
-	_wing_sheet(pivot, edge, side, band, 0.002)
-	var inner := PackedVector2Array()
-	for point in FORE_WING:
-		inner.append(point * 0.8)
-	_wing_sheet(pivot, inner, side, dust, 0.003)
-	# Dark veins fan out from the root so the wing reads in a flashlight beam.
-	for index in range(2, FORE_WING.size() - 1):
-		var end := FORE_WING[index] * 0.9
-		IndustrialGraphics.rod(pivot, Vector3.ZERO, Vector3(end.x * side, 0.005, end.y), 0.007, 0.003, vein, 4)
-	for spot: Vector2 in [FORE_SPOT, HIND_SPOT]:
-		_eye_spot(pivot, Vector3(spot.x * side, 0.0, spot.y))
-	return pivot
+## Turns, scales and centres the scan, then sorts its triangles into body and
+## wings by which side of the midline they lie on.
+static func _cut_scan() -> void:
+	var scan := MODEL.instantiate() as Node3D
+	var turn := Basis(Vector3.UP, FACING_TURN)
+	var box := Transform3D(turn, Vector3.ZERO) * ModelBounds.local_aabb(scan)
+	var size := LENGTH / box.size.z
+	var frame := Transform3D(turn.scaled(Vector3.ONE * size), -box.get_center() * size)
+	var corners := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var material: Material = null
+	for node in scan.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node := node as MeshInstance3D
+		var place := frame * ModelBounds.relative_transform(scan, mesh_node)
+		for surface in mesh_node.mesh.get_surface_count():
+			if material == null:
+				material = mesh_node.mesh.surface_get_material(surface)
+			_unroll(mesh_node.mesh.surface_get_arrays(surface), place, corners, normals, uvs)
+	scan.free()
+	var half := BODY_HALF_WIDTH * LENGTH
+	var front := -LENGTH * 0.5 + FRONT_SHARE * LENGTH
+	var sides := PackedByteArray()
+	sides.resize(corners.size() / 3)
+	for triangle in sides.size():
+		var mid := (corners[triangle * 3] + corners[triangle * 3 + 1] + corners[triangle * 3 + 2]) / 3.0
+		if mid.z > front and absf(mid.x) > half:
+			sides[triangle] = 1 if mid.x < 0.0 else 2
+	_parts.clear()
+	for part in 3:
+		_parts.append(_part_mesh(part, sides, corners, normals, uvs, material))
+	var body := _parts[0].get_aabb()
+	_hinge = Vector3(half, body.get_center().y, front)
 
 
-## Concentric rings: only the centre glows when it locks on to a light.
-func _eye_spot(parent: Node3D, at: Vector3) -> void:
-	var dark := IndustrialGraphics.material(RING_DARK)
-	var pale := IndustrialGraphics.material(RING_PALE)
-	for ring: Array in [[0.13, dark, 0.004], [0.095, pale, 0.006], [0.06, _spots, 0.008]]:
-		var radius: float = ring[0]
-		var surface: StandardMaterial3D = ring[1]
-		var height: float = ring[2]
-		var disc := IndustrialGraphics.rod(parent, at + Vector3.DOWN * height, at + Vector3.UP * height, radius, radius,
-			surface, 18)
-		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+## Appends one surface's triangles, placed in moth space, corner by corner.
+static func _unroll(arrays: Array, place: Transform3D, corners: PackedVector3Array, normals: PackedVector3Array,
+		uvs: PackedVector2Array) -> void:
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var surface_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var surface_uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if indices.is_empty():
+		indices.resize(vertices.size())
+		for index in vertices.size():
+			indices[index] = index
+	var turn := place.basis.orthonormalized()
+	for index in indices:
+		corners.append(place * vertices[index])
+		normals.append((turn * surface_normals[index]).normalized() if index < surface_normals.size() else Vector3.UP)
+		uvs.append(surface_uvs[index] if index < surface_uvs.size() else Vector2.ZERO)
 
 
-func _wing_sheet(parent: Node3D, outline: PackedVector2Array, side: float, surface: StandardMaterial3D,
-		height: float) -> void:
-	var mesh := SurfaceTool.new()
-	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	mesh.set_normal(Vector3.UP)
-	var root := outline[0]
-	for index in range(1, outline.size() - 1):
-		for point: Vector2 in [root, outline[index], outline[index + 1]]:
-			mesh.set_uv(point)
-			mesh.add_vertex(Vector3(point.x * side, height, point.y))
-	mesh.set_material(surface)
-	var sheet := MeshInstance3D.new()
-	sheet.mesh = mesh.commit()
-	parent.add_child(sheet)
-
-
-## Two thin segments that hang below the thorax; the hip turns the whole leg.
-func _build_leg(root: Vector3, side: float, chitin: StandardMaterial3D) -> Node3D:
-	var hip := Node3D.new()
-	hip.position = root
-	add_child(hip)
-	var knee := Vector3(side * 0.17, -0.12, -0.04)
-	var foot := knee + Vector3(side * 0.03, -0.26, 0.07)
-	IndustrialGraphics.rod(hip, Vector3.ZERO, knee, 0.024, 0.018, chitin, 6)
-	IndustrialGraphics.rod(hip, knee, foot, 0.017, 0.006, chitin, 6)
-	return hip
+static func _part_mesh(part: int, sides: PackedByteArray, corners: PackedVector3Array, normals: PackedVector3Array,
+		uvs: PackedVector2Array, material: Material) -> ArrayMesh:
+	var part_corners := PackedVector3Array()
+	var part_normals := PackedVector3Array()
+	var part_uvs := PackedVector2Array()
+	for triangle in sides.size():
+		if sides[triangle] != part:
+			continue
+		for corner in range(triangle * 3, triangle * 3 + 3):
+			part_corners.append(corners[corner])
+			part_normals.append(normals[corner])
+			part_uvs.append(uvs[corner])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = part_corners
+	arrays[Mesh.ARRAY_NORMAL] = part_normals
+	arrays[Mesh.ARRAY_TEX_UV] = part_uvs
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, material)
+	return mesh

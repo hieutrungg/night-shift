@@ -21,13 +21,13 @@ const STANDING_HEAD: float = 1.5
 const BODY_HEIGHT: float = 2.0
 const TURN_RATE: float = 7.0
 
-## How it hangs per state: arm reach, body swing, eye glow and plastic wrap.
+## How it hangs per state: arm reach, head lift, eye glow and idle sway.
 const POSES: Dictionary[int, Dictionary] = {
-	State.DORMANT: {"reach": 0.0, "lift": 0.0, "glow": 0.0, "wrap": 1.0, "sway": 0.02},
-	State.PATROLLING: {"reach": 0.15, "lift": 0.1, "glow": 0.15, "wrap": 0.0, "sway": 0.08},
-	State.NOTICING: {"reach": 0.7, "lift": 0.55, "glow": 1.0, "wrap": 0.0, "sway": 0.0},
-	State.CHASING: {"reach": 1.0, "lift": 0.8, "glow": 1.0, "wrap": 0.0, "sway": 0.0},
-	State.SEARCHING: {"reach": 0.45, "lift": 0.3, "glow": 0.6, "wrap": 0.0, "sway": 0.12},
+	State.DORMANT: {"reach": 0.0, "lift": 0.0, "glow": 0.0, "sway": 0.02},
+	State.PATROLLING: {"reach": 0.15, "lift": 0.1, "glow": 0.15, "sway": 0.08},
+	State.NOTICING: {"reach": 0.7, "lift": 0.55, "glow": 1.0, "sway": 0.0},
+	State.CHASING: {"reach": 1.0, "lift": 0.8, "glow": 1.0, "sway": 0.0},
+	State.SEARCHING: {"reach": 0.45, "lift": 0.3, "glow": 0.6, "sway": 0.12},
 }
 
 ## Rail junctions on the floor plan (y is the floor) and the runs between them.
@@ -315,11 +315,9 @@ func update_pose() -> void:
 	var reach: float = target["reach"]
 	var lift: float = target["lift"]
 	var glow: float = target["glow"]
-	var wrap: float = target["wrap"]
 	_body.reach = lerpf(_body.reach, reach, 0.12)
 	_body.lift = lerpf(_body.lift, lift, 0.12)
 	_body.glow = lerpf(_body.glow, glow, 0.15)
-	_body.wrap = lerpf(_body.wrap, wrap, 0.05)
 	_body.sway = target["sway"]
 	# Moving fast swings the body back on its hook.
 	var trail := _swing if multiplayer.is_server() else (0.6 if phase == State.CHASING else 0.0)
