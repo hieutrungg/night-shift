@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/items/item_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+name_key = "ITEM_INSULATOR_STRING"
+value = 44
+mass = 4.2
+model_scale = 1.0
+visual_kind = 18

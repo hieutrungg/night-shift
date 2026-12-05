@@ -135,7 +135,7 @@ func _check_world(level: GreyboxLevel, plan: PackedInt32Array, code: String) -> 
 func _check_industrial_routes() -> void:
 	_check_variant_seeds()
 	for site: ShiftSites.Site in [ShiftSites.Site.WAREHOUSE, ShiftSites.Site.MILL, ShiftSites.Site.PUMP,
-			ShiftSites.Site.SCRAP]:
+			ShiftSites.Site.SCRAP, ShiftSites.Site.SUBSTATION]:
 		for variant in ShiftSites.variant_count(site):
 			await _check_industrial_site(site, variant)
 	Net.leave()

@@ -12,8 +12,8 @@ const WARNING_BEEP_SECONDS: Array[int] = [60, 30]
 const FINAL_BEEP_SEC: int = 10
 const MALLET_FEEDBACK_SEC: float = 1.2
 const RESULTS_WIDTH: float = 460.0
-## The site sheet lays its three cards side by side.
-const SITE_SHEET_WIDTH: float = 880.0
+## The site sheet lays one card per final site side by side.
+const SITE_SHEET_WIDTH: float = 1180.0
 const RESULTS_SPACING: int = 14
 ## Tighter rows keep the sheet and the shop on a 720p screen.
 const SITE_SHEET_SPACING: int = 8

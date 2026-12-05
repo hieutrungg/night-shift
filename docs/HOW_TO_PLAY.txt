@@ -110,6 +110,17 @@ the rubber gap at the west wall. A fire exit opens at the south-west
 corner. Carry a marked compactor bale south through the rubber inspection
 corridor on the east side to earn the optional job reward.
 
+ABANDONED SUBSTATION (optional final shift). A large moth sleeps under
+the transformer hall ceiling, then circles the hall lamps. When it sees
+a switched-on flashlight, its wing spots glow orange and it buzzes, then
+it dives at that light. Switch your flashlight off during the buzz to
+lose it. Walls hide your light. A placed work light draws it away from
+everyone for as long as it burns. The lit hall is the short way north;
+the dark cable gallery on the west side is longer and needs a flashlight.
+Carry a marked capacitor bank south down the cable gallery to earn the
+optional job reward. Blackout variant: the hall lamps are out, with three
+extra items in the hall.
+
 PRACTICE. Choose Single-shift practice and a site before playing solo or
 hosting. Your team starts at that site with one of each supply. The
 results offer a replay with the same layout and loot spawns. The Pump
@@ -219,6 +230,16 @@ Sàn cao su luôn êm. Băng chuyền chỉ qua được ở khe thép giữa ho
 cao su sát tường tây. Lối thoát hiểm ở góc tây nam. Bê kiện máy ép có
 dấu theo hành lang kiểm định lát cao su phía đông về hướng nam để làm
 phiếu việc phụ.
+
+TRẠM BIẾN ÁP BỎ HOANG (tùy chọn ca cuối). Một con thiêu thân lớn ngủ
+bám trần sảnh máy biến áp, rồi lượn quanh đèn sảnh. Khi thấy đèn pin
+đang bật, đốm trên cánh nó sáng cam và nó vo ve, rồi lao vào chỗ đèn
+đó. Tắt đèn pin trong lúc nó vo ve để cắt đuôi. Tường che được ánh đèn
+của bạn. Đèn công trường đặt xuống sẽ kéo nó ra khỏi cả đội khi đèn
+còn sáng. Sảnh có đèn là lối ngắn lên phía bắc; hành lang cáp tối ở
+phía tây dài hơn và phải bật đèn pin. Bê giàn tụ điện có dấu theo
+hành lang cáp về hướng nam để làm phiếu việc phụ. Biến thể mất điện:
+đèn sảnh tắt hết, đổi lại có thêm ba món hàng trong sảnh.
 
 DIỄN TẬP. Chọn Diễn tập một ca và địa điểm trước khi chơi một mình
 hoặc tạo phòng. Đội vào thẳng màn đã chọn với một món mỗi loại vật tư.

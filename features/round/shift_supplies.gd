@@ -36,6 +36,13 @@ func _physics_process(delta: float) -> void:
 			_tick_battery(player, delta)
 
 
+## Where the placed work light stands, or Vector3.INF when none is lit.
+func work_light_position() -> Vector3:
+	if is_instance_valid(_work_light) and not _work_light.is_queued_for_deletion():
+		return _work_light.global_position
+	return Vector3.INF
+
+
 func request_use(supply: int, target: NodePath = NodePath()) -> void:
 	if round_manager.is_playing() and Net.contract.has_supply(supply):
 		Net.use_supply(supply, target)

@@ -293,3 +293,20 @@ UI_LOG_GOAL_ALL_SITES,work a shift at all {sites} sites,làm ca ở đủ {sites
 UI_LOG_GOAL_HARD_CONTRACT,complete a hard contract,hoàn thành một hợp đồng khó
 UI_LOG_MARK_LOCKED,{mark} (locked: {goal}),{mark} (chưa mở: {goal})
 UI_LOG_MARK_HINT,The crew sees your mark on both sleeves and in the lobby from the next room you join.,"Đồng đội thấy dấu trên hai tay áo và trong phòng chờ, từ phòng tiếp theo bạn vào."
+WORLD_SUBSTATION,Abandoned Substation,Trạm biến áp bỏ hoang
+HUD_SUBSTATION_BRIEF,Something circles the hall lamps. It dives at any flashlight it can see.,Có thứ lượn quanh đèn sảnh. Nó lao vào bất kỳ đèn pin nào nó nhìn thấy.
+HUD_WORK_ORDER_SUBSTATION,Carry a marked capacitor bank south down the dark cable gallery and load it.,Bê giàn tụ điện có dấu theo hành lang cáp tối về phía nam rồi giao hàng.
+WORLD_SUBSTATION_CONTROL,Control room,Phòng điều khiển
+WORLD_SUBSTATION_HALL,Transformer hall,Sảnh máy biến áp
+WORLD_SUBSTATION_GALLERY,Cable gallery · no lights,Hành lang cáp · không đèn
+WORLD_SUBSTATION_DANGER,DANGER · HIGH VOLTAGE,NGUY HIỂM · ĐIỆN CAO THẾ
+ITEM_CERAMIC_FUSE,Ceramic fuse,Cầu chì sứ
+ITEM_PANEL_METER,Panel meter,Đồng hồ đo điện
+ITEM_INSULATOR_STRING,Insulator string,Chuỗi sứ cách điện
+ITEM_CAPACITOR_BANK,Capacitor bank,Giàn tụ điện
+SITE_SUBSTATION_V0,Hall lamps on,Đèn sảnh còn sáng
+SITE_SUBSTATION_V0_NOTE,The Lamp Moth circles the lit hall lamps. Cross the hall with your flashlight off.,Thiêu Thân lượn quanh đèn sảnh. Tắt đèn pin khi băng qua sảnh.
+SITE_SUBSTATION_V1,Hall blackout,Sảnh mất điện
+SITE_SUBSTATION_V1_NOTE,"Every hall lamp is out, so the hall needs a flashlight, but three extra items wait there.","Mọi đèn sảnh đều tắt nên phải bật đèn pin trong sảnh, nhưng ở đó có thêm ba món hàng."
+UI_LOG_THREAT_LAMP_MOTH,Lamp Moth,Thiêu Thân
+UI_LOG_TELL_LAMP_MOTH,"Circles the lamps. When it sees a lit flashlight, its wing spots glow orange and it buzzes, then it dives at that light. Switch your flashlight off during the buzz to lose it. A placed work light draws it away.","Lượn quanh đèn. Khi thấy đèn pin đang bật, đốm trên cánh nó sáng cam và nó vo ve, rồi lao vào chỗ đèn đó. Tắt đèn pin trong lúc nó vo ve để cắt đuôi. Đèn công trường đặt xuống sẽ dụ nó đi chỗ khác."

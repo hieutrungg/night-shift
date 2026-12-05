@@ -162,6 +162,11 @@ func can_be_struck() -> bool:
 	return round_manager != null and round_manager.is_playing()
 
 
+## True while lamps near it should sputter (see LightFlicker.restless).
+func disturbs_lights() -> bool:
+	return false
+
+
 func update_environment(_delta: float) -> void:
 	pass
 

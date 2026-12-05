@@ -12,6 +12,7 @@ const LATE_CHANCE: float = 0.08
 const LATE_ROUND_SEC: float = 60.0
 const MONSTER_RANGE: float = 6.0
 const MONSTER_SLOT_SEC: float = 0.05
+const RESTLESS_RANGE: float = 3.5
 ## A flickering light drops to this share of its normal energy.
 const DIM_MIN: float = 0.05
 const DIM_MAX: float = 0.45
@@ -20,6 +21,8 @@ const HASH_RANGE: float = 65536.0
 var round_manager: RoundManager = null
 ## Every mannequin; lights near any moving one sputter.
 var monsters: Array[Mannequin] = []
+## Other threats that make the lamps right around them sputter while awake.
+var restless: Array[IndustrialThreat] = []
 
 var _lights: Array[Light3D] = []
 var _base_energy: Array[float] = []
@@ -29,10 +32,11 @@ func _process(_delta: float) -> void:
 	var elapsed := _round_elapsed()
 	var chance := LATE_CHANCE if _is_late() else BASE_CHANCE
 	var moving := _moving_monster_positions()
+	var stirring := _restless_positions()
 	for index in _lights.size():
 		var light := _lights[index]
 		var factor := _flicker_factor(index, elapsed, chance)
-		if _is_near_any(light.global_position, moving):
+		if _is_near_any(light.global_position, moving) or _is_near_any(light.global_position, stirring, RESTLESS_RANGE):
 			var slot := int(elapsed / MONSTER_SLOT_SEC)
 			factor = minf(factor, _noise(index, slot, 3) * DIM_MAX)
 		light.light_energy = _base_energy[index] * factor
@@ -85,8 +89,16 @@ func _moving_monster_positions() -> PackedVector3Array:
 	return result
 
 
-func _is_near_any(point: Vector3, positions: PackedVector3Array) -> bool:
+func _restless_positions() -> PackedVector3Array:
+	var result := PackedVector3Array()
+	for threat in restless:
+		if is_instance_valid(threat) and threat.disturbs_lights():
+			result.append(threat.global_position)
+	return result
+
+
+func _is_near_any(point: Vector3, positions: PackedVector3Array, radius: float = MONSTER_RANGE) -> bool:
 	for position in positions:
-		if point.distance_to(position) < MONSTER_RANGE:
+		if point.distance_to(position) < radius:
 			return true
 	return false

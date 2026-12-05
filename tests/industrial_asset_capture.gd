@@ -17,6 +17,7 @@ var _out: String = ""
 var _dispatch_only: bool = false
 var _pump_only: bool = false
 var _scrap_only: bool = false
+var _substation_only: bool = false
 var _crew_only: bool = false
 var _studio: Node3D
 var _camera: Camera3D
@@ -33,6 +34,8 @@ func _ready() -> void:
 			_pump_only = true
 		elif arg == "--scrap":
 			_scrap_only = true
+		elif arg == "--substation":
+			_substation_only = true
 		elif arg == "--crew":
 			_crew_only = true
 	if _out.is_empty() or DirAccess.make_dir_recursive_absolute(_out) != OK:
@@ -48,6 +51,8 @@ func _ready() -> void:
 		await _capture_pump()
 	elif _scrap_only:
 		await _capture_scrap()
+	elif _substation_only:
+		await _capture_substation()
 	elif _dispatch_only:
 		await _capture_dispatch()
 	else:
@@ -157,6 +162,52 @@ func _capture_scrap() -> void:
 	scrap.queue_free()
 	for _frame in 3:
 		await get_tree().process_frame
+
+
+func _capture_substation() -> void:
+	_build_studio()
+	await _shoot(_posed_moth(LampMoth.State.DRIFTING), "thieu_than", true)
+	await _shoot(_posed_moth(LampMoth.State.NOTICING), "thieu_than_canh_bao", true)
+	await _shoot(_posed_moth(LampMoth.State.DORMANT), "thieu_than_ngu", true)
+	for loot: String in ["ceramic_fuse", "panel_meter", "insulator_string", "capacitor_bank"]:
+		var data := load("res://features/items/data/%s.tres" % loot) as ItemData
+		await _shoot(data.instantiate_model(), loot)
+	_studio.queue_free()
+	await get_tree().process_frame
+	for variant in 2:
+		var scene := load(ShiftSites.SCENES[ShiftSites.Site.SUBSTATION]) as PackedScene
+		var site := scene.instantiate() as SubstationLevel
+		site.variant = variant
+		add_child(site)
+		(site.get_node(^"Ambience") as AudioStreamPlayer).stop()
+		var manager := site.get_round()
+		manager.time_left = manager.duration_sec
+		manager.phase = RoundManager.Phase.PLAYING
+		site.moth.set_physics_process(false)
+		var suffix := "" if variant == 0 else "_mat_dien"
+		await _shoot_inside(site, Vector3(12.0, 1.66, 16.5), Vector3(14.0, 1.0, 7.0), "tram_bien_ap_sanh" + suffix)
+		if variant == 0:
+			await _shoot_inside(site, Vector3(2.5, 1.66, 17.5), Vector3(2.5, 0.8, 6.0), "hanh_lang_cap")
+			site.moth.global_position = Vector3(19.5, 0.03, 6.8)
+			site.moth.rotation.y = PI
+			site.moth._set_phase(LampMoth.State.NOTICING, site.moth.transform, false)
+			for _frame in 40:
+				site.moth.elapsed += 0.03
+				site.moth.update_pose()
+			await _shoot_inside(site, Vector3(21.0, 1.6, 13.0), Vector3(19.5, 1.8, 6.8), "thieu_than_trong_man")
+		site.queue_free()
+		for _frame in 3:
+			await get_tree().process_frame
+
+
+func _posed_moth(state: LampMoth.State) -> LampMoth:
+	var moth := LampMoth.new()
+	moth.ready.connect(func() -> void:
+		moth.phase = state
+		for _step in 60:
+			moth.elapsed += 0.03
+			moth.update_pose())
+	return moth
 
 
 func _capture() -> void:

@@ -12,7 +12,7 @@ const LEVEL_LOAD_TIMEOUT_SEC: float = 35.0
 
 ## Players must run the same build: the host refuses a different version.
 ## Bump this every time a new build is shared with friends.
-const GAME_VERSION: String = "0.21.0"
+const GAME_VERSION: String = "0.22.0"
 
 ## How far (m, from the player's feet) the host accepts a door or item request.
 ## Longer than the interact ray to absorb network lag.
@@ -77,6 +77,17 @@ const LISTENER_RUN_SPEED: float = 4.6
 const LISTENER_HITS: int = 4
 ## Scrap yard variant 1: the listener wakes after this share of the usual delay.
 const LISTENER_EARLY_WAKE_SCALE: float = 0.4
+
+## Lamp moth (substation): sleeps under the ceiling, then dives at lit flashlights.
+const MOTH_WAKE_DELAY_SEC: float = 25.0
+const SOLO_MOTH_WAKE_DELAY_SEC: float = 40.0
+## A switched-on flashlight this close (m) with a clear line draws it.
+const MOTH_NOTICE_RANGE: float = 11.0
+## A placed work light this close (m) pulls it away from every flashlight.
+const MOTH_LURE_RANGE: float = 18.0
+const MOTH_TELL_SEC: float = 1.2
+const SOLO_MOTH_TELL_SEC: float = 1.8
+const MOTH_HITS: int = 3
 
 const TROLLEY_TRIPS_TO_CHARGE: int = 3
 const TROLLEY_WARNING_SEC: float = 1.6

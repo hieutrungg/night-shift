@@ -165,6 +165,33 @@ File sổ hỏng hoặc của bản mới hơn sẽ được giữ lại thành 
 
 Chưa làm trong bước này: hướng dẫn thao tác trong Diễn tập, mở thêm nội dung bằng thành tích, và buổi chơi thử để cân hợp đồng khó.
 
+### 0.22.0 — Trạm biến áp bỏ hoang (màn thứ sáu, bước đầu)
+
+Màn ca cuối thứ tư, dựng theo cùng nguyên tắc đã rút ra từ Lethal Company: một luật đọc được bằng mắt và một lựa chọn tuyến rõ. Luật của màn là **ánh sáng**: quái bị đèn pin thu hút, nên đội phải chọn giữa thấy đường và bị thấy.
+
+| Khu | Vai trò |
+| --- | --- |
+| Phòng điều khiển (sảnh, phía nam) | Điểm bàn giao, cạnh cửa chính. |
+| Sảnh máy biến áp (giữa) | Ba máy biến áp dầu chắn giữa sảnh. Đèn trần sáng, là lối ngắn lên phía bắc. Thiêu Thân lượn quanh các đèn này. |
+| Hành lang cáp (phía tây) | Lối dài, không đèn, phải bật đèn pin. Tường chắn ánh đèn khỏi sảnh. |
+| Phòng ắc quy (tây bắc) và phòng tủ điện (đông bắc) | Nhiều hàng nhỏ và hai giàn tụ điện. Phòng tủ điện mở thẳng ra góc đông bắc sảnh. |
+| Phòng rơ-le (đông nam) | Phòng phụ, vào qua cửa từ sảnh hoặc phòng điều khiển. |
+
+**Thiêu Thân** ngủ bám trần sảnh `GameConfig.MOTH_WAKE_DELAY_SEC` giây đầu ca, rồi lượn lần lượt qua sáu đèn sảnh. Khi thấy đèn pin đang bật trong `MOTH_NOTICE_RANGE` m và không bị tường/cửa che, nó quay về phía đèn, đốm cánh sáng cam và vo ve trong `MOTH_TELL_SEC` giây (một mình lâu hơn). Tắt đèn pin trong lúc đó thì nó mất dấu. Hết thời gian cảnh báo, nó lao tới, bám theo đèn khi đèn còn bật, hoặc lao tới chỗ đèn vừa tắt rồi lục tìm. Chạm vào người là chết. **Đèn công trường** đặt trong `MOTH_LURE_RANGE` m kéo nó ra khỏi mọi đèn pin cho tới khi đèn hết. Búa cần `MOTH_HITS` cú. Đèn trần gần nó chập chờn, nên đọc được vị trí của nó khi tắt tiếng.
+
+Hàng: cầu chì sứ, đồng hồ đo điện, chuỗi sứ cách điện. Kiện lớn: giàn tụ điện. Phiếu việc phụ: bê giàn tụ điện có dấu theo hành lang cáp từ bắc xuống nam.
+
+| Biến thể | Nội dung | Rủi ro |
+| --- | --- | --- |
+| 0 · Đèn sảnh còn sáng | Bố cục gốc. Đi qua sảnh với đèn pin tắt. | Vừa |
+| 1 · Sảnh mất điện | Sáu đèn sảnh tắt, có thêm ba món trong sảnh. Phải bật đèn pin trong sảnh. | Cao |
+
+Quái mới vào nhóm `Profile.THREAT_GROUP` và có mục riêng trong Sổ tay, nên dấu "Người ghi chép" giờ cần thấy đủ 7 loại quái, và dấu "Đi khắp nơi" cần làm ca ở đủ 6 địa điểm.
+
+Kiểm tra: test bố cục chạy cả hai biến thể (đường từ xe tới mọi món, tuyến bê kiện lớn khi cửa đóng, ba trạm khảo sát đến được). Test chơi một mình `--substation` kiểm tra quái ngủ đầu ca, bỏ qua người tắt đèn, tường che đèn, cảnh báo trước khi lao, tắt đèn thì mất dấu, đèn công trường kéo quái đi, và người giữ đèn bị bắt.
+
+Chưa làm trong bước này: model quái tải về (hiện dựng bằng khối), âm thanh thu sẵn cho quái, cầu dao bật/tắt đèn sảnh trong ca, và buổi chơi thử Radmin trên màn mới. Phase kiểm thử và đóng gói dời sang 0.23.0.
+
 ### 0.19.0 — Trạm phân loại phế liệu (bước đầu)
 
 Phase 4 làm trước phase 3 theo yêu cầu, nên phase 3 dời sang 0.20.0. Nghiên cứu cách Lethal Company dựng map và thiết kế chi tiết nằm ở [SCRAP_YARD_PLAN.md](SCRAP_YARD_PLAN.md).

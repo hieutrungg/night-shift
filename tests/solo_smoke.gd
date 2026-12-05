@@ -27,7 +27,10 @@ func _ready() -> void:
 	var combat := "--combat" in OS.get_cmdline_user_args()
 	var scrap := "--scrap" in OS.get_cmdline_user_args()
 	var sites := "--sites" in OS.get_cmdline_user_args()
-	if sites:
+	var substation := "--substation" in OS.get_cmdline_user_args()
+	if substation:
+		await _run_substation()
+	elif sites:
 		await _run_site_choice()
 	elif scrap:
 		await _run_scrap()
@@ -48,6 +51,8 @@ func _ready() -> void:
 		suite = "SCRAP SOLO SMOKE"
 	elif sites:
 		suite = "SITE CHOICE SOLO SMOKE"
+	if substation:
+		suite = "SUBSTATION SOLO SMOKE"
 	print("%s: %s (%d failed)" % [suite, "OK" if _failures == 0 else "FAILED", _failures])
 	get_tree().unload_current_scene()
 	for _frame in SHUTDOWN_FRAMES:
@@ -432,6 +437,85 @@ func _check_listener(level: ScrapYardLevel) -> void:
 	var caught := await _wait_until(func() -> bool: return player.is_dead, 10.0)
 	_check(heard and caught and level.get_round().phase == RoundManager.Phase.ENDED,
 		"a worker who stays at the noise is caught and the solo shift ends")
+
+
+func _run_substation() -> void:
+	get_tree().change_scene_to_file(MENU_SCENE_PATH)
+	await get_tree().scene_changed
+	var menu := get_tree().current_scene
+	var mode := menu.get_node(^"%ModePicker") as OptionButton
+	var site := menu.get_node(^"%SitePicker") as OptionButton
+	mode.select(1)
+	mode.item_selected.emit(mode.selected)
+	site.select(ShiftSites.Site.SUBSTATION)
+	(menu.get_node(^"%SoloButton") as Button).pressed.emit()
+	var level := await _wait_for_level(-1) as SubstationLevel
+	_check(level != null and Net.is_practice(), "solo practice opens the substation")
+	if level == null:
+		return
+	await _check_moth(level)
+	await _check_leave()
+
+
+func _check_moth(level: SubstationLevel) -> void:
+	_start_shift(level)
+	level._hud.set_process(false)
+	get_tree().paused = false
+	var moth := level.moth
+	var player := level.get_player()
+	player.set_physics_process(false)
+	player._flashlight.visible = false
+	await get_tree().physics_frame
+	_check(moth.phase == LampMoth.State.DORMANT and moth.health.required_hits == GameConfig.MOTH_HITS
+		and level.get_light_flicker().restless.has(moth) and ShiftRecorder.entry_for(moth) == Profile.Threat.LAMP_MOTH,
+		"the moth sleeps at the start, takes %d mallet hits and stirs the lamps" % GameConfig.MOTH_HITS)
+	await get_tree().physics_frame
+	moth.elapsed = GameConfig.SOLO_MOTH_WAKE_DELAY_SEC
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_check(moth.phase == LampMoth.State.DRIFTING, "the moth wakes after the solo delay")
+	var hall_spot := Vector3(6.5, 0.04, 13.0)
+	await _place_moth(moth, player, hall_spot)
+	_check(moth.phase == LampMoth.State.DRIFTING, "a worker in sight with the flashlight off is ignored")
+	player.global_position = Vector3(2.5, 0.04, 9.0)
+	player._flashlight.visible = true
+	await _place_moth(moth, player, Vector3(2.5, 0.04, 9.0))
+	_check(moth.phase == LampMoth.State.DRIFTING, "the gallery wall hides a lit flashlight")
+	player._flashlight.visible = false
+	await _place_moth(moth, player, hall_spot)
+	player._flashlight.visible = true
+	var noticed := await _wait_until(func() -> bool: return moth.phase == LampMoth.State.NOTICING, 1.0)
+	_check(noticed and moth.target_peer == player.get_peer_id(), "a lit flashlight in sight makes the moth notice it first")
+	player._flashlight.visible = false
+	var lost := await _wait_until(func() -> bool: return moth.phase == LampMoth.State.DRIFTING, 1.0)
+	_check(lost and not player.is_dead, "switching the flashlight off during the buzz loses it")
+	level._supplies._show_light(Vector3(16.5, 0.0, 15.5), 0.0)
+	await _place_moth(moth, player, hall_spot)
+	player._flashlight.visible = true
+	var lured := await _wait_until(func() -> bool: return moth.phase == LampMoth.State.LURED, 1.0)
+	_check(lured and moth.target_peer == 0, "a placed work light pulls the moth away from flashlights")
+	level._supplies._hide_light()
+	await _frames(3)
+	var released := await _wait_until(func() -> bool: return moth.phase != LampMoth.State.LURED, 1.0)
+	_check(released, "the moth goes back to the lamps once the work light is gone")
+	player._flashlight.visible = false
+	await _place_moth(moth, player, hall_spot)
+	player._flashlight.visible = true
+	var dived := await _wait_until(func() -> bool: return moth.phase == LampMoth.State.DIVING, 3.0)
+	_check(dived and not player.is_dead, "the warning lasts before the dive")
+	var caught := await _wait_until(func() -> bool: return player.is_dead, 6.0)
+	_check(caught and level.get_round().phase == RoundManager.Phase.ENDED,
+		"a worker who keeps the light on is caught and the solo shift ends")
+
+
+## Puts the moth at the hall's west lamp, six metres north of the worker.
+func _place_moth(moth: LampMoth, player: Player, worker_at: Vector3) -> void:
+	player.global_position = worker_at
+	moth._set_phase(LampMoth.State.DRIFTING, moth.transform, false)
+	moth.global_position = Vector3(6.5, 0.03, 7.0)
+	moth._path.clear()
+	moth._hover_left = 100.0
+	await _frames(3)
 
 
 ## Moves the worker like synced movement does, one physics frame at a time.

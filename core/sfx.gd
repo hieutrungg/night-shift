@@ -114,6 +114,10 @@ static func listener_hiss() -> AudioStream:
 	return _cached(&"listener_hiss", _make_listener_hiss)
 
 
+static func moth_buzz() -> AudioStream:
+	return _cached(&"moth_buzz", _make_moth_buzz)
+
+
 ## Plays a one-shot sound at a world position; the player frees itself.
 static func play_at(parent: Node, stream: AudioStream, at: Vector3, volume_db: float = 0.0) -> void:
 	var player := AudioStreamPlayer3D.new()
@@ -151,6 +155,22 @@ static func _make_cargo_knock() -> AudioStreamWAV:
 		var t := float(index) / MIX_RATE
 		var hit := t if t < 0.28 else t - 0.28
 		samples[index] = (sin(TAU * 124.0 * hit) + sin(TAU * 590.0 * hit) * 0.55) * exp(-hit * 32.0) * 0.45
+	return _to_wav(samples, false)
+
+
+## A dry, papery flutter that speeds up: the lamp moth has seen a light.
+static func _make_moth_buzz() -> AudioStreamWAV:
+	var length := 1.1
+	var samples := PackedFloat32Array()
+	samples.resize(int(length * MIX_RATE))
+	var rng := _rng()
+	var noise := 0.0
+	for index in samples.size():
+		var t := float(index) / MIX_RATE
+		noise = lerpf(noise, rng.randf_range(-1.0, 1.0), 0.35)
+		var beat := pow(absf(sin(TAU * (14.0 + t * 16.0) * t)), 3.0)
+		var hum := sin(TAU * (96.0 + t * 40.0) * t) * 0.3
+		samples[index] = (noise * 0.8 + hum) * (0.25 + 0.75 * beat) * sin(PI * t / length) * 0.85
 	return _to_wav(samples, false)
 
 

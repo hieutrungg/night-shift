@@ -3,7 +3,7 @@ extends RefCounted
 ## Silhouettes and markings let players identify industrial loot in a flashlight beam.
 
 enum Kind { IMPORTED, READER, SCALE, PARTS, FREIGHT, GUIDE, MOTOR, BOBBIN, FABRIC, VALVE, MALLET, FLASHLIGHT, REFLECTOR,
-	BOARD, COIL, BALE }
+	BOARD, COIL, BALE, FUSE, METER, INSULATOR, CAPACITOR }
 
 
 static func create(kind: Kind) -> Node3D:
@@ -27,7 +27,81 @@ static func create(kind: Kind) -> Node3D:
 		Kind.BOARD: _board(anchor, dark, metal)
 		Kind.COIL: _coil(anchor, dark)
 		Kind.BALE: _bale(anchor, metal)
+		Kind.FUSE: _fuse(anchor, metal)
+		Kind.METER: _meter(anchor, dark)
+		Kind.INSULATOR: _insulator(anchor, dark)
+		Kind.CAPACITOR: _capacitor(anchor, dark, metal)
 	return anchor
+
+
+## A ceramic cartridge fuse with brass end caps and a red rating band.
+static func _fuse(anchor: Node3D, metal: StandardMaterial3D) -> void:
+	var ceramic := IndustrialGraphics.material(Color("#e6dfcf"))
+	ceramic.roughness = 0.3
+	var brass := IndustrialGraphics.material(Color("#b08d3c"))
+	brass.metallic = 0.7
+	brass.roughness = 0.35
+	var band := IndustrialGraphics.material(Color("#b8352a"))
+	var axis := Vector3(0, 0.07, 0)
+	IndustrialGraphics.rod(anchor, axis + Vector3.LEFT * 0.15, axis + Vector3.RIGHT * 0.15, 0.06, 0.06, ceramic, 16)
+	IndustrialGraphics.rod(anchor, axis + Vector3.LEFT * 0.03, axis + Vector3.RIGHT * 0.03, 0.062, 0.062, band, 16)
+	for side: float in [-1.0, 1.0]:
+		IndustrialGraphics.rod(anchor, axis + Vector3.RIGHT * side * 0.15, axis + Vector3.RIGHT * side * 0.2,
+			0.066, 0.066, brass, 16)
+		IndustrialGraphics.box(anchor, axis + Vector3.RIGHT * side * 0.235, Vector3(0.05, 0.09, 0.02), metal)
+
+
+## A square panel meter: dark case, pale dial, needle and two terminals.
+static func _meter(anchor: Node3D, dark: StandardMaterial3D) -> void:
+	var dial := IndustrialGraphics.material(Color("#ece6d2"), 0.08)
+	var needle := IndustrialGraphics.material(Color("#c23b2b"))
+	var glass := IndustrialGraphics.material(Color("#9fb8bd"))
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color.a = 0.25
+	IndustrialGraphics.bezel(anchor, Vector3(0, 0.13, 0), Vector3(0.26, 0.26, 0.12), 0.02, dark)
+	IndustrialGraphics.box(anchor, Vector3(0, 0.14, -0.061), Vector3(0.21, 0.19, 0.004), dial)
+	for tick in 7:
+		var angle := lerpf(-0.9, 0.9, tick / 6.0)
+		var mark := IndustrialGraphics.box(anchor, Vector3(sin(angle) * 0.075, 0.1 + cos(angle) * 0.075, -0.064),
+			Vector3(0.004, 0.018, 0.002), dark)
+		mark.rotation.z = -angle
+	var pointer := IndustrialGraphics.box(anchor, Vector3(0.025, 0.14, -0.066), Vector3(0.005, 0.085, 0.002), needle)
+	pointer.rotation.z = -0.55
+	IndustrialGraphics.box(anchor, Vector3(0, 0.14, -0.068), Vector3(0.21, 0.19, 0.002), glass)
+	for side: float in [-1.0, 1.0]:
+		IndustrialGraphics.rod(anchor, Vector3(side * 0.07, 0.06, 0.06), Vector3(side * 0.07, 0.06, 0.1),
+			0.014, 0.014, dark, 8)
+
+
+## A short string of porcelain insulator discs on a steel pin.
+static func _insulator(anchor: Node3D, dark: StandardMaterial3D) -> void:
+	var porcelain := IndustrialGraphics.material(Color("#7d4a2d"))
+	porcelain.roughness = 0.18
+	var steel := IndustrialGraphics.material(Color("#7a7f80"))
+	steel.metallic = 0.6
+	IndustrialGraphics.rod(anchor, Vector3(0, 0.0, 0), Vector3(0, 0.44, 0), 0.018, 0.018, steel, 8)
+	for disc in 4:
+		var y := 0.07 + disc * 0.1
+		IndustrialGraphics.rod(anchor, Vector3(0, y, 0), Vector3(0, y + 0.035, 0), 0.12, 0.06, porcelain, 20)
+		IndustrialGraphics.rod(anchor, Vector3(0, y - 0.012, 0), Vector3(0, y, 0), 0.05, 0.11, porcelain, 20)
+	IndustrialGraphics.rod(anchor, Vector3(0, 0.44, 0), Vector3(0, 0.5, 0), 0.03, 0.022, dark, 8)
+
+
+## Bulky: a steel frame holding a row of oil-filled capacitor cans with bushings.
+static func _capacitor(anchor: Node3D, dark: StandardMaterial3D, metal: StandardMaterial3D) -> void:
+	var can := IndustrialGraphics.textured_material(Color("#7b8a86"), IndustrialGraphics.Finish.METAL)
+	var bushing := IndustrialGraphics.material(Color("#8a5232"))
+	bushing.roughness = 0.2
+	var warning := IndustrialGraphics.material(Color("#d9b23a"), 0.15)
+	IndustrialGraphics.box(anchor, Vector3(0, 0.035, 0), Vector3(0.84, 0.07, 0.5), dark)
+	for index in 3:
+		var x := -0.27 + index * 0.27
+		IndustrialGraphics.bezel(anchor, Vector3(x, 0.32, 0), Vector3(0.22, 0.5, 0.36), 0.025, can)
+		for z: float in [-0.08, 0.08]:
+			IndustrialGraphics.rod(anchor, Vector3(x, 0.57, z), Vector3(x, 0.7, z), 0.035, 0.02, bushing, 10)
+	for z: float in [-0.23, 0.23]:
+		IndustrialGraphics.box(anchor, Vector3(0, 0.6, z), Vector3(0.84, 0.04, 0.04), metal)
+	IndustrialGraphics.box(anchor, Vector3(0, 0.36, 0.182), Vector3(0.2, 0.12, 0.004), warning)
 
 
 static func _board(anchor: Node3D, dark: StandardMaterial3D, metal: StandardMaterial3D) -> void:
