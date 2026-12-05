@@ -44,8 +44,17 @@ const ITEMS: Array[ItemData] = [
 ]
 const COMPRESSORS: Array[ItemData] = [preload("res://features/items/data/compressor_unit.tres")]
 const PLAQUE_PIXEL: float = 0.00127
+## oparaskos's halved carcass on its own hook (CC BY), tinted to read as beef.
+const CARCASS: PackedScene = preload("res://assets/models/pig_carcass/pig_carcass.glb")
+const CARCASS_TINT: Color = Color(0.55, 0.3, 0.28)
+## The model's hook tip sits this far below its trolley on the rail.
+const CARCASS_HANG: float = 0.02
 
 var hanger: RailHanger
+
+## The carcass model's hook top in its own space, measured once from the unskinned hook mesh.
+var _carcass_hook_top: Vector3
+var _carcass_skin: Material
 
 
 func get_site() -> ShiftSites.Site:
@@ -155,35 +164,36 @@ func _build_rail() -> void:
 		_hang_stock(a, b, points)
 
 
-## Frozen carcasses hung by the hind legs, like the hanger itself.
+## Sides of beef hung by the hind leg, like the hanger itself.
 func _hang_stock(a: Vector3, b: Vector3, points: PackedVector3Array) -> void:
-	var flesh := IndustrialGraphics.textured_material(Color("#6e4b46"), IndustrialGraphics.Finish.TEXTILE)
-	flesh.roughness = 0.95
-	var fat := IndustrialGraphics.textured_material(Color("#a99a8c"), IndustrialGraphics.Finish.TEXTILE)
-	fat.roughness = 0.95
-	var hook := IndustrialGraphics.material(Color("#5d6466"))
 	var count := int(a.distance_to(b) / STOCK_SPACING)
 	for index in count:
 		var at := a.lerp(b, (index + 0.5) / count)
 		if _near_any(at, points) or at.distance_to(DEN) < STOCK_CLEARANCE * 2.0:
 			continue
-		var top := Vector3(at.x, HangerBody.HOOK_HEIGHT, at.z)
-		IndustrialGraphics.rod(_geometry, top + Vector3.UP * 0.3, top, 0.015, 0.015, hook, 6)
-		var carcass := Node3D.new()
-		carcass.position = top
+		var carcass := _new_carcass()
 		carcass.rotation.y = float(index % 3) * 0.7
 		_geometry.add_child(carcass)
-		_build_carcass(carcass, flesh, fat)
+		carcass.position = Vector3(at.x, HangerBody.RAIL_HEIGHT - CARCASS_HANG, at.z) - carcass.basis * _carcass_hook_top
 
 
-func _build_carcass(parent: Node3D, flesh: StandardMaterial3D, fat: StandardMaterial3D) -> void:
-	for side: float in [-1.0, 1.0]:
-		IndustrialGraphics.rod(parent, Vector3(side * 0.04, 0.0, 0), Vector3(side * 0.13, -0.42, 0.02), 0.04, 0.07, fat, 6)
-	IndustrialGraphics.ellipsoid(parent, Vector3(0, -0.52, 0), Vector3(0.34, 0.3, 0.22), fat)
-	IndustrialGraphics.ellipsoid(parent, Vector3(0, -0.82, 0.01), Vector3(0.3, 0.55, 0.2), flesh)
-	IndustrialGraphics.ellipsoid(parent, Vector3(0, -1.08, 0), Vector3(0.24, 0.26, 0.17), fat)
-	for rib in 4:
-		IndustrialGraphics.box(parent, Vector3(0, -0.7 - rib * 0.08, -0.098), Vector3(0.2, 0.025, 0.012), fat)
+func _new_carcass() -> Node3D:
+	var carcass := CARCASS.instantiate() as Node3D
+	for node in carcass.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node := node as MeshInstance3D
+		if mesh_node.skin == null and mesh_node.skeleton == NodePath(""):
+			continue
+		if _carcass_skin == null:
+			var tinted := mesh_node.mesh.surface_get_material(0).duplicate() as BaseMaterial3D
+			tinted.albedo_color = CARCASS_TINT
+			tinted.roughness = 0.85
+			_carcass_skin = tinted
+		mesh_node.set_surface_override_material(0, _carcass_skin)
+	if _carcass_skin != null and _carcass_hook_top == Vector3.ZERO:
+		var hook := carcass.find_child("Object_4", true, false) as MeshInstance3D
+		var box := ModelBounds.relative_transform(carcass, hook) * hook.get_aabb()
+		_carcass_hook_top = Vector3(box.get_center().x, box.end.y, box.get_center().z)
+	return carcass
 
 
 func _near_any(at: Vector3, points: PackedVector3Array) -> bool:

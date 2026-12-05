@@ -192,6 +192,10 @@ Kiểm tra: test bố cục chạy cả hai biến thể (đường từ xe tớ
 
 Chưa làm trong bước này: model quái tải về (hiện dựng bằng khối), âm thanh thu sẵn cho quái, cầu dao bật/tắt đèn sảnh trong ca, và buổi chơi thử Radmin trên màn mới. Phase kiểm thử và đóng gói dời sang 0.23.0.
 
+### 0.23.2 — Thịt treo ở Kho lạnh
+
+Thay các xác treo dựng bằng khối bằng model "Pig Carcass" (oparaskos, CC BY 4.0): nửa con bổ dọc kèm móc, nhuộm đỏ sẫm để giống thịt bò tảng. Móc của model gắn thẳng vào ray. Chỉ là đồ trang trí, không có va chạm; luật chơi không đổi.
+
 ### 0.23.1 — Model kinh dị cho Kẻ Treo Móc và Thiêu Thân
 
 Thay hai con quái dựng bằng khối (trông hoạt hình) bằng model Sketchfab CC BY 4.0, ghi trong CREDITS.md:
