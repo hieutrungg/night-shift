@@ -13,6 +13,8 @@ extends Node
 const PORT: int = 17777
 const ADDRESS: String = "127.0.0.1"
 const CLIENT_SHIFT: float = 3.0
+## This client unlocks and wears a logbook mark before joining.
+const MARKED_CLIENT: String = "C2"
 const EXTRA_ATTEMPT_WAIT_SEC: float = 8.0
 ## Gives the host time to check movement before clients start teleporting.
 const CONTEST_START_DELAY_SEC: float = 3.0
@@ -540,6 +542,9 @@ func _run_host_pump(level: PumpStationLevel) -> void:
 
 
 func _run_client() -> void:
+	if _player_name == MARKED_CLIENT:
+		Profile.record_contract("net-smoke", false)
+		Profile.choose_mark(Profile.Mark.CONTRACTOR)
 	_check(Net.join(ADDRESS, _player_name, _port) == OK, "join started")
 	var in_lobby := await _wait_signal_or_timeout(Net.connected_to_lobby, 20.0)
 	_check(in_lobby, "joined the lobby")
@@ -576,6 +581,7 @@ func _run_client() -> void:
 				and not visible_numbers.has(body._crew_numbers[0].text):
 			visible_numbers.append(body._crew_numbers[0].text)
 	_check(visible_numbers.size() == GameConfig.MAX_PLAYERS, "a full crew displays four distinct uniform numbers")
+	_check_marks()
 	var monster_spawned := await _wait_until(func() -> bool: return level.get_monster() != null, 10.0)
 	_check(monster_spawned, "client mannequin loaded before movement audio check")
 	if not monster_spawned:
@@ -744,6 +750,19 @@ func _run_client_contract_tail(second: GreyboxLevel) -> void:
 	var new_contract := await _wait_until(func() -> bool: return Net.contract.id > completed_id, 15.0)
 	_check(new_contract, "client sees a fresh contract before leaving")
 	await _leave_match()
+
+
+## Only the marked client unlocked a sleeve mark; every peer must draw it the same way.
+func _check_marks() -> void:
+	var matching := 0
+	for player in _level_players():
+		var crew_name: String = Net.players.get(player.get_peer_id(), "")
+		var marked := crew_name == MARKED_CLIENT
+		var expected := Profile.Mark.CONTRACTOR if marked else Profile.Mark.NONE
+		var body := player.get_node(^"Body") as WorkerBody
+		if player.mark == expected and body._mark_bands[0].visible == marked:
+			matching += 1
+	_check(matching == GameConfig.MAX_PLAYERS and not Net.contract.hard, "every peer shows C2's sleeve mark and nobody else's")
 
 
 func _check_crew_slots() -> void:

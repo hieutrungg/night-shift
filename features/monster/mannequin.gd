@@ -56,6 +56,7 @@ var _music_on: bool = false
 
 
 func _ready() -> void:
+	add_to_group(Profile.THREAT_GROUP)
 	_seen_cos = cos(deg_to_rad(seen_half_angle_deg))
 	# Pass through door panels (they would wedge it); _open_nearby_doors opens them.
 	collision_mask = GameConfig.LAYER_WORLD

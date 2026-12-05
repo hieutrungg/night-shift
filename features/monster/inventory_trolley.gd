@@ -46,6 +46,7 @@ var _reset_pilot: StandardMaterial3D
 
 
 func _ready() -> void:
+	add_to_group(Profile.THREAT_GROUP)
 	_rail_material = StandardMaterial3D.new()
 	_rail_material.emission_enabled = true
 	_rail_material.emission_energy_multiplier = 0.35

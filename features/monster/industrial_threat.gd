@@ -19,6 +19,7 @@ var _received_pose: bool = false
 
 
 func _ready() -> void:
+	add_to_group(Profile.THREAT_GROUP)
 	collision_layer = 0
 	collision_mask = GameConfig.LAYER_WORLD | GameConfig.LAYER_DOORS
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING

@@ -133,6 +133,7 @@ Thêm:
 - Trạm khảo sát (`ShiftSurvey`, vị trí từ `SurveyLayout.find()`): vị trí trạm tính từ bố cục, đồ trang trí và vùng cấm của màn (`_get_survey_blocked()`), nên mọi máy dựng giống nhau mà không cần RPC. Client gửi `Net.request_survey()`; host kiểm tra khoảng cách, người còn sống, vòng đang chạy và `GameConfig.SURVEY_REPORT_INTERVAL_SEC`, rồi phát `publish_survey_report()` kèm mã hợp đồng, số ca và lần tải. Sơ đồ trên xe chỉ hiển thị, dựng lại từ đầu mỗi ca.
 - Phiếu ca cuối và biến thể: sau khi ca trước ca cuối được chốt, host tung trước một seed cho mỗi địa điểm trong `ShiftSites.FINAL_SITES` (`Net.site_offer`) và gửi qua `_sync_site_offer`. Chỉ host chọn (`Net.choose_final_site()`; yêu cầu từ client bị bỏ). Biến thể = `ShiftSites.variant_for(site, seed)` và được gửi như danh sách mô-đun (`variant_modules`), nên nằm trong hàng bố cục và mã kiểm tra. Màn đọc biến thể bằng `get_variant()`. Biến thể 0 luôn là bố cục gốc; đổi bố cục biến thể thì tăng `ShiftSites.VERSION`.
 - Kẻ Nghe Sàn (`FloorListener`, Trạm phế liệu): chỉ host nghe tiếng, từ vị trí người chơi đã đồng bộ (không có RPC tiếng bước chân). Vùng sàn thép khai báo trong `ScrapYardLevel.METAL_ZONES`; thông số nghe nằm trong `GameConfig.LISTENER_*`. Màn ca cuối chỉ được chọn trong `ShiftSites.FINAL_SITES`.
+- Sổ tay (`Profile`, autoload, `core/profile.gd`): hồ sơ riêng của từng người, lưu ở `user://profile.json` có số `DATA_VERSION`. File không đọc được thì đổi tên thành `.broken-<thời gian>` rồi tạo sổ mới, không xóa. Mỗi máy tự ghi từ dữ liệu đã đồng bộ qua `ShiftRecorder` (không thêm RPC). Kết quả hợp đồng do host quyết định; mỗi hợp đồng chỉ được ghi một lần (khóa theo phiên). Khi chạy scene trong `res://tests/`, `Profile` chỉ giữ trong bộ nhớ, không chạm file thật. Dấu tay áo gửi bằng `_request_mark` sau `_request_register` (để bản cũ vẫn nhận `ERR_VERSION_MISMATCH`). Hợp đồng khó: host chọn, luật trong `GameConfig.HARD_CONTRACT_*`. Quái mới phải vào nhóm `Profile.THREAT_GROUP` và có mục trong `Profile.Threat` / `ShiftRecorder.entry_for()`.
 - Diễn tập (practice): một ca ở địa điểm host chọn, đủ mỗi loại vật tư một món, chơi lại cùng seed. Diễn tập online vẫn theo luật 2–4 người; diễn tập offline đi qua `Net.start_solo()`.
 - File số liệu chơi thử (`user://dispatch-playtest.jsonl`, `user://pump-playtest/`) chỉ được ghi khi `GameConfig.records_playtest_metrics()` đúng: bản debug, hoặc bản phát hành chạy với `-- --playtest-metrics`. Bản build gửi bạn bè không tự ghi file.
 - Khoảng cách tối đa host chấp nhận yêu cầu mở cửa/nhặt đồ: `GameConfig.INTERACT_MAX_DISTANCE`. Tìm node người chơi theo peer id bằng `Player.find_by_peer()`.
@@ -200,6 +201,8 @@ Thêm:
      `powershell -ExecutionPolicy Bypass -File tests/run_net_smoke.ps1 -PumpStation`
      `powershell -ExecutionPolicy Bypass -File tests/run_net_smoke.ps1 -Practice`
      `powershell -ExecutionPolicy Bypass -File tests/run_net_smoke.ps1 -Combat`
+     Thay đổi về sổ tay / hồ sơ thì chạy thêm:
+     `godot --headless --path . res://tests/profile_smoke.tscn`
      Thay đổi về bố cục Văn phòng hay tải màn thì chạy thêm:
      `godot --headless --path . res://tests/office_layout_smoke.tscn`
      Xuất bản build cho bạn bè (exe + LICENSES.txt + HOW_TO_PLAY.txt, nén thành `build/NightShift.zip`):

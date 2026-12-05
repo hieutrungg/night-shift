@@ -10,6 +10,8 @@ const VERSION_LABEL_MARGIN: int = 12
 var _status_key: String = ""
 var _status_args: Dictionary = {}
 var _version_label: Label
+var _hard_check: CheckBox
+var _logbook_panel: LogbookPanel
 
 @onready var _menu_panel: Control = %MenuPanel
 @onready var _lobby_panel: Control = %LobbyPanel
@@ -44,6 +46,8 @@ func _ready() -> void:
 	_host_button.pressed.connect(_on_host_pressed)
 	_join_button.pressed.connect(_on_join_pressed)
 	_settings_button.pressed.connect(_settings_panel.open)
+	_add_logbook()
+	_add_hard_contract_choice()
 	_quit_button.pressed.connect(_on_quit_pressed)
 	_start_button.pressed.connect(_on_start_pressed)
 	_leave_button.pressed.connect(_on_leave_pressed)
@@ -61,12 +65,13 @@ func _ready() -> void:
 
 func _on_solo_pressed() -> void:
 	Settings.set_player_name(_name_edit.text)
-	Net.start_solo(_name_edit.text, _chosen_final_site(), _chosen_practice_site())
+	Net.start_solo(_name_edit.text, _chosen_final_site(), _chosen_practice_site(), _chose_hard_contract())
 
 
 func _on_host_pressed() -> void:
 	Settings.set_player_name(_name_edit.text)
-	var error := Net.host(_name_edit.text, GameConfig.DEFAULT_PORT, _chosen_final_site(), _chosen_practice_site())
+	var error := Net.host(_name_edit.text, GameConfig.DEFAULT_PORT, _chosen_final_site(), _chosen_practice_site(),
+		_chose_hard_contract())
 	if error != OK:
 		_set_status("ERR_HOST_FAILED", {"port": GameConfig.DEFAULT_PORT, "error": error_string(error)})
 
@@ -102,6 +107,10 @@ func _chosen_practice_site() -> int:
 	return _site_picker.get_selected_id() if _mode_picker.selected == SessionMode.PRACTICE else Net.NO_PRACTICE
 
 
+func _chose_hard_contract() -> bool:
+	return _hard_check.visible and _hard_check.button_pressed
+
+
 func _setup_mode_choices() -> void:
 	_mode_picker.add_item("", SessionMode.CONTRACT)
 	_mode_picker.add_item("", SessionMode.PRACTICE)
@@ -128,6 +137,8 @@ func _translate_mode_choices() -> void:
 func _refresh_mode_choices(mode: int) -> void:
 	_site_picker.visible = mode == SessionMode.PRACTICE
 	_final_site_picker.visible = mode == SessionMode.CONTRACT
+	if _hard_check != null:
+		_hard_check.visible = mode == SessionMode.CONTRACT and Profile.can_start_hard_contract()
 
 
 func _on_leave_pressed() -> void:
@@ -184,6 +195,8 @@ func _refresh_lobby() -> void:
 	var site_key := "UI_LOBBY_PRACTICE_SITE" if Net.is_practice() else "UI_LOBBY_FINAL_SITE"
 	var displayed_site: int = Net.practice_site if Net.is_practice() else Net.final_site
 	_lobby_site_label.text = tr(site_key).format({"site": tr(ShiftSites.TITLES[displayed_site])})
+	if Net.hard_contract:
+		_lobby_site_label.text += " · " + tr("HUD_HARD_CONTRACT")
 	if is_host:
 		_address_info_label.text = tr("UI_YOUR_ADDRESSES").format(
 			{"addresses": ADDRESS_SEPARATOR.join(_local_ipv4_addresses())})
@@ -199,6 +212,10 @@ func _make_player_row(peer_id: int) -> Label:
 		text += " " + tr("UI_TAG_HOST")
 	if peer_id == multiplayer.get_unique_id():
 		text += " " + tr("UI_TAG_YOU")
+	var mark: int = Net.marks.get(peer_id, Profile.Mark.NONE)
+	if mark != Profile.Mark.NONE:
+		text += " · " + tr(Profile.MARK_NAMES[clampi(mark, 0, Profile.MARK_NAMES.size() - 1)])
+		row.add_theme_color_override(&"font_color", Profile.mark_color(mark))
 	row.text = text
 	return row
 
@@ -230,8 +247,29 @@ func _set_menu_buttons_enabled(enabled: bool) -> void:
 	_mode_picker.disabled = not enabled
 	_site_picker.disabled = not enabled
 	_final_site_picker.disabled = not enabled
+	_hard_check.disabled = not enabled
 	_host_button.disabled = not enabled
 	_join_button.disabled = not enabled
+
+
+func _add_logbook() -> void:
+	_logbook_panel = LogbookPanel.new()
+	add_child(_logbook_panel)
+	var button := Button.new()
+	button.text = "UI_LOGBOOK"
+	button.custom_minimum_size = _settings_button.custom_minimum_size
+	button.size_flags_horizontal = _settings_button.size_flags_horizontal
+	button.pressed.connect(_logbook_panel.open)
+	_settings_button.add_sibling(button)
+
+
+## Unlocked by a completed contract; the host decides for the whole crew.
+func _add_hard_contract_choice() -> void:
+	_hard_check = CheckBox.new()
+	_hard_check.text = "UI_HARD_CONTRACT"
+	_hard_check.tooltip_text = "UI_HARD_CONTRACT_HINT"
+	_final_site_picker.add_sibling(_hard_check)
+	_refresh_mode_choices(_mode_picker.selected)
 
 
 ## Shown in the corner so friends can check they all run the same build.

@@ -13,6 +13,8 @@ var _elbows: Array[Node3D] = []
 var _legs: Array[Node3D] = []
 var _crew: StandardMaterial3D
 var _crew_numbers: Array[Label3D] = []
+var _mark: StandardMaterial3D
+var _mark_bands: Array[MeshInstance3D] = []
 var _stride: float = 0.0
 
 
@@ -22,6 +24,7 @@ func _ready() -> void:
 	var rubber := IndustrialGraphics.material(Color("#252e2e"))
 	var tape := IndustrialGraphics.material(Color("#c5cbb6"), 0.14)
 	_crew = IndustrialGraphics.material(CREW_COLORS[0], 0.19)
+	_mark = IndustrialGraphics.material(Color.WHITE, 0.25)
 	_torso = _joint(self, Vector3(0.0, 0.87, 0.0))
 	IndustrialGraphics.ellipsoid(_torso, Vector3(0, 0.017, 0.029), Vector3(0.473, 0.166, 0.283), suit)
 	IndustrialGraphics.ellipsoid(_torso, Vector3(0, 0.29, 0), Vector3(0.56, 0.68, 0.34), jacket)
@@ -35,6 +38,7 @@ func _ready() -> void:
 		_make_arm(side, jacket, rubber, tape)
 		_make_leg(side, suit, rubber, tape)
 	set_crew(0)
+	set_mark(Profile.Mark.NONE)
 
 
 func _build_harness(rubber: StandardMaterial3D, tape: StandardMaterial3D) -> void:
@@ -158,6 +162,14 @@ func set_crew(slot: int) -> void:
 		label.text = number
 
 
+## Logbook mark: a coloured band on both sleeves, hidden for none.
+func set_mark(mark: int) -> void:
+	_mark.albedo_color = Profile.mark_color(mark)
+	_mark.emission = _mark.albedo_color
+	for band in _mark_bands:
+		band.visible = mark != Profile.Mark.NONE
+
+
 func pose(delta: float, speed: float, crouched: bool, seated: bool, carrying: bool,
 		bulky: bool, look_pitch: float) -> void:
 	var pace := clampf(speed / 3.6, 0.0, 1.0)
@@ -202,6 +214,7 @@ func _make_arm(side: float, jacket: StandardMaterial3D, rubber: StandardMaterial
 	var patch := IndustrialGraphics.bezel(arm, Vector3(side * 0.095, -0.071, -0.014),
 		Vector3(0.090, 0.073, 0.010), 0.015, _crew)
 	patch.rotation.y = side * PI * 0.5
+	_mark_bands.append(IndustrialGraphics.rod(arm, Vector3(0, -0.175, 0), Vector3(0, -0.13, 0), 0.104, 0.108, _mark, 16))
 	var elbow := _joint(arm, Vector3(0, -0.236, 0))
 	_elbows.append(elbow)
 	IndustrialGraphics.ellipsoid(elbow, Vector3(0, -0.102, 0), Vector3(0.161, 0.275, 0.17), jacket)

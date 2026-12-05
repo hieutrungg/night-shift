@@ -141,6 +141,30 @@ Biến thể đi qua danh sách mô-đun của `_begin_game`, nên đổi hàng 
 
 Chưa làm trong bước này: biến thể thứ ba, đổi vị trí cụm van, cho cả đội bỏ phiếu thay vì host chốt, và buổi chơi thử Radmin để cân lời/lỗ của từng biến thể.
 
+### 0.21.0 — Hồ sơ ca và tiến trình (bước đầu)
+
+Menu có nút **Sổ tay**. Sổ lưu trên từng máy (`user://profile.json`, có số phiên bản dữ liệu) và ghi lại:
+
+- số ca đã làm và số lần báo trạm khảo sát ở từng địa điểm (Diễn tập không tính ca);
+- quái đã thấy: quái lọt vào khung camera trong 14 m, không bị tường/cửa che. Mỗi loại tính một lần mỗi ca. Mục đã mở hiện tên và cách nhận biết lúc nó nguy hiểm; mục chưa mở hiện "???";
+- số hợp đồng ba ca đã hoàn thành (đủ chỉ tiêu), tính riêng hợp đồng khó. Mỗi hợp đồng chỉ ghi một lần dù kết quả được mở lại.
+
+Hoàn thành một hợp đồng mở ô **Hợp đồng khó** ở menu. Chỉ host chọn ô này, và phòng chờ của mọi người đều thấy. Hợp đồng khó có chỉ tiêu ×1,25 (làm tròn lên bậc 10) và quỹ khởi đầu $10 thay vì $30. HUD ghi "Hợp đồng khó".
+
+Thành tích mở **dấu tay áo**: một băng màu trên hai tay áo công nhân, và tên dấu hiện trong phòng chờ.
+
+| Dấu | Điều kiện |
+| --- | --- |
+| Thợ hợp đồng | Hoàn thành một hợp đồng |
+| Khảo sát viên | Báo trạm 10 lần |
+| Người ghi chép | Thấy đủ 6 loại quái |
+| Đi khắp nơi | Làm ca ở đủ 5 địa điểm |
+| Mũ cứng | Hoàn thành một hợp đồng khó |
+
+File sổ hỏng hoặc của bản mới hơn sẽ được giữ lại thành `profile.json.broken-<thời gian>`, sổ mới được tạo, và Sổ tay báo cho người chơi biết.
+
+Chưa làm trong bước này: hướng dẫn thao tác trong Diễn tập, mở thêm nội dung bằng thành tích, và buổi chơi thử để cân hợp đồng khó.
+
 ### 0.19.0 — Trạm phân loại phế liệu (bước đầu)
 
 Phase 4 làm trước phase 3 theo yêu cầu, nên phase 3 dời sang 0.20.0. Nghiên cứu cách Lethal Company dựng map và thiết kế chi tiết nằm ở [SCRAP_YARD_PLAN.md](SCRAP_YARD_PLAN.md).

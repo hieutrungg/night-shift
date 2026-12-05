@@ -28,6 +28,8 @@ const GROUP: StringName = &"players"
 var held_item: Item = null
 ## Assigned by the host in the player spawn payload.
 var crew_slot: int = 0
+## Logbook mark on the sleeve (Profile.Mark), from the spawn payload.
+var mark: int = 0
 ## Set on every peer by the host (see GreyboxLevel.kill_player).
 var is_dead: bool = false
 var seat_index: int = -1:
@@ -90,6 +92,7 @@ func _ready() -> void:
 	_interact_ray.add_exception(self)
 	_nameplate.text = Net.players.get(get_peer_id(), "")
 	_body.set_crew(crew_slot)
+	_body.set_mark(mark)
 	_last_body_position = global_position
 	_apply_crouch_shape()
 	if is_multiplayer_authority():

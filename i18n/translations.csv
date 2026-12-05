@@ -252,3 +252,44 @@ SITE_SCRAP_V0,Quiet start,Khởi đầu yên ắng
 SITE_SCRAP_V0_NOTE,The Floor Listener sleeps for the usual time after the crew arrives.,Kẻ Nghe Sàn ngủ như thường lệ sau khi đội đến.
 SITE_SCRAP_V1,Light sleeper,Ngủ không sâu
 SITE_SCRAP_V1_NOTE,"The Floor Listener wakes much sooner, but three extra items lie on the steel floor.","Kẻ Nghe Sàn thức sớm hơn nhiều, nhưng có thêm ba món hàng trên sàn thép."
+UI_LOGBOOK,Logbook,Sổ tay
+UI_HARD_CONTRACT,Hard contract,Hợp đồng khó
+UI_HARD_CONTRACT_HINT,A bigger target and less money to start.,"Chỉ tiêu cao hơn, quỹ khởi đầu ít hơn."
+HUD_HARD_CONTRACT,Hard contract,Hợp đồng khó
+UI_LOG_TITLE,Shift logbook,Sổ tay ca trực
+UI_LOG_SUMMARY,Contracts completed: {contracts} (hard: {hard}) · Threats logged: {seen}/{total},Hợp đồng hoàn thành: {contracts} (khó: {hard}) · Quái đã ghi: {seen}/{total}
+UI_LOG_HARD_UNLOCKED,Hard contracts are open: tick the box on the menu before you start.,Đã mở hợp đồng khó: đánh dấu ô ở menu trước khi bắt đầu.
+UI_LOG_HARD_LOCKED,Complete a contract to open hard contracts.,Hoàn thành một hợp đồng để mở hợp đồng khó.
+UI_LOG_RECOVERED,"Your old logbook could not be read, so a new one was started. The old file was kept as {file}.",Không đọc được sổ tay cũ nên đã tạo sổ mới. File cũ được giữ lại với tên {file}.
+UI_LOG_SECTION_SITES,Sites,Địa điểm
+UI_LOG_SITE_ROW,{site}: {shifts} shifts · {surveys} survey reports,{site}: {shifts} ca · {surveys} lần báo trạm
+UI_LOG_SITE_NEW,{site}: not worked yet,{site}: chưa làm ca nào
+UI_LOG_SECTION_THREATS,Threats,Quái đã gặp
+UI_LOG_THREAT_ROW,{name} · {site},{name} · {site}
+UI_LOG_THREAT_UNSEEN,Not seen yet. Get it in plain view to log it.,Chưa thấy. Nhìn rõ nó một lần để ghi vào sổ.
+UI_LOG_THREAT_MANNEQUIN,Mannequin,Ma-nơ-canh
+UI_LOG_THREAT_TROLLEY,Inventory Trolley,Xe kiểm kê
+UI_LOG_THREAT_CARGO_JAW,Cargo Jaw,Hàm Cân
+UI_LOG_THREAT_SEAM_STALKER,Seam Stalker,Áo Lộn Mặt
+UI_LOG_THREAT_PIPE_CRAWLER,Pipe Crawler,Kẻ Bò Ống
+UI_LOG_THREAT_FLOOR_LISTENER,Floor Listener,Kẻ Nghe Sàn
+UI_LOG_TELL_MANNEQUIN,Moves only while no living worker sees its lit body. Chase music means one is moving. Keep a light on it and back away: it still kills at arm's reach while frozen.,Chỉ di chuyển khi không người sống nào nhìn thấy thân nó được chiếu sáng. Nghe nhạc truy đuổi là có con đang đi. Giữ đèn chiếu vào nó rồi lùi ra: đứng yên nó vẫn giết được trong tầm với.
+UI_LOG_TELL_TROLLEY,"Counts trips over the handoff line. After enough trips the rail flashes ""Clear the track!"" and it charges down the rail. Hold E at a reset panel to pause its sensors.","Đếm số lượt qua vạch bàn giao. Đủ lượt thì đường ray báo ""Tránh khỏi đường xe!"" rồi xe lao dọc ray. Giữ E ở bảng ngắt cảm biến để tạm dừng nó."
+UI_LOG_TELL_CARGO_JAW,"Watches loot carried over the inspection lane. It turns to the chosen item and taps its jaws on the floor, then lunges and drags the item to the holding bay. Throw a cheap item in as bait.","Theo dõi món hàng được mang qua làn kiểm hàng. Nó quay về món đã chọn, gõ hai càng xuống sàn rồi lao tới và kéo món đó về ô hàng giữ. Ném một món rẻ vào làn để dụ."
+UI_LOG_TELL_SEAM_STALKER,"Clings to one of the two transfer doors: the dark seam on that frame twitches. Opening that door tears the seam and it chases for a short stretch. Check which frame moves, or take the other door.","Bám vào một trong hai cửa chuyển hàng: đường chỉ sẫm trên khung đó giật từng nhịp. Mở đúng cửa đó thì đường chỉ rách và nó đuổi theo một đoạn. Xem khung nào động, hoặc đi cửa còn lại."
+UI_LOG_TELL_PIPE_CRAWLER,Leaves its pipe when the water rises and hunts only crew in the flooded basin. It goes back when the water falls. Wait out the flood on the maintenance deck.,Chui ra khỏi ống khi nước dâng và chỉ săn người đang ở trong lòng bể ngập. Nước rút thì nó quay về. Chờ hết ngập trên sàn bảo trì.
+UI_LOG_TELL_FLOOR_LISTENER,"Blind. Running or landing on yellow-edged steel makes noise. Its eyes turn red, it hisses and cocks its head at the sound, then charges to that spot, not to you. Walk on steel.","Mù. Chạy hoặc tiếp đất trên sàn thép viền vàng sẽ gây tiếng. Mắt nó chuyển đỏ, nó rít lên và nghiêng đầu về phía tiếng động rồi lao tới chỗ đó, không phải tới bạn. Đi bộ trên sàn thép."
+UI_LOG_SECTION_MARKS,Sleeve mark,Dấu trên tay áo
+UI_LOG_MARK_NONE,No mark,Không đeo dấu
+UI_LOG_MARK_CONTRACTOR,Contractor,Thợ hợp đồng
+UI_LOG_MARK_SURVEYOR,Surveyor,Khảo sát viên
+UI_LOG_MARK_FIELD_GUIDE,Field guide,Người ghi chép
+UI_LOG_MARK_ALL_SITES,Roamer,Đi khắp nơi
+UI_LOG_MARK_HARD_CONTRACT,Hard hat,Mũ cứng
+UI_LOG_GOAL_CONTRACTOR,complete a three-shift contract,hoàn thành một hợp đồng ba ca
+UI_LOG_GOAL_SURVEYOR,report at survey posts {reports} times,báo vị trí ở trạm khảo sát {reports} lần
+UI_LOG_GOAL_FIELD_GUIDE,see all {threats} threats,nhìn thấy đủ {threats} loại quái
+UI_LOG_GOAL_ALL_SITES,work a shift at all {sites} sites,làm ca ở đủ {sites} địa điểm
+UI_LOG_GOAL_HARD_CONTRACT,complete a hard contract,hoàn thành một hợp đồng khó
+UI_LOG_MARK_LOCKED,{mark} (locked: {goal}),{mark} (chưa mở: {goal})
+UI_LOG_MARK_HINT,The crew sees your mark on both sleeves and in the lobby from the next room you join.,"Đồng đội thấy dấu trên hai tay áo và trong phòng chờ, từ phòng tiếp theo bạn vào."

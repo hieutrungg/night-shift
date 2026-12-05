@@ -116,6 +116,12 @@ results offer a replay with the same layout and loot spawns. The Pump
 Station results include loaded crossings by route and time from the
 south end of each route to the truck for delivered items.
 
+LOGBOOK. The Logbook button on the menu lists the sites you worked, the
+threats you have seen with how to spot their dangerous moment, and the
+contracts you completed. It is saved on your computer only. Completing a
+contract opens the Hard contract box (bigger target, less money to
+start). Achievements unlock a sleeve mark that the crew sees on you.
+
 Controls: WASD move, Shift sprint, Ctrl crouch (quiet), Space jump,
 F flashlight, E use / pick up, G drop / driver hold, H board / exit, Esc menu.
 Language, mouse sensitivity and volume: Settings.
@@ -219,6 +225,12 @@ hoặc tạo phòng. Đội vào thẳng màn đã chọn với một món mỗi
 Thử lại giữ cùng bố cục và lượt sinh đồ. Kết quả Trạm bơm
 hiện số lượt bê qua mỗi tuyến cùng thời gian từ đầu nam tuyến tới xe
 đối với hàng đã giao.
+
+SỔ TAY. Nút Sổ tay ở menu ghi các địa điểm đã làm ca, các loại quái đã
+thấy kèm dấu hiệu lúc chúng nguy hiểm, và số hợp đồng đã hoàn thành.
+Sổ chỉ lưu trên máy bạn. Hoàn thành một hợp đồng sẽ mở ô Hợp đồng khó
+(chỉ tiêu cao hơn, quỹ khởi đầu ít hơn). Thành tích mở dấu trên tay áo
+mà đồng đội nhìn thấy.
 
 Phím: WASD đi, Shift chạy, Ctrl ngồi (đi êm), Space nhảy, F đèn pin,
 E dùng / nhặt, G thả / tài xế giữ để chạy, H lên / xuống xe, Esc mở menu.

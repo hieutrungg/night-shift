@@ -31,6 +31,10 @@ const LEAVE_FALLBACK_SEC: float = 2.0
 
 ## peer id -> display name. Only the host edits it; clients receive copies.
 var players: Dictionary[int, String] = {}
+## Logbook mark each crew member wears (Profile.Mark), set from their own profile.
+var marks: Dictionary[int, int] = {}
+## Host choice for the next contract, shown in every lobby.
+var hard_contract: bool = false
 var in_game: bool = false
 ## True for an offline single-player match (no network peer at all).
 var is_solo: bool = false
@@ -86,7 +90,7 @@ func is_practice() -> bool:
 
 
 func host(player_name: String, port: int = GameConfig.DEFAULT_PORT,
-		last_site: ShiftSites.Site = ShiftSites.Site.MILL, drill_site: int = NO_PRACTICE) -> Error:
+		last_site: ShiftSites.Site = ShiftSites.Site.MILL, drill_site: int = NO_PRACTICE, hard: bool = false) -> Error:
 	_close_peer()
 	var peer := ENetMultiplayerPeer.new()
 	# One spare slot so an extra peer can be told "room full" instead of timing out.
@@ -94,8 +98,9 @@ func host(player_name: String, port: int = GameConfig.DEFAULT_PORT,
 	if error != OK:
 		return error
 	multiplayer.multiplayer_peer = peer
-	_set_session_sites(last_site, drill_site)
+	_set_session_sites(last_site, drill_site, hard)
 	players[1] = _clean_name(player_name, 1)
+	marks[1] = Profile.worn_mark()
 	_set_window_title(players[1])
 	roster_changed.emit()
 	connected_to_lobby.emit()
@@ -146,18 +151,20 @@ func _show_menu(reason_key: String) -> void:
 ## Offline single-player match: no port is opened and the 2-4 player rule for
 ## online matches is untouched.
 func start_solo(player_name: String, last_site: ShiftSites.Site = ShiftSites.Site.MILL,
-		drill_site: int = NO_PRACTICE) -> void:
+		drill_site: int = NO_PRACTICE, hard: bool = false) -> void:
 	_close_peer()
 	is_solo = true
-	_set_session_sites(last_site, drill_site)
+	_set_session_sites(last_site, drill_site, hard)
 	players[1] = _clean_name(player_name, 1)
+	marks[1] = Profile.worn_mark()
 	_set_window_title(players[1])
 	_broadcast_begin_game()
 
 
-func _set_session_sites(last_site: ShiftSites.Site, drill_site: int) -> void:
+func _set_session_sites(last_site: ShiftSites.Site, drill_site: int, hard: bool) -> void:
 	final_site = last_site if ShiftSites.FINAL_SITES.has(last_site) else ShiftSites.Site.MILL
 	practice_site = drill_site if ShiftSites.has_site(drill_site) else NO_PRACTICE
+	hard_contract = hard and practice_site == NO_PRACTICE
 
 
 func can_start_game() -> bool:
@@ -211,7 +218,7 @@ func begin_contract_shift(first_shift_quota: int) -> void:
 	if _restarting_match and not contract.is_final_shift():
 		contract.advance()
 	else:
-		contract.start(first_shift_quota, is_practice())
+		contract.start(first_shift_quota, is_practice(), hard_contract)
 	_restarting_match = false
 	_broadcast_contract()
 
@@ -436,8 +443,9 @@ func _request_supply_order(contract_id: int, shift_number: int, supply: int, exp
 @rpc("authority", "call_local", "reliable")
 func _sync_contract(contract_id: int, shift_number: int, target: int, banked: int, credits: int,
 		last_credited: int, settled: bool, ordered: Dictionary, available: Dictionary, work_order_reward: int,
-		shift_count: int) -> void:
+		shift_count: int, hard: bool) -> void:
 	contract.id = contract_id
+	contract.hard = hard
 	contract.shift = shift_number
 	contract.shift_count = shift_count
 	contract.target = target
@@ -455,7 +463,7 @@ func _broadcast_contract() -> void:
 	for peer_id in _remote_players():
 		_sync_contract.rpc_id(peer_id, contract.id, contract.shift, contract.target, contract.banked,
 			contract.credits, contract.last_credited, contract.settled, contract.ordered, contract.available,
-			contract.last_work_order_reward, contract.shift_count)
+			contract.last_work_order_reward, contract.shift_count, contract.hard)
 	contract_changed.emit()
 
 
@@ -570,11 +578,25 @@ func _request_register(player_name: String, version: String) -> void:
 	_broadcast_roster()
 
 
+## Sent right after registering, so an older build still gets the version message.
+@rpc("any_peer", "call_remote", "reliable")
+func _request_mark(mark: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	if not players.has(peer_id) or in_game:
+		return
+	marks[peer_id] = clampi(mark, 0, Profile.Mark.size() - 1)
+	_broadcast_roster()
+
+
 @rpc("authority", "call_local", "reliable")
-func _sync_roster(roster: Dictionary, last_site: ShiftSites.Site, drill_site: int) -> void:
+func _sync_roster(roster: Dictionary, crew_marks: Dictionary, last_site: ShiftSites.Site, drill_site: int,
+		hard: bool) -> void:
 	var was_listed := players.has(multiplayer.get_unique_id())
 	players.assign(roster)
-	_set_session_sites(last_site, drill_site)
+	marks.assign(crew_marks)
+	_set_session_sites(last_site, drill_site, hard)
 	roster_changed.emit()
 	if not was_listed and players.has(multiplayer.get_unique_id()):
 		_set_window_title(players[multiplayer.get_unique_id()])
@@ -610,6 +632,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 		return
 	if not players.erase(peer_id):
 		return
+	marks.erase(peer_id)
 	_loaded_peers.erase(peer_id)
 	_broadcast_roster()
 	player_left.emit(peer_id)
@@ -619,6 +642,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 
 func _on_connected_to_server() -> void:
 	_request_register.rpc_id(1, _local_name, game_version)
+	_request_mark.rpc_id(1, Profile.worn_mark())
 
 
 func _on_connection_failed() -> void:
@@ -672,9 +696,10 @@ func _fail_join(reason_key: String) -> void:
 ## connected until it is kicked, and must never load the level.
 func _broadcast_roster() -> void:
 	var roster: Dictionary = players.duplicate()
+	var crew_marks: Dictionary = marks.duplicate()
 	for peer_id: int in _remote_players():
-		_sync_roster.rpc_id(peer_id, roster, final_site, practice_site)
-	_sync_roster(roster, final_site, practice_site)
+		_sync_roster.rpc_id(peer_id, roster, crew_marks, final_site, practice_site, hard_contract)
+	_sync_roster(roster, crew_marks, final_site, practice_site, hard_contract)
 
 
 func _broadcast_begin_game(seed_value: int = 0) -> void:
@@ -757,6 +782,8 @@ func _close_peer() -> void:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	players.clear()
+	marks.clear()
+	hard_contract = false
 	_loaded_peers.clear()
 	_crew_slots.clear()
 	_pending_rejection = ""

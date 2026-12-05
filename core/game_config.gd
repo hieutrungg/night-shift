@@ -12,7 +12,7 @@ const LEVEL_LOAD_TIMEOUT_SEC: float = 35.0
 
 ## Players must run the same build: the host refuses a different version.
 ## Bump this every time a new build is shared with friends.
-const GAME_VERSION: String = "0.20.1"
+const GAME_VERSION: String = "0.21.0"
 
 ## How far (m, from the player's feet) the host accepts a door or item request.
 ## Longer than the interact ray to absorb network lag.
@@ -48,6 +48,12 @@ const CONTRACT_SHIFTS: int = 3
 const CONTRACT_QUOTA_MULTIPLIER: int = 2
 const CONTRACT_STARTING_CREDITS: int = 30
 const WORK_ORDER_REWARD: int = 15
+## Hard contract (unlocked after a completed contract): a bigger target, less money.
+const HARD_CONTRACT_QUOTA_SCALE: float = 1.25
+const HARD_CONTRACT_STARTING_CREDITS: int = 10
+## A threat counts as seen in the logbook within this range (m) and in plain view.
+const SIGHTING_RANGE: float = 14.0
+const SIGHTING_INTERVAL_SEC: float = 0.4
 const WEDGE_PRICE: int = 20
 const WEDGE_DURATION_SEC: float = 30.0
 const WORK_LIGHT_PRICE: int = 30

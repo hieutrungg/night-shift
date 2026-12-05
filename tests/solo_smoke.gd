@@ -583,6 +583,7 @@ func _advance_water(water: PumpWaterCycle, target: PumpWaterCycle.Phase) -> void
 
 
 func _run() -> void:
+	Profile.reset()
 	Net.start_solo("Solo")
 	var level := await _wait_for_level(-1)
 	_check(level != null, "solo match loads the level")
@@ -597,14 +598,43 @@ func _run() -> void:
 	trip._disembark(player.get_peer_id())
 	trip._check_arrival_complete()
 	_check_tuning(level)
+	var office_shifts: int = Profile.site_shifts.get(ShiftSites.Site.OFFICE, 0)
+	_check(office_shifts == 1 and Profile.contracts_completed == 0 and player.mark == Profile.Mark.NONE,
+		"the logbook counts the office shift once it starts")
+	await _check_sighting(level)
 	_check(Net.contract.shift == 1 and Net.contract.target == level.get_round().quota * GameConfig.CONTRACT_QUOTA_MULTIPLIER,
 		"solo starts a contract with a fixed target from shift one")
 	await _check_pause(level)
 	await _check_dispatch(level)
 	_check_survey(level)
+	var office_surveys: int = Profile.site_surveys.get(ShiftSites.Site.OFFICE, 0)
+	_check(office_surveys == 1, "the logbook counts the accepted survey report only")
 	_check_trolley_reset(level)
 	await _check_death_ends_round(level)
 	await _check_contract(level)
+
+
+## A threat in plain view of the camera is logged once per shift.
+func _check_sighting(level: GreyboxLevel) -> void:
+	var monster := level.get_monster()
+	var player := level.get_player()
+	var view := player.get_node(^"Head/Camera3D") as Camera3D
+	var recorder := level.get_node(^"Recorder") as ShiftRecorder
+	var position_before := player.global_position
+	var rotation_before := view.rotation
+	var spot := monster.global_position + monster.global_basis.z * 2.5
+	player.global_position = Vector3(spot.x, monster.global_position.y, spot.z)
+	await _frames(2)
+	view.look_at(monster.global_position + Vector3.UP)
+	recorder._process(GameConfig.SIGHTING_INTERVAL_SEC)
+	_check(Profile.has_seen(Profile.Threat.MANNEQUIN), "a mannequin in plain view is logged")
+	var sightings: int = Profile.threat_sightings.get(Profile.Threat.MANNEQUIN, 0)
+	recorder._process(GameConfig.SIGHTING_INTERVAL_SEC)
+	var again: int = Profile.threat_sightings.get(Profile.Threat.MANNEQUIN, 0)
+	_check(again == sightings, "a threat counts once per shift")
+	player.global_position = position_before
+	view.rotation = rotation_before
+	await _frames(2)
 
 
 func _check_tuning(level: GreyboxLevel) -> void:
@@ -786,11 +816,15 @@ func _check_contract(first: GreyboxLevel) -> void:
 	if third == null:
 		return
 	await _check_final_shift(third, target - credited)
+	Net.contract_changed.emit()
+	_check(Profile.contracts_completed == 1 and Profile.hard_contracts_completed == 0
+		and Profile.can_start_hard_contract(), "the met contract is logged once and opens hard contracts")
 	var clean := await _next_shift(third)
 	_check(clean != null and Net.contract.shift == 1 and Net.contract.id == first_id + 1
 		and Net.contract.banked == 0 and Net.contract.credits == GameConfig.CONTRACT_STARTING_CREDITS,
 		"new contract clears the old ledger")
 	await _check_failed_contract(clean)
+	_check(Profile.contracts_completed == 1, "a missed contract is not logged")
 	await _check_leave()
 
 

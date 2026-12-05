@@ -15,6 +15,8 @@ const CATALOG: Dictionary[int, Dictionary] = {
 var id: int = 0
 var shift: int = 0
 var shift_count: int = GameConfig.CONTRACT_SHIFTS
+## A harder contract asks for more and starts with less money; unlocked in the logbook.
+var hard: bool = false
 var target: int = 0
 var banked: int = 0
 var credits: int = 0
@@ -33,13 +35,19 @@ func is_final_shift() -> bool:
 	return shift == shift_count
 
 
-func start(first_shift_quota: int, practice: bool = false) -> void:
+func start(first_shift_quota: int, practice: bool = false, harder: bool = false) -> void:
 	id += 1
 	shift = 1
+	hard = harder and not practice
 	shift_count = 1 if practice else GameConfig.CONTRACT_SHIFTS
 	target = first_shift_quota if practice else GameConfig.CONTRACT_QUOTA_MULTIPLIER * first_shift_quota
+	if hard:
+		var step := float(GameConfig.QUOTA_STEP)
+		target = int(ceilf(target * GameConfig.HARD_CONTRACT_QUOTA_SCALE / step) * step)
 	banked = 0
 	credits = 0 if practice else GameConfig.CONTRACT_STARTING_CREDITS
+	if hard:
+		credits = GameConfig.HARD_CONTRACT_STARTING_CREDITS
 	var stock: Dictionary[int, int] = {}
 	if practice:
 		for supply: int in CATALOG:
@@ -105,9 +113,13 @@ func consume(supply: int) -> bool:
 	return true
 
 
+## True once the final shift is settled with the target met.
+func is_completed() -> bool:
+	return is_active() and is_final_shift() and settled and banked >= target
+
+
 func matches(contract_id: int, shift_number: int) -> bool:
 	return is_active() and id == contract_id and shift == shift_number
-
 
 
 func _begin_shift(supplies: Dictionary[int, int]) -> void:

@@ -694,6 +694,11 @@ func _setup_round() -> void:
 	_work_order.site = get_site()
 	_work_order.round_manager = _round
 	add_child(_work_order)
+	var recorder := ShiftRecorder.new()
+	recorder.name = "Recorder"
+	recorder.site = get_site()
+	recorder.round_manager = _round
+	add_child(recorder)
 	if _van != null:
 		_dispatch = ShiftDispatch.new()
 		_dispatch.name = "Dispatch"
@@ -935,6 +940,7 @@ func _spawn_all_players() -> void:
 		var peer_id := peer_ids[index]
 		_player_spawner.spawn({
 			"peer_id": peer_id, "position": _player_spawns[index], "crew_slot": Net.get_crew_slot(peer_id),
+			"mark": Net.marks.get(peer_id, 0),
 		})
 
 
@@ -945,6 +951,7 @@ func _create_player(spawn_data: Variant) -> Node:
 	player.name = str(peer_id)
 	player.position = info["position"]
 	player.crew_slot = info["crew_slot"]
+	player.mark = info.get("mark", 0)
 	player.set_multiplayer_authority(peer_id)
 	return player
 

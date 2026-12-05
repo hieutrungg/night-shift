@@ -425,6 +425,8 @@ func _refresh_quota() -> void:
 	_quota_label.text = tr(quota_key).format({"current": _round.collected, "target": _round.quota})
 	if contract.is_active():
 		var shift_text := tr("HUD_SHIFT").format({"shift": contract.shift, "total": contract.shift_count})
+		if contract.hard:
+			shift_text += " · " + tr("HUD_HARD_CONTRACT")
 		_contract_label.text = tr("UI_MODE_PRACTICE") if Net.is_practice() else shift_text
 		_contract_label.text += " · " + tr(ShiftSites.TITLES[Net.level_id])
 		if not Net.is_practice():
