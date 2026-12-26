@@ -17,6 +17,20 @@ const GRAB_REACH: float = 0.85
 const BITE_REACH: float = 0.95
 const CARRY_HEIGHT: float = 0.6
 const ARMORED_HITS: int = 4
+## Its own ribs, torn open to both sides, are the jaws. Points of the right one.
+const JAW_HINGE: Vector3 = Vector3(0.10, 0.58, -0.20)
+const JAW_CURVE: Array[Vector3] = [
+	Vector3.ZERO, Vector3(0.10, 0.03, -0.14), Vector3(0.15, 0.03, -0.32),
+	Vector3(0.12, 0.0, -0.50), Vector3(0.03, -0.05, -0.68),
+]
+const JAW_THICKNESS: PackedFloat32Array = [0.075, 0.062, 0.048, 0.034, 0.006]
+const RIBS_PER_JAW: int = 9
+const RIB_LENGTH: float = 0.24
+const RIB_SEGMENTS: int = 4
+const HAND_PLACE: Vector3 = Vector3(0.50, 0.06, -0.34)
+const FOOT_PLACE: Vector3 = Vector3(0.44, 0.08, 0.72)
+const STEP_LENGTH: float = 0.42
+const STEP_LIFT: float = 0.12
 
 var lane: Rect2
 var den: Vector3
@@ -25,7 +39,9 @@ var _strike_at: Vector3
 var _slots_used: int = 0
 var _left_jaw: Node3D
 var _right_jaw: Node3D
-var _feet: Array[Node3D] = []
+var _body: FleshFigure
+var _flesh: StandardMaterial3D
+var _bone: StandardMaterial3D
 
 
 func begin_hunt() -> void:
@@ -150,79 +166,125 @@ func _carry_point() -> Vector3:
 	return global_position + Vector3.UP * CARRY_HEIGHT - global_basis.z * 0.64
 
 
+## A headless body on all fours; its ribs open like jaws where the head was.
 func build_rig() -> void:
-	var hide := IndustrialGraphics.textured_material(Color(0.34, 0.26, 0.15), IndustrialGraphics.Finish.TEXTILE)
-	var strap := IndustrialGraphics.textured_material(Color(0.71, 0.46, 0.18), IndustrialGraphics.Finish.TEXTILE)
-	var iron := IndustrialGraphics.textured_material(Color(0.38, 0.33, 0.27), IndustrialGraphics.Finish.METAL)
-	iron.metallic = 0.44
-	iron.roughness = 0.68
-	var soot := IndustrialGraphics.material(Color(0.073, 0.067, 0.054))
-	var eye := IndustrialGraphics.material(Color(1.0, 0.55, 0.13), 1.04)
-	IndustrialGraphics.ellipsoid(_rig, Vector3(0.0, 0.64, 0.17), Vector3(0.91, 0.64, 1.25), hide)
-	IndustrialGraphics.ellipsoid(_rig, Vector3(0.0, 0.44, -0.11), Vector3(0.71, 0.32, 0.87), soot)
-	for z: float in [-0.16, 0.15, 0.46]:
-		IndustrialGraphics.rod(_rig, Vector3(0.0, 0.65, z - 0.028), Vector3(0.0, 0.65, z + 0.028),
-			0.48, 0.46, strap, 14).scale.z = 0.66
-		IndustrialGraphics.box(_rig, Vector3(0.25, 0.86, z), Vector3(0.086, 0.09, 0.085), iron)
-	var shield := IndustrialGraphics.box(_rig, Vector3(0.0, 0.60, -0.45), Vector3(0.62, 0.29, 0.11), iron)
-	shield.rotation.x = -0.24
-	IndustrialGraphics.box(_rig, Vector3(0.0, 0.54, -0.519), Vector3(0.45, 0.095, 0.045), soot)
-	for side: float in [-1.0, 1.0]:
-		for z: float in [-0.3, 0.45]:
-			_feet.append(_make_leg(side, z, iron, soot))
-		IndustrialGraphics.ellipsoid(_rig, Vector3(side * 0.19, 0.665, -0.515), Vector3(0.135, 0.100, 0.060), soot)
-		IndustrialGraphics.ellipsoid(_rig, Vector3(side * 0.19, 0.665, -0.544), Vector3(0.088, 0.044, 0.026), eye)
-		IndustrialGraphics.rod(_rig, Vector3(side * 0.32, 0.87, 0.39),
-			Vector3(side * 0.45, 0.57, -0.34), 0.03, 0.019, soot)
-	_left_jaw = _make_jaw(-1.0, iron, soot)
-	_right_jaw = _make_jaw(1.0, iron, soot)
+	_body = FleshFigure.new()
+	_body.skin = "bound_flesh"
+	_body.tint = Color(0.52, 0.46, 0.44)
+	_body.roughness = 0.5
+	_body.size = 1.08
+	_body.arm_stretch = 1.25
+	_body.finger_stretch = 1.45
+	_body.headless = true
+	_rig.add_child(_body)
+	_flesh = IndustrialGraphics.surface("bound_flesh", 0.35, Color(0.50, 0.42, 0.40))
+	_bone = IndustrialGraphics.surface("scarred_skin", 0.4, Color(0.62, 0.55, 0.42))
+	_build_throat()
+	_left_jaw = _make_jaw(-1.0)
+	_right_jaw = _make_jaw(1.0)
 
 
-func _make_leg(side: float, z: float, iron: StandardMaterial3D, soot: StandardMaterial3D) -> Node3D:
-	var pivot := Node3D.new()
-	pivot.position = Vector3(side * 0.35, 0.56, z)
-	_rig.add_child(pivot)
-	var knee := Vector3(side * 0.24, -0.22, 0.1 if z > 0.0 else -0.13)
-	var ankle := Vector3(side * 0.16, -0.47, -0.08)
-	IndustrialGraphics.ellipsoid(pivot, Vector3.ZERO, Vector3(0.25, 0.24, 0.24), soot)
-	IndustrialGraphics.rod(pivot, Vector3.ZERO, knee, 0.103, 0.074, iron, 8)
-	IndustrialGraphics.ellipsoid(pivot, knee, Vector3(0.18, 0.18, 0.16), soot)
-	IndustrialGraphics.rod(pivot, knee, ankle, 0.066, 0.091, iron, 8)
-	IndustrialGraphics.box(pivot, ankle + Vector3(0.0, -0.045, -0.04), Vector3(0.23, 0.085, 0.34), soot)
-	return pivot
+## The pit the ribs close over, where the neck was.
+func _build_throat() -> void:
+	IndustrialGraphics.ellipsoid(_rig, Vector3(0.0, 0.58, -0.17), Vector3(0.32, 0.32, 0.26), _flesh)
+	var picture := StandardMaterial3D.new()
+	picture.albedo_texture = load(IndustrialGraphics.SURFACE_DIR + "face_maw.png") as Texture2D
+	picture.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	picture.albedo_color = Color(0.34, 0.27, 0.26)
+	picture.roughness = 0.9
+	picture.metallic_specular = 0.1
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(0.31, 0.31)
+	mesh.material = picture
+	var throat := MeshInstance3D.new()
+	throat.mesh = mesh
+	throat.position = Vector3(0.0, 0.58, -0.31)
+	throat.rotation.y = PI
+	_rig.add_child(throat)
+	var lips := TorusMesh.new()
+	lips.inner_radius = 0.115
+	lips.outer_radius = 0.205
+	lips.rings = 20
+	lips.ring_segments = 10
+	lips.material = _flesh
+	var ring := MeshInstance3D.new()
+	ring.mesh = lips
+	ring.position = throat.position
+	ring.rotation.x = PI * 0.5
+	_rig.add_child(ring)
 
 
-func _make_jaw(side: float, iron: StandardMaterial3D, soot: StandardMaterial3D) -> Node3D:
+func _make_jaw(side: float) -> Node3D:
 	var hinge := Node3D.new()
 	hinge.name = "JawLeft" if side < 0.0 else "JawRight"
-	hinge.position = Vector3(side * 0.34, 0.4, -0.37)
+	hinge.position = JAW_HINGE * Vector3(side, 1.0, 1.0)
 	_rig.add_child(hinge)
-	IndustrialGraphics.rod(hinge, Vector3(0.0, -0.095, 0.0), Vector3(0.0, 0.11, 0.0), 0.14, 0.14, soot)
-	IndustrialGraphics.box(hinge, Vector3(0.0, 0.0, -0.34), Vector3(0.21, 0.13, 0.70), iron)
-	var tip := IndustrialGraphics.box(hinge, Vector3(-side * 0.12, -0.025, -0.71), Vector3(0.37, 0.10, 0.19), iron)
-	tip.rotation.y = side * 0.31
-	for index in 3:
-		IndustrialGraphics.box(hinge, Vector3(-side * 0.103, -0.015, -0.29 - index * 0.124),
-			Vector3(0.084, 0.098, 0.046), soot).rotation.y = side * 0.4
-	IndustrialGraphics.rod(hinge, Vector3(0.04 * side, 0.075, -0.10), Vector3(0.04 * side, 0.075, -0.56), 0.029, 0.022, soot)
+	var parts := Node3D.new()
+	hinge.add_child(parts)
+	var mirror := Vector3(side, 1.0, 1.0)
+	for index in JAW_CURVE.size() - 1:
+		var thick := JAW_THICKNESS[index]
+		IndustrialGraphics.ellipsoid(parts, JAW_CURVE[index] * mirror, Vector3.ONE * thick * 2.1, _flesh)
+		IndustrialGraphics.rod(parts, JAW_CURVE[index] * mirror, JAW_CURVE[index + 1] * mirror,
+			thick, JAW_THICKNESS[index + 1], _flesh)
+	for index in RIBS_PER_JAW:
+		_add_rib(parts, side, index)
+	IndustrialGraphics.merge(parts)
 	return hinge
 
 
+## Ribs alternate up and down and curl over the gap towards the other jaw.
+func _add_rib(parts: Node3D, side: float, index: int) -> void:
+	var along := (0.5 + index) / (RIBS_PER_JAW + 0.5) * (JAW_CURVE.size() - 1)
+	var segment := int(along)
+	var at := JAW_CURVE[segment].lerp(JAW_CURVE[segment + 1], along - segment)
+	var up := 1.0 if index % 2 == 0 else -1.0
+	var length := RIB_LENGTH * (1.0 - 0.45 * absf(along / JAW_CURVE.size() - 0.35)) * (0.9 + 0.1 * sin(index * 2.7))
+	var piece := length / RIB_SEGMENTS
+	var girth := 0.015
+	for step in RIB_SEGMENTS:
+		# From straight out of the flesh to pointing across the mouth.
+		var bend := lerpf(0.15, 1.9, float(step) / (RIB_SEGMENTS - 1))
+		var next := at + Vector3(-sin(bend), cos(bend) * up, -0.25).normalized() * piece
+		var end_girth := girth * 0.68
+		IndustrialGraphics.rod(parts, at * Vector3(side, 1.0, 1.0), next * Vector3(side, 1.0, 1.0), girth, end_girth, _bone, 6)
+		at = next
+		girth = end_girth
+
+
 func update_pose() -> void:
-	var spread := 0.1
+	var spread := 0.10 + sin(elapsed * 1.6) * 0.03
 	if phase == State.WARNING:
-		spread = 0.42 + sin(elapsed * 16.0) * 0.13
+		spread = 0.62 + sin(elapsed * 31.0) * 0.05
 	elif phase == State.LUNGING:
-		spread = 0.48
-	var stepping := phase in [State.LUNGING, State.HAULING, State.RECOVERING]
-	_left_jaw.rotation.y = spread
-	_right_jaw.rotation.y = -spread
-	var strike := sin(elapsed * 16.0) * 0.10 if phase == State.WARNING else 0.0
+		spread = 0.85
+	elif phase == State.HAULING:
+		spread = 0.26
+	_left_jaw.rotation.y = lerpf(_left_jaw.rotation.y, spread, 0.3)
+	_right_jaw.rotation.y = -_left_jaw.rotation.y
+	# It hammers the floor with both jaws before it lunges.
+	var strike := -absf(sin(elapsed * 8.0)) * 0.24 if phase == State.WARNING else 0.0
 	_left_jaw.rotation.x = strike
 	_right_jaw.rotation.x = strike
-	_rig.position.y = sin(elapsed * 13.0) * 0.065 if stepping else 0.0
-	for index in _feet.size():
-		_feet[index].rotation.x = sin(elapsed * 13.0 + float(index % 2) * PI) * 0.26 if stepping else 0.0
+	_pose_crawl()
+
+
+func _pose_crawl() -> void:
+	var moving := phase in [State.LUNGING, State.HAULING, State.RECOVERING]
+	var pace := elapsed * (2.4 if phase == State.LUNGING else 1.5)
+	var sway := sin(pace * TAU) * 0.09 if moving else sin(elapsed * 1.6) * 0.015
+	var crouch := 0.07 if phase == State.WARNING else 0.0
+	_body.stand(Vector3(sway * 0.3, 0.56 - crouch, 0.42), Basis(Vector3.UP, sway) * Basis(Vector3.RIGHT, -1.48))
+	for side: float in [FleshFigure.LEFT, FleshFigure.RIGHT]:
+		var offset := 0.0 if side < 0.0 else 0.5
+		_place_limb(FleshFigure.arm(side), side, HAND_PLACE, pace + offset, moving, Vector3(side, 1.1, 0.4))
+		_place_limb(FleshFigure.leg(side), side, FOOT_PLACE, pace + offset + 0.5, moving, Vector3(side, 0.8, -0.6))
+
+
+func _place_limb(limb: PackedStringArray, side: float, place: Vector3, cycle: float, moving: bool, bend: Vector3) -> void:
+	var step := FleshFigure.step(cycle, STEP_LENGTH, STEP_LIFT) if moving else Vector2.ZERO
+	_body.plant(limb, Vector3(place.x * side, place.y + step.y, place.z - step.x), bend)
+	_body.aim(limb[2], limb[3], Vector3(side * 0.4, -0.12 - step.y, -1.0))
 
 
 func phase_changed() -> void:

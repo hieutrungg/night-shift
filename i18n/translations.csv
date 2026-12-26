@@ -124,7 +124,6 @@ WORLD_CARGO_HOLD,Retained cargo,Ô hàng giữ
 WORLD_LONG_ROUTE,Service route,Lối đi vòng
 WORLD_TRANSFER_A,Transfer A,Cửa chuyển hàng A
 WORLD_TRANSFER_B,Transfer B,Cửa chuyển hàng B
-WORLD_FALSE_EXIT,EXIT ↓,LỐI RA ↓
 WORLD_SEAM_CLUE,Check the doorframe for a moving seam,Nhìn đường chỉ động trên khung cửa
 ITEM_BARCODE_READER,Barcode reader,Máy quét mã
 ITEM_BENCH_SCALE,Bench scale,Cân để bàn
@@ -282,7 +281,7 @@ UI_LOG_TELL_TROLLEY,"Counts trips over the handoff line. After enough trips the 
 UI_LOG_TELL_CARGO_JAW,"Watches loot carried over the inspection lane. It turns to the chosen item and taps its jaws on the floor, then lunges and drags the item to the holding bay. Throw a cheap item in as bait.","Theo dõi món hàng được mang qua làn kiểm hàng. Nó quay về món đã chọn, gõ hai càng xuống sàn rồi lao tới và kéo món đó về ô hàng giữ. Ném một món rẻ vào làn để dụ."
 UI_LOG_TELL_SEAM_STALKER,"Clings to one of the two transfer doors: the dark seam on that frame twitches. Opening that door tears the seam and it chases for a short stretch. Check which frame moves, or take the other door.","Bám vào một trong hai cửa chuyển hàng: đường chỉ sẫm trên khung đó giật từng nhịp. Mở đúng cửa đó thì đường chỉ rách và nó đuổi theo một đoạn. Xem khung nào động, hoặc đi cửa còn lại."
 UI_LOG_TELL_PIPE_CRAWLER,Leaves its pipe when the water rises and hunts only crew in the flooded basin. It goes back when the water falls. Wait out the flood on the maintenance deck.,Chui ra khỏi ống khi nước dâng và chỉ săn người đang ở trong lòng bể ngập. Nước rút thì nó quay về. Chờ hết ngập trên sàn bảo trì.
-UI_LOG_TELL_FLOOR_LISTENER,"Blind. Running or landing on yellow-edged steel makes noise. Its eyes turn red, it hisses and cocks its head at the sound, then charges to that spot, not to you. Walk on steel.","Mù. Chạy hoặc tiếp đất trên sàn thép viền vàng sẽ gây tiếng. Mắt nó chuyển đỏ, nó rít lên và nghiêng đầu về phía tiếng động rồi lao tới chỗ đó, không phải tới bạn. Đi bộ trên sàn thép."
+UI_LOG_TELL_FLOOR_LISTENER,"Blind. Running or landing on yellow-edged steel makes noise. It rears up, hisses and jerks its head at the sound, then charges to that spot, not to you. Walk on steel.","Mù. Chạy hoặc tiếp đất trên sàn thép viền vàng sẽ gây tiếng. Nó chồm dậy, rít lên và giật đầu về phía tiếng động rồi lao tới chỗ đó, không phải tới bạn. Đi bộ trên sàn thép."
 UI_LOG_SECTION_MARKS,Sleeve mark,Dấu trên tay áo
 UI_LOG_MARK_NONE,No mark,Không đeo dấu
 UI_LOG_MARK_CONTRACTOR,Contractor,Thợ hợp đồng
@@ -313,7 +312,7 @@ SITE_SUBSTATION_V0_NOTE,The Lamp Moth circles the lit hall lamps. Cross the hall
 SITE_SUBSTATION_V1,Hall blackout,Sảnh mất điện
 SITE_SUBSTATION_V1_NOTE,"Every hall lamp is out, so the hall needs a flashlight, but three extra items wait there.","Mọi đèn sảnh đều tắt nên phải bật đèn pin trong sảnh, nhưng ở đó có thêm ba món hàng."
 UI_LOG_THREAT_LAMP_MOTH,Lamp Moth,Thiêu Thân
-UI_LOG_TELL_LAMP_MOTH,"Circles the lamps. When it sees a lit flashlight, its wing spots glow orange and it buzzes, then it dives at that light. Switch your flashlight off during the buzz to lose it. A placed work light draws it away.","Lượn quanh đèn. Khi thấy đèn pin đang bật, đốm trên cánh nó sáng cam và nó vo ve, rồi lao vào chỗ đèn đó. Tắt đèn pin trong lúc nó vo ve để cắt đuôi. Đèn công trường đặt xuống sẽ dụ nó đi chỗ khác."
+UI_LOG_TELL_LAMP_MOTH,"Circles the lamps. When it sees a lit flashlight, the body it carries lifts its head, its wings turn dull red and it buzzes, then it dives at that light. Switch your flashlight off during the buzz to lose it. A placed work light draws it away.","Lượn quanh đèn. Khi thấy đèn pin đang bật, cái xác nó mang theo ngẩng đầu, cánh nó ửng đỏ và nó vo ve, rồi lao vào chỗ đèn đó. Tắt đèn pin trong lúc nó vo ve để cắt đuôi. Đèn công trường đặt xuống sẽ dụ nó đi chỗ khác."
 WORLD_COLD_STORAGE,Abandoned Cold Storage,Kho lạnh bỏ hoang
 HUD_COLD_STORAGE_BRIEF,Something hangs on the hall's hook rail. It sees anyone standing near the rail. Crouch under it.,Có thứ treo trên ray móc của sảnh. Nó thấy ai đứng thẳng gần ray. Cúi xuống khi đi dưới ray.
 HUD_WORK_ORDER_COLD_STORAGE,Carry a marked compressor south down the packing corridor and load it.,Bê cụm máy nén có dấu theo hành lang đóng gói về phía nam rồi giao hàng.

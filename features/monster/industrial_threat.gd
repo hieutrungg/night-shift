@@ -5,6 +5,10 @@ extends CharacterBody3D
 const ARRIVE_DISTANCE: float = 0.14
 const EYE_HEIGHT: float = 0.58
 const REPLICA_INTERVAL: float = 0.05
+## Every pose makes the lamps around the monster redraw their shadows, so one
+## farther from the camera than this is only posed once per that many frames.
+const FULL_POSE_DISTANCE: float = 16.0
+const FAR_POSE_FRAMES: int = 5
 
 var level: GreyboxLevel
 var round_manager: RoundManager
@@ -91,10 +95,16 @@ func _process(delta: float) -> void:
 	if health.is_defeated():
 		return
 	if not multiplayer.is_server():
-		if _received_pose:
+		if _received_pose and not transform.is_equal_approx(replica):
 			transform = transform.interpolate_with(replica, minf(delta * 18.0, 1.0))
 		elapsed += delta
-	update_pose()
+	if _is_near_camera() or Engine.get_process_frames() % FAR_POSE_FRAMES == 0:
+		update_pose()
+
+
+func _is_near_camera() -> bool:
+	var camera := get_viewport().get_camera_3d()
+	return camera == null or camera.global_position.distance_squared_to(global_position) < FULL_POSE_DISTANCE * FULL_POSE_DISTANCE
 
 
 func publish(next_phase: int, snapped_position: bool = false) -> void:

@@ -30,6 +30,9 @@ const TRUCK_ENGINE_PULSE_HZ: float = 13.0
 const TRUCK_ENGINE_RATTLE_HZ: float = 126.0
 ## The end of a noise loop fades into its start over this time, so it never clicks.
 const LOOP_BLEND_SECONDS: float = 0.5
+const RAIN_SECONDS: float = 6.0
+const DROPS_PER_SECOND: float = 70.0
+const DROP_DECAY: float = 0.994
 const STEP_SECONDS: float = 0.24
 ## Uneven partials: a thin steel plate, not a bell.
 const PLATE_PARTIALS_HZ: Array[float] = [187.0, 412.0, 689.0, 1130.0, 1874.0]
@@ -49,7 +52,7 @@ static func prewarm() -> void:
 
 
 static func _build_all() -> void:
-	var makers: Array[Callable] = [ambience, wind, mannequin_music, truck_engine, death_sting, hanger_rattle,
+	var makers: Array[Callable] = [ambience, wind, rain, mannequin_music, truck_engine, death_sting, hanger_rattle,
 		moth_buzz, listener_hiss, horn, seam_tear, deposit, quota_reached, cargo_knock, thud, beep,
 		step_metal, step_water, drip]
 	for maker in makers:
@@ -136,6 +139,11 @@ static func ambience() -> AudioStream:
 ## Looping. Heard in the lot, outside the building.
 static func wind() -> AudioStream:
 	return _cached(&"wind", _make_wind)
+
+
+## Looping. Steady drizzle on asphalt.
+static func rain() -> AudioStream:
+	return _cached(&"rain", _make_rain)
 
 
 ## Drops the cached streams when the game closes, so nothing is left alive at exit.
@@ -246,6 +254,25 @@ static func _make_wind() -> AudioStreamWAV:
 		# Whole swells per loop (0.1, 0.3 and 0.2 Hz over 10 s).
 		var gust := 0.55 + 0.3 * sin(TAU * 0.1 * t) + 0.15 * sin(TAU * 0.3 * t)
 		samples[index] = low * 1.8 * gust + (high - low) * 0.22 * gust * (0.6 + 0.4 * sin(TAU * 0.2 * t))
+	return _to_wav(_blend_loop(samples), true)
+
+
+## A soft hiss with single drops hitting the ground on top of it.
+static func _make_rain() -> AudioStreamWAV:
+	var rng := _rng()
+	var samples := PackedFloat32Array()
+	samples.resize(int((RAIN_SECONDS + LOOP_BLEND_SECONDS) * MIX_RATE))
+	var low := 0.0
+	var smooth := 0.0
+	var drop := 0.0
+	for index in samples.size():
+		var noise := rng.randf_range(-1.0, 1.0)
+		low += (noise - low) * 0.06
+		smooth += (noise - smooth) * 0.42
+		if rng.randf() < DROPS_PER_SECOND / MIX_RATE:
+			drop = rng.randf_range(0.15, 0.6)
+		drop *= DROP_DECAY
+		samples[index] = (smooth - low) * 0.3 + noise * drop * 0.35
 	return _to_wav(_blend_loop(samples), true)
 
 

@@ -1,7 +1,7 @@
 class_name Acoustics
 extends Node
 ## How the site sounds on this machine only: rooms echo, walls and closed doors
-## muffle what is behind them, and the lot has wind instead of the building's hum.
+## muffle what is behind them, and the lot has wind and rain instead of the building's hum.
 ## Rare far-off noises come from (round time, layout), so every peer hears the
 ## same one at the same moment without any message.
 
@@ -10,6 +10,7 @@ const MUFFLED_BUS: StringName = &"Muffled"
 const SOUND_GROUP: StringName = &"world_sounds"
 const INDOOR_VOLUME_DB: float = -10.0
 const WIND_VOLUME_DB: float = -9.0
+const RAIN_VOLUME_DB: float = -15.0
 const ROOM_WET: float = 0.16
 const LOT_WET: float = 0.02
 ## Seconds to cross between the sound of the lot and of the building.
@@ -26,6 +27,7 @@ var round_manager: RoundManager = null
 
 var _hum: AudioStreamPlayer
 var _wind: AudioStreamPlayer
+var _rain: AudioStreamPlayer
 var _reverb: AudioEffectReverb
 ## 0 in the lot, 1 inside the building.
 var _indoors: float = 0.0
@@ -37,6 +39,7 @@ func _ready() -> void:
 	_reverb = AudioServer.get_bus_effect(AudioServer.get_bus_index(WORLD_BUS), 0) as AudioEffectReverb
 	_hum = _add_loop("Hum", Sfx.ambience())
 	_wind = _add_loop("Wind", Sfx.wind())
+	_rain = _add_loop("Rain", Sfx.rain())
 	_mix()
 	get_tree().node_added.connect(_on_node_added)
 
@@ -95,7 +98,9 @@ func _add_loop(id: String, stream: AudioStream) -> AudioStreamPlayer:
 
 func _mix() -> void:
 	_hum.volume_db = INDOOR_VOLUME_DB + linear_to_db(maxf(_indoors, 0.001))
-	_wind.volume_db = WIND_VOLUME_DB + linear_to_db(maxf(1.0 - _indoors, 0.001))
+	var outdoors := linear_to_db(maxf(1.0 - _indoors, 0.001))
+	_wind.volume_db = WIND_VOLUME_DB + outdoors
+	_rain.volume_db = RAIN_VOLUME_DB + outdoors
 	_reverb.wet = lerpf(LOT_WET, ROOM_WET, _indoors)
 
 

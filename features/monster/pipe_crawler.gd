@@ -9,13 +9,20 @@ const SOLO_SPEED: float = 2.25
 const RETURN_SPEED: float = 3.15
 const CATCH_RANGE: float = 0.92
 const SHORE_MARGIN: float = 0.38
+## Places of the hands and feet beside the body, and the size of one crawling step.
+const HAND_PLACE: Vector3 = Vector3(0.40, 0.06, -0.62)
+const FOOT_PLACE: Vector3 = Vector3(0.36, 0.08, 0.62)
+const STEP_LENGTH: float = 0.34
+const STEP_LIFT: float = 0.14
+const HAIR_STRANDS: int = 16
+## Half the angle left open in front of the face, in radians.
+const HAIR_PARTING: float = 0.42
 
 var water: PumpWaterCycle
 var pipe_mouth: Vector3
 
-var _feet: Array[Node3D] = []
-var _tail: Node3D
-var _eyes: StandardMaterial3D
+var _body: FleshFigure
+var _hair: Node3D
 
 
 func begin_hunt() -> void:
@@ -83,68 +90,76 @@ func _hunt_basin(delta: float) -> void:
 	move_towards(aim, SOLO_SPEED if Net.is_solo else HUNT_SPEED, delta)
 
 
+## A drowned worker on all fours, face hidden behind wet hair.
 func build_rig() -> void:
-	var hide := IndustrialGraphics.textured_material(Color("#354b46"), IndustrialGraphics.Finish.WORKWEAR)
-	var membrane := IndustrialGraphics.material(Color("#526f67"))
-	var bone := IndustrialGraphics.material(Color("#a28d67"))
-	var sockets := IndustrialGraphics.material(Color("#182728"))
-	_eyes = IndustrialGraphics.material(Color("#e8b16a"), 0.60)
-	IndustrialGraphics.ellipsoid(_rig, Vector3(0, 0.34, 0.10), Vector3(0.61, 0.51, 1.16), hide)
-	IndustrialGraphics.ellipsoid(_rig, Vector3(0, 0.38, -0.42), Vector3(0.47, 0.36, 0.60), hide)
-	IndustrialGraphics.ellipsoid(_rig, Vector3(0, 0.31, -0.66), Vector3(0.37, 0.17, 0.39), sockets)
-	IndustrialGraphics.ellipsoid(_rig, Vector3(0, 0.207, -0.65), Vector3(0.31, 0.12, 0.40), membrane)
-	for side: float in [-1.0, 1.0]:
-		IndustrialGraphics.ellipsoid(_rig, Vector3(side * 0.155, 0.487, -0.60), Vector3(0.116, 0.078, 0.121), sockets)
-		IndustrialGraphics.ellipsoid(_rig, Vector3(side * 0.16, 0.486, -0.653), Vector3(0.067, 0.029, 0.039), _eyes)
-		for index in 3:
-			var z := -0.65 - index * 0.063
-			var x := side * (0.142 - index * 0.012)
-			IndustrialGraphics.rod(_rig, Vector3(x, 0.307, z), Vector3(x, 0.247, z - 0.018),
-				0.018, 0.007, bone, 6)
-		for gill in 3:
-			var fin := IndustrialGraphics.box(_rig, Vector3(side * 0.255, 0.40, -0.22 + gill * 0.10),
-				Vector3(0.055, 0.14, 0.032), membrane)
-			fin.rotation.x = -0.33
-		_build_foot(side, -0.34, hide, membrane, bone)
-		_build_foot(side, 0.39, hide, membrane, bone)
-	_tail = Node3D.new()
-	_tail.position = Vector3(0, 0.29, 0.57)
-	_rig.add_child(_tail)
-	IndustrialGraphics.rod(_tail, Vector3.ZERO, Vector3(0, -0.085, 0.59), 0.134, 0.031, hide, 9)
-	IndustrialGraphics.ellipsoid(_tail, Vector3(0, -0.078, 0.54), Vector3(0.10, 0.14, 0.27), membrane)
+	_body = FleshFigure.new()
+	_body.skin = "drowned_skin"
+	_body.face = "face_drowned"
+	_body.tint = Color(0.46, 0.50, 0.50)
+	_body.roughness = 0.28
+	_body.arm_stretch = 1.32
+	_body.leg_stretch = 1.08
+	_body.finger_stretch = 1.5
+	_body.neck_stretch = 1.5
+	_body.jaw_drop = 0.06
+	_rig.add_child(_body)
+	_build_hair()
 	_rig.hide()
 
 
-func _build_foot(side: float, z: float, hide: StandardMaterial3D,
-		membrane: StandardMaterial3D, bone: StandardMaterial3D) -> void:
-	var limb := Node3D.new()
-	limb.position = Vector3(side * 0.23, 0.30, z)
-	_rig.add_child(limb)
-	_feet.append(limb)
-	var knee := Vector3(side * 0.24, 0.015, 0.14)
-	var wrist := Vector3(side * 0.35, -0.24, -0.06)
-	IndustrialGraphics.rod(limb, Vector3.ZERO, knee, 0.098, 0.087, hide)
-	IndustrialGraphics.rod(limb, knee, wrist, 0.083, 0.051, membrane)
-	IndustrialGraphics.ellipsoid(limb, wrist + Vector3(0, -0.013, -0.06), Vector3(0.31, 0.062, 0.26), membrane)
-	for toe in 3:
-		var spread := float(toe - 1) * 0.115
-		var tip := wrist + Vector3(spread, -0.021, -0.228 + absf(spread) * 0.55)
-		IndustrialGraphics.rod(limb, wrist + Vector3(spread * 0.47, 0.0, -0.038), tip, 0.027, 0.009, bone, 7)
+## Strands hang straight down from the scalp whichever way the head turns.
+func _build_hair() -> void:
+	_hair = Node3D.new()
+	_body.add_child(_hair)
+	var wet := IndustrialGraphics.material(Color(0.012, 0.014, 0.013))
+	wet.roughness = 0.55
+	wet.metallic_specular = 0.2
+	wet.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for index in HAIR_STRANDS:
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var angle := side * lerpf(HAIR_PARTING, 2.7, float(index) / (HAIR_STRANDS - 1))
+		var root := Vector3(sin(angle) * 0.085, 0.05, -cos(angle) * 0.10 - 0.01)
+		var across := Vector3(cos(angle), 0.0, sin(angle)) * 0.021
+		var length := 0.24 + 0.09 * sin(index * 2.3)
+		var left := PackedVector3Array()
+		var right := PackedVector3Array()
+		for row in 6:
+			var down := float(row) / 5.0
+			var at := root * (1.0 + 0.25 * sin(down * PI)) + Vector3(sin(index * 1.7 + down * 3.0) * 0.012, 0.0, 0.0)
+			at.y = root.y - length * down
+			left.append(at - across * (1.0 - down * 0.8))
+			right.append(at + across * (1.0 - down * 0.8))
+		IndustrialGraphics.cloth_panel(_hair, left, right, wet)
 
 
 func update_pose() -> void:
 	if phase == State.HIDDEN:
 		return
-	var pace := 9.2 if phase == State.HUNTING else 4.2
-	var bob := sin(elapsed * pace * 2.0) * 0.026
-	_rig.position.y = bob + (-0.20 * (1.0 - clampf(elapsed / 2.5, 0, 1)) if phase == State.EMERGING else 0.0)
-	for index in _feet.size():
-		_feet[index].rotation.x = sin(elapsed * pace + (index % 3) * PI) * 0.34
-	_tail.rotation.y = sin(elapsed * 4.2) * 0.32
+	var hunting := phase == State.HUNTING
+	var pace := elapsed * (1.9 if hunting else 0.8)
+	var rise := clampf(elapsed / 2.5, 0.0, 1.0) if phase == State.EMERGING else 1.0
+	_rig.position.y = -0.2 * (1.0 - rise)
+	var sway := sin(pace * TAU) * 0.10
+	_body.stand(Vector3(sway * 0.25, 0.40, 0.36), Basis(Vector3.UP, sway) * Basis(Vector3.RIGHT, -1.36))
+	_body.turn("spine_02", Vector3.UP, -sway * 1.6)
+	for side: float in [FleshFigure.LEFT, FleshFigure.RIGHT]:
+		var phase_offset := 0.0 if side < 0.0 else 0.5
+		_place_limb(FleshFigure.arm(side), side, HAND_PLACE, pace + phase_offset, Vector3(side, 1.2, 0.35))
+		_place_limb(FleshFigure.leg(side), side, FOOT_PLACE, pace + phase_offset + 0.5, Vector3(side, 0.9, -0.5))
+	# The neck folds back so the face stays on its prey; the head ticks from side to side.
+	_body.turn("neck_01", Vector3.RIGHT, 0.95)
+	_body.turn("Head", Vector3.RIGHT, 0.75)
+	_body.turn("Head", Vector3.BACK, 0.35 + sin(elapsed * 1.7) * 0.2 + (sin(elapsed * 23.0) * 0.05 if hunting else 0.0))
+	_hair.position = _body.joint("Head") + Vector3(0.0, 0.12, -0.05)
+
+
+func _place_limb(limb: PackedStringArray, side: float, place: Vector3, cycle: float, bend: Vector3) -> void:
+	var step := FleshFigure.step(cycle, STEP_LENGTH, STEP_LIFT)
+	_body.plant(limb, Vector3(place.x * side, place.y + step.y, place.z - step.x), bend)
+	_body.aim(limb[2], limb[3], Vector3(side * 0.35, -0.12 - step.y, -1.0))
 
 
 func phase_changed() -> void:
 	_rig.visible = phase != State.HIDDEN
-	_eyes.emission_energy_multiplier = 1.12 if phase == State.HUNTING else 0.49
 	if phase == State.EMERGING:
 		Sfx.play_at(self, Sfx.thud(), global_position, -4.0)

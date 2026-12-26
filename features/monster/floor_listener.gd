@@ -22,20 +22,23 @@ const LANDING_SPEED: float = 1.8
 ## Faster than any worker moves: a respawn or leaving a seat, not a footstep.
 const TELEPORT_SPEED: float = 12.0
 const DOOR_REACH: float = 1.3
-## Stooped height of the body model; doors are 2.2 m.
-const BODY_HEIGHT: float = 1.8
-const EYES_CALM: Color = Color("#7fb6a3")
-const EYES_ALERT: Color = Color("#ff5a3c")
+## Height of its back when it stands up to run; doors are 2.2 m.
+const BODY_HEIGHT: float = 1.6
 
-## Body pose per state: thigh swing, stride rate, forward lean, arm reach, head nod.
+## Body pose per state: hip height, forward lean, steps per second, stride length,
+## how far the hands lift off the floor, head roll and how far the face looks up.
 const GAITS: Dictionary[int, Dictionary] = {
-	State.DORMANT: {"stride": 0.0, "rate": 1.0, "lean": 0.75, "reach": 0.0, "nod": 0.55},
-	State.LISTENING: {"stride": 0.0, "rate": 1.0, "lean": 0.3, "reach": 0.0, "nod": 0.1},
-	State.TURNING: {"stride": 0.0, "rate": 1.0, "lean": 0.15, "reach": 0.2, "nod": -0.1},
-	State.CHARGING: {"stride": 0.75, "rate": 12.5, "lean": 0.45, "reach": 1.0, "nod": -0.25},
-	State.SEARCHING: {"stride": 0.2, "rate": 5.0, "lean": 0.35, "reach": 0.4, "nod": 0.2},
-	State.RETURNING: {"stride": 0.35, "rate": 5.5, "lean": 0.4, "reach": 0.0, "nod": 0.3},
+	State.DORMANT: {"hips": 0.42, "lean": 1.35, "rate": 0.0, "stride": 0.0, "hands": 0.0, "roll": 1.25, "nod": 0.25},
+	State.LISTENING: {"hips": 0.50, "lean": 1.25, "rate": 0.0, "stride": 0.0, "hands": 0.0, "roll": 1.3, "nod": 0.45},
+	State.TURNING: {"hips": 0.80, "lean": 0.55, "rate": 0.0, "stride": 0.0, "hands": 1.0, "roll": 0.7, "nod": 0.5},
+	State.CHARGING: {"hips": 0.82, "lean": 1.12, "rate": 2.7, "stride": 1.15, "hands": 0.0, "roll": 0.2, "nod": 1.05},
+	State.SEARCHING: {"hips": 0.68, "lean": 1.15, "rate": 0.9, "stride": 0.35, "hands": 0.0, "roll": 0.9, "nod": 0.8},
+	State.RETURNING: {"hips": 0.66, "lean": 1.2, "rate": 1.1, "stride": 0.5, "hands": 0.0, "roll": 0.5, "nod": 0.7},
 }
+const STEP_LIFT: float = 0.16
+const HAND_PLACE: Vector3 = Vector3(0.33, 0.05, -0.66)
+const HAND_RAISED: Vector3 = Vector3(0.36, 0.95, -0.62)
+const FOOT_PLACE: Vector3 = Vector3(0.23, 0.09, 0.22)
 
 class Trace:
 	var start: Vector3
@@ -51,8 +54,9 @@ var _target: Vector3
 var _path: PackedVector3Array = []
 var _path_index: int = 0
 var _traces: Dictionary[int, Trace] = {}
-var _body: ListenerBody
-var _eyes: StandardMaterial3D
+var _body: FleshFigure
+## The pose being shown; it eases towards the state's gait.
+var _shown: Dictionary[String, float] = {}
 
 
 func is_noisy_floor(at: Vector3) -> bool:
@@ -122,7 +126,7 @@ func can_be_struck() -> bool:
 
 
 func melee_targets() -> Array[Vector3]:
-	return [Vector3(0, 1.05, 0), Vector3(0, 1.55, -0.15)]
+	return [Vector3(0, 0.65, 0), Vector3(0, 1.1, -0.35)]
 
 
 func _alert(noise: Vector3) -> void:
@@ -199,34 +203,63 @@ func _turn_towards(at: Vector3, delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, atan2(-offset.x, -offset.z), minf(delta * TURN_RATE, 1.0))
 
 
+## Starved, blind and long-armed; it rests with one ear against the floor.
 func build_rig() -> void:
-	_body = ListenerBody.new()
+	_body = FleshFigure.new()
+	_body.skin = "scarred_skin"
+	_body.face = "face_blind"
+	_body.tint = Color(0.50, 0.46, 0.44)
+	_body.roughness = 0.62
+	_body.size = 1.06
+	_body.thinness = 1.2
+	_body.arm_stretch = 1.45
+	_body.leg_stretch = 1.12
+	_body.finger_stretch = 1.7
+	_body.neck_stretch = 1.7
+	_body.jaw_drop = 0.03
 	_rig.add_child(_body)
-	_eyes = _body.eyes
 
 
 func update_pose() -> void:
 	var gait: Dictionary = GAITS[phase]
-	var lean: float = gait["lean"]
-	var reach: float = gait["reach"]
-	var nod: float = gait["nod"]
-	_body.stride = gait["stride"]
-	_body.stride_rate = gait["rate"]
-	_body.lean = lerpf(_body.lean, lean, 0.12)
-	_body.reach = lerpf(_body.reach, reach, 0.12)
-	_body.head_nod = lerpf(_body.head_nod, nod, 0.12)
+	for key: String in gait:
+		var goal: float = gait[key]
+		var shown: float = _shown.get(key, goal)
+		_shown[key] = lerpf(shown, goal, 0.16)
+	var rate: float = gait["rate"]
+	var pace := elapsed * rate
+	var breath := sin(elapsed * 1.4) * 0.012
+	var bound := sin(pace * TAU) * 0.07 * _shown["stride"]
+	_body.stand(Vector3(0.0, _shown["hips"] + breath + bound, 0.28), Basis(Vector3.RIGHT, -_shown["lean"]))
+	for side: float in [FleshFigure.LEFT, FleshFigure.RIGHT]:
+		# Hands land almost together, then the feet: a gallop, not a walk.
+		var offset := 0.0 if side < 0.0 else (0.16 if phase == State.CHARGING else 0.5)
+		_place_limb(FleshFigure.leg(side), side, FOOT_PLACE, pace + offset + 0.5, Vector3(side * 0.7, 0.4, -1.0))
+		var hand := HAND_PLACE.lerp(HAND_RAISED, _shown["hands"])
+		_place_limb(FleshFigure.arm(side), side, hand, pace + offset, Vector3(side, 0.9, 0.5))
+	_turn_head()
+
+
+func _place_limb(limb: PackedStringArray, side: float, place: Vector3, cycle: float, bend: Vector3) -> void:
+	var step := FleshFigure.step(cycle, _shown["stride"], STEP_LIFT)
+	if is_zero_approx(_shown["stride"]):
+		step = Vector2.ZERO
+	_body.plant(limb, Vector3(place.x * side, place.y + step.y, place.z - step.x), bend)
+	_body.aim(limb[2], limb[3], Vector3(side * 0.3, -0.1 - step.y + _shown["hands"] * 0.4, -1.0))
+
+
+func _turn_head() -> void:
+	var roll := _shown["roll"]
 	if phase == State.TURNING:
 		# Cocks its head at the noise in small jerks before it charges.
-		_body.head_tilt = 0.45 + sin(elapsed * 22.0) * 0.08
-	else:
-		_body.head_tilt = lerpf(_body.head_tilt, 0.0, 0.1)
-	_body.pose(elapsed)
+		roll += snappedf(sin(elapsed * 9.0) * 0.35, 0.17)
+	elif phase == State.SEARCHING:
+		roll *= sin(elapsed * 2.6)
+	_body.turn("neck_01", Vector3.RIGHT, _shown["nod"] * 0.6)
+	_body.turn("Head", Vector3.RIGHT, _shown["nod"] * 0.4)
+	_body.turn("Head", Vector3.BACK, roll)
 
 
 func phase_changed() -> void:
-	var alert := phase == State.TURNING or phase == State.CHARGING
-	_eyes.albedo_color = EYES_ALERT if alert else EYES_CALM
-	_eyes.emission = _eyes.albedo_color
-	_eyes.emission_energy_multiplier = 1.6 if alert else (0.1 if phase == State.DORMANT else 0.5)
 	if phase == State.TURNING:
 		Sfx.play_at(self, Sfx.listener_hiss(), global_position + Vector3.UP * 0.5, 2.0)

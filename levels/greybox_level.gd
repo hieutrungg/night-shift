@@ -67,8 +67,10 @@ const FLOOR_TEXTURE: String = "Tiles140"
 const FLOOR_TILE_M: float = 2.0
 const CEILING_TEXTURE: String = "OfficeCeiling001"
 const CEILING_TILE_M: float = 2.0
-const GROUND_TEXTURE: String = "Asphalt031"
-const GROUND_TILE_M: float = 4.0
+const GROUND_TEXTURE: String = "wet_asphalt"
+const GROUND_TILE_M: float = 3.2
+const GROUND_TINT: Color = Color(1.15, 1.2, 1.28)
+const GROUND_BUMP: float = 0.55
 ## Indoor floor is a visual layer just above the ground collider.
 const FLOOR_LIFT: float = 0.005
 const FLOOR_THICKNESS: float = 0.01
@@ -481,7 +483,8 @@ func _create_materials() -> void:
 		_facade_material = IndustrialGraphics.surface(_style.facade, SiteStyle.WALL_TILE_M, _style.facade_tint, true)
 		# One image covers the taller outside face, from the ground to the roof edge.
 		_facade_material.uv1_scale.y = 1.0 / (WALL_HEIGHT + CEILING_THICKNESS)
-	_ground_material = _make_textured_material(GROUND_TEXTURE, GROUND_TILE_M, Color(0.8, 0.8, 0.8))
+	_ground_material = IndustrialGraphics.surface(GROUND_TEXTURE, GROUND_TILE_M, GROUND_TINT, true)
+	_ground_material.normal_scale = GROUND_BUMP
 
 
 func _make_material(color: Color) -> StandardMaterial3D:
@@ -666,7 +669,7 @@ func _add_moon() -> void:
 	var moon := DirectionalLight3D.new()
 	moon.name = "Moon"
 	moon.rotation_degrees = Vector3(-55.0, 30.0, 0.0)
-	moon.light_color = Color(0.55, 0.65, 0.9)
+	moon.light_color = Color(0.60, 0.67, 0.80)
 	moon.light_energy = 0.24
 	moon.shadow_enabled = true
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -1296,6 +1299,12 @@ func _build_exterior() -> void:
 	exterior.build(_get_sign_key())
 	for light in exterior.lights:
 		_register_light(light)
+	var rain := Rain.new()
+	rain.name = "Rain"
+	rain.rows = _rows
+	rain.outdoor_chars = OUTDOOR_CHARS
+	rain.van = _van
+	add_child(rain)
 
 
 ## Last, so it can keep clear of whatever the site hung on its walls.

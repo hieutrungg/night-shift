@@ -3,7 +3,8 @@ extends Node3D
 ## The lamp moth's visible body: The Watt Institution's scan of a death's-head
 ## hawk moth (CC BY), scaled up. The scan rests with its wings folded, so it is
 ## cut once into a body and two wings that hinge along the body to beat.
-## Model space: it faces -Z, its right wing is on +X.
+## Model space: it faces -Z, its right wing is on +X. It carries a burnt body
+## by the neck, which wakes when the moth has seen a light.
 
 const MODEL: PackedScene = preload("res://assets/models/deaths_head_moth/deaths_head_moth.glb")
 ## Head to wing tips, in metres.
@@ -14,8 +15,12 @@ const FACING_TURN: float = -PI * 0.5
 const BODY_HALF_WIDTH: float = 0.06
 ## The head and thorax at the front never move with the wings.
 const FRONT_SHARE: float = 0.22
-const GLOW_COLOR: Color = Color("#ff7a1f")
-const GLOW_ENERGY: float = 0.7
+const GLOW_COLOR: Color = Color("#c8401c")
+const GLOW_ENERGY: float = 0.09
+const WING_TINT: Color = Color(0.30, 0.26, 0.24)
+## Where the neck of the carried body hangs, and from there to its hips.
+const GRIP: Vector3 = Vector3(0.0, -0.31, -0.36)
+const NECK_TO_HIPS: float = 0.60
 ## How far the folded wings sweep forward and out when it spreads them.
 const SWEEP: float = 1.25
 
@@ -27,6 +32,9 @@ var flap_rate: float = 0.0
 var flap_size: float = 0.0
 var glow: float = 0.0
 var cling: float = 0.0
+## The carried body: how far it trails behind in radians, and how awake it is (0 limp).
+var trail: float = 0.0
+var wake: float = 0.0
 
 ## Body, left wing and right wing meshes, cut once and shared by every moth.
 static var _parts: Array[ArrayMesh] = []
@@ -37,6 +45,7 @@ var _roll: Node3D
 var _flaps: Dictionary[float, Node3D] = {}
 var _sweeps: Dictionary[float, Node3D] = {}
 var _skin: StandardMaterial3D
+var _carried: FleshFigure
 
 
 func _ready() -> void:
@@ -45,8 +54,10 @@ func _ready() -> void:
 	_roll = Node3D.new()
 	add_child(_roll)
 	_skin = (_parts[0].surface_get_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
+	_skin.albedo_color = WING_TINT
 	_skin.emission_enabled = true
 	_skin.emission = GLOW_COLOR
+	_skin.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	_skin.emission_texture = _skin.albedo_texture
 	_add_part(_roll, _parts[0], Vector3.ZERO)
 	for side: float in [-1.0, 1.0]:
@@ -58,6 +69,8 @@ func _ready() -> void:
 		_add_part(sweep, _parts[1 if side < 0.0 else 2], -flap.position)
 		_flaps[side] = flap
 		_sweeps[side] = sweep
+	_carried = _new_carried()
+	add_child(_carried)
 	pose(0.0)
 
 
@@ -71,6 +84,42 @@ func pose(elapsed: float) -> void:
 		_flaps[side].rotation.z = side * (beat + glow * 0.2)
 	_roll.rotation.z = cling * PI
 	_skin.emission_energy_multiplier = glow * GLOW_ENERGY
+	_pose_carried(elapsed)
+
+
+func _new_carried() -> FleshFigure:
+	var figure := FleshFigure.new()
+	figure.skin = "scarred_skin"
+	figure.face = "face_drowned"
+	figure.tint = Color(0.34, 0.29, 0.27)
+	figure.size = 0.92
+	figure.thinness = 1.25
+	figure.arm_stretch = 1.35
+	figure.finger_stretch = 1.6
+	figure.neck_stretch = 1.6
+	figure.jaw_drop = 0.05
+	return figure
+
+
+## Limp limbs swing with the wings; awake, the head snaps up and the arms reach.
+func _pose_carried(elapsed: float) -> void:
+	var swing := sin(elapsed * 2.1) * 0.08
+	var lie := Basis(Vector3.RIGHT, -trail) * Basis(Vector3.BACK, swing)
+	_carried.stand(GRIP - lie.y * NECK_TO_HIPS, lie)
+	for side: float in [FleshFigure.LEFT, FleshFigure.RIGHT]:
+		var drift := sin(elapsed * 1.7 + side) * 0.12
+		var hang := lie * Vector3(side * 0.10, -1.0, drift)
+		var leg := FleshFigure.leg(side)
+		_carried.aim(leg[0], leg[1], hang)
+		_carried.aim(leg[1], leg[2], lie * Vector3(0.0, -1.0, 0.35 + drift))
+		_carried.aim(leg[2], leg[3], lie * Vector3(0.0, -1.0, -0.4))
+		var reach := Vector3(side * 0.35, -0.35, -1.0) + Vector3.UP * sin(elapsed * 13.0 + side) * 0.06
+		var stretch := hang.lerp(reach, wake)
+		var arm := FleshFigure.arm(side)
+		_carried.aim(arm[0], arm[1], stretch)
+		_carried.aim(arm[1], arm[2], stretch + Vector3(-side * 0.15, 0.1, -0.1) * wake)
+	_carried.turn("Head", Vector3.RIGHT, lerpf(-0.9, trail + 0.15, wake))
+	_carried.turn("Head", Vector3.BACK, lerpf(0.7, 0.35, wake))
 
 
 func _add_part(parent: Node3D, mesh: ArrayMesh, offset: Vector3) -> void:

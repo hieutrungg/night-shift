@@ -26,14 +26,14 @@ const SIGHT_HEIGHT: float = 1.8
 const BODY_HEIGHT: float = 1.9
 const TURN_RATE: float = 6.0
 
-## Flight height of the body per state, and how it holds its wings.
+## Flight height of the body per state, how it holds its wings and what it carries.
 const POSES: Dictionary[int, Dictionary] = {
-	State.DORMANT: {"height": 2.62, "spread": 0.0, "rate": 0.0, "size": 0.0, "glow": 0.0, "cling": 1.0},
-	State.DRIFTING: {"height": 2.15, "spread": 0.75, "rate": 2.2, "size": 0.45, "glow": 0.15, "cling": 0.0},
-	State.LURED: {"height": 1.75, "spread": 0.8, "rate": 3.2, "size": 0.5, "glow": 0.35, "cling": 0.0},
-	State.NOTICING: {"height": 2.05, "spread": 1.0, "rate": 9.0, "size": 0.18, "glow": 1.0, "cling": 0.0},
-	State.DIVING: {"height": 1.35, "spread": 0.55, "rate": 7.0, "size": 0.55, "glow": 1.0, "cling": 0.0},
-	State.SEARCHING: {"height": 1.6, "spread": 0.85, "rate": 4.0, "size": 0.5, "glow": 0.6, "cling": 0.0},
+	State.DORMANT: {"height": 2.62, "spread": 0.0, "rate": 0.0, "size": 0.0, "glow": 0.0, "cling": 1.0, "trail": 0.0, "wake": 0.0},
+	State.DRIFTING: {"height": 2.15, "spread": 0.75, "rate": 2.2, "size": 0.45, "glow": 0.15, "cling": 0.0, "trail": 0.25, "wake": 0.0},
+	State.LURED: {"height": 1.75, "spread": 0.8, "rate": 3.2, "size": 0.5, "glow": 0.35, "cling": 0.0, "trail": 0.5, "wake": 0.0},
+	State.NOTICING: {"height": 2.05, "spread": 1.0, "rate": 9.0, "size": 0.18, "glow": 1.0, "cling": 0.0, "trail": 0.1, "wake": 1.0},
+	State.DIVING: {"height": 1.35, "spread": 0.55, "rate": 7.0, "size": 0.55, "glow": 1.0, "cling": 0.0, "trail": 1.15, "wake": 1.0},
+	State.SEARCHING: {"height": 1.6, "spread": 0.85, "rate": 4.0, "size": 0.5, "glow": 0.6, "cling": 0.0, "trail": 0.6, "wake": 0.5},
 }
 
 var den: Vector3
@@ -299,11 +299,16 @@ func update_pose() -> void:
 	var spread: float = target["spread"]
 	var glow: float = target["glow"]
 	var cling: float = target["cling"]
+	var trail: float = target["trail"]
+	var wake: float = target["wake"]
 	var bob := 0.0 if phase == State.DORMANT else sin(elapsed * 2.7) * 0.07
 	_rig.position.y = lerpf(_rig.position.y, height + bob, 0.08)
 	_body.spread = lerpf(_body.spread, spread, 0.12)
 	_body.glow = lerpf(_body.glow, glow, 0.15)
 	_body.cling = lerpf(_body.cling, cling, 0.1)
+	_body.trail = lerpf(_body.trail, trail, 0.08)
+	# The body wakes in one jerk, not a fade.
+	_body.wake = lerpf(_body.wake, wake, 0.35)
 	_body.flap_rate = target["rate"]
 	_body.flap_size = target["size"]
 	# Dives lean nose-down; the rest of the time it hangs level.

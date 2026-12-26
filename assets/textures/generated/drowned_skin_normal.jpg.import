@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b67rrbclnhg0i"
-path="res://.godot/imported/alien_creature_0.jpg-da9eceaafe46933db54864ea6ac78f72.ctex"
+uid="uid://kwjmy51jea7o"
+path="res://.godot/imported/drowned_skin_normal.jpg-13fee9af338f32cf0e037111fdab1d2d.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "3c468e5586e8053865378f44075c299a"
 }
 
 [deps]
 
-source_file="res://assets/models/alien_creature/alien_creature_0.jpg"
-dest_files=["res://.godot/imported/alien_creature_0.jpg-da9eceaafe46933db54864ea6ac78f72.ctex"]
+source_file="res://assets/textures/generated/drowned_skin_normal.jpg"
+dest_files=["res://.godot/imported/drowned_skin_normal.jpg-13fee9af338f32cf0e037111fdab1d2d.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

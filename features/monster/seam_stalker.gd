@@ -17,6 +17,15 @@ const PATH_REFRESH_SEC: float = 0.2
 const CLOSE_CLEARANCE: Vector2 = Vector2(0.88, 1.02)
 const TRANSFER_HALF_WIDTH: float = 0.42
 const TRANSFER_HALF_DEPTH: float = 0.44
+const BODY_SIZE: float = 1.13
+const HIP_HEIGHT: float = 1.10
+## Second pair of arms, relative to the first.
+const EXTRA_DROP: float = 0.27
+## Where the four hands hold the door frame: half the opening and a height per pair.
+const FRAME_GRIP: float = 0.46
+const GRIP_HEIGHTS: Array[float] = [2.04, 0.68]
+const STRIDE: float = 0.75
+const STRIDE_LIFT: float = 0.22
 
 var doors: Array[Door] = []
 var anchors: Array[Vector3] = []
@@ -25,10 +34,10 @@ var _closes_in: Array[float] = [0.0, 0.0]
 var _target_id: int = 0
 var _next_path: float = 0.0
 var _agent: NavigationAgent3D
-var _arms: Array[Node3D] = []
+var _body: FleshFigure
+## Same body, arms only: the second pair.
+var _extra: FleshFigure
 var _seam: Node3D
-var _thread: StandardMaterial3D
-var _false_sign: Node3D
 
 
 func _ready() -> void:
@@ -166,98 +175,109 @@ func _near_gate(point: Vector3, center: Vector3) -> bool:
 	return absf(point.x - center.x) <= CLOSE_CLEARANCE.x and absf(point.z - center.z) <= CLOSE_CLEARANCE.y
 
 
+## A sewn-up body with four arms, far too tall for the door it hangs in.
 func build_rig() -> void:
-	var cloth := IndustrialGraphics.textured_material(Color(0.39, 0.42, 0.39), IndustrialGraphics.Finish.TEXTILE)
-	var lining := IndustrialGraphics.textured_material(Color(0.27, 0.29, 0.27), IndustrialGraphics.Finish.TEXTILE)
-	var bone := IndustrialGraphics.material(Color(0.62, 0.55, 0.43))
-	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
-	lining.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_thread = IndustrialGraphics.material(Color(1.0, 0.35, 0.21), 0.44)
-	_build_coat(cloth, lining)
+	_body = _new_figure()
+	_extra = _new_figure()
+	_extra.only_arms = true
+	_rig.add_child(_body)
+	_rig.add_child(_extra)
 	_build_seam()
-	for side: float in [-1.0, 1.0]:
-		for height: float in [0.78, 1.61]:
-			_arms.append(_build_arm(side, height, lining, bone))
-	_build_sign(bone)
 
 
-func _build_coat(cloth: StandardMaterial3D, lining: StandardMaterial3D) -> void:
-	IndustrialGraphics.ellipsoid(_rig, Vector3(0.0, 1.25, 0.015), Vector3(0.45, 1.34, 0.32), lining)
-	IndustrialGraphics.ellipsoid(_rig, Vector3(0.0, 1.92, 0.02), Vector3(0.36, 0.40, 0.31), cloth)
-	var void_surface := IndustrialGraphics.material(Color(0.035, 0.042, 0.035))
-	IndustrialGraphics.ellipsoid(_rig, Vector3(0.0, 1.9, -0.116), Vector3(0.21, 0.23, 0.07), void_surface)
-	for index in 7:
-		var left := PackedVector3Array()
-		var right := PackedVector3Array()
-		var fold := (index - 3) * 0.079
-		var edge := absf(float(index - 3)) * 0.019
-		for row in 6:
-			var fraction := float(row) / 5.0
-			var hem := 0.14 + sin(index * 2.9) * 0.13
-			var y := lerpf(1.86 - edge, hem, fraction)
-			var x := fold * lerpf(0.73, 1.48, fraction)
-			var z := -0.14 + edge + sin(fraction * 9.0 + index * 1.3) * 0.052
-			left.append(Vector3(x - 0.057, y, z + 0.048))
-			right.append(Vector3(x + 0.057, y - fraction * 0.076, z - 0.021))
-		IndustrialGraphics.cloth_panel(_rig, left, right, lining if index % 3 == 0 else cloth)
+func _new_figure() -> FleshFigure:
+	var figure := FleshFigure.new()
+	figure.skin = "stitched_hide"
+	figure.face = "face_sewn"
+	figure.tint = Color(0.50, 0.47, 0.43)
+	figure.roughness = 0.85
+	figure.size = BODY_SIZE
+	figure.thinness = 1.3
+	figure.arm_stretch = 1.4
+	figure.leg_stretch = 1.12
+	figure.finger_stretch = 1.9
+	figure.neck_stretch = 1.4
+	figure.jaw_drop = 0.02
+	return figure
 
 
+## The clue: dark stitches on the frame beside it that jerk while it holds the door.
 func _build_seam() -> void:
+	var thread := IndustrialGraphics.material(Color(0.10, 0.018, 0.014))
 	_seam = Node3D.new()
 	_seam.name = "MovingSeam"
 	_rig.add_child(_seam)
-	for index in 16:
-		var position_on_coat := Vector3(sin(index * 0.84) * 0.034, 0.24 + index * 0.103, -0.204)
-		var diagonal := Vector3(0.028, 0.028 if index % 2 == 0 else -0.028, -0.005)
-		IndustrialGraphics.rod(_seam, position_on_coat - diagonal, position_on_coat + diagonal, 0.007, 0.006, _thread, 6)
-
-
-func _build_arm(side: float, height: float, cloth: StandardMaterial3D, bone: StandardMaterial3D) -> Node3D:
-	var joint := Node3D.new()
-	joint.name = "Arm%d" % _arms.size()
-	joint.position = Vector3(side * 0.18, height, 0.01)
-	_rig.add_child(joint)
-	var elbow := Vector3(side * 0.21, -0.27, 0.035)
-	var wrist := Vector3(side * 0.15, -0.53, -0.11)
-	IndustrialGraphics.ellipsoid(joint, Vector3.ZERO, Vector3(0.16, 0.19, 0.14), cloth)
-	IndustrialGraphics.rod(joint, Vector3.ZERO, elbow, 0.098, 0.058, cloth, 9)
-	IndustrialGraphics.rod(joint, elbow, wrist, 0.055, 0.036, cloth, 9)
-	IndustrialGraphics.ellipsoid(joint, wrist, Vector3(0.115, 0.11, 0.075), bone)
-	for index in 3:
-		var start := wrist + Vector3((index - 1.0) * 0.037, -0.025, -0.003)
-		var end := start + Vector3(side * 0.042, -0.105 - index * 0.01, -0.042)
-		IndustrialGraphics.rod(joint, start, end, 0.019, 0.01, bone, 6)
-	return joint
-
-
-func _build_sign(bone: StandardMaterial3D) -> void:
-	_false_sign = Node3D.new()
-	_false_sign.name = "FalseSign"
-	_false_sign.position = Vector3(0.12, 1.60, -0.195)
-	_false_sign.rotation.z = -0.08
-	_rig.add_child(_false_sign)
-	var bezel := IndustrialGraphics.material(Color(0.16, 0.19, 0.16))
-	var green := IndustrialGraphics.material(Color(0.095, 0.36, 0.25), 0.49)
-	IndustrialGraphics.box(_false_sign, Vector3.ZERO, Vector3(0.84, 0.30, 0.072), bezel)
-	IndustrialGraphics.box(_false_sign, Vector3(0.0, 0.0, -0.037), Vector3(0.78, 0.24, 0.017), green)
-	var label := IndustrialGraphics.sign(_false_sign, Vector3(0.0, 0.0, -0.051), "WORLD_FALSE_EXIT", PI)
-	label.modulate = Color(0.9, 1.0, 0.82)
-	for index in 3:
-		var grip := Vector3(0.31 + 0.03 * index, 0.11, -0.06)
-		IndustrialGraphics.rod(_false_sign, grip, grip - Vector3(0.0, 0.1, 0.0), 0.018, 0.021, bone, 6)
+	for side: float in [-1.0, 1.0]:
+		for index in 18:
+			var at := Vector3(side * (0.53 + sin(index * 0.84) * 0.02), 0.2 + index * 0.112, -0.15)
+			var slant := Vector3(0.04, 0.03 if index % 2 == 0 else -0.03, 0.0)
+			IndustrialGraphics.rod(_seam, at - slant, at + slant, 0.008, 0.008, thread, 5)
 
 
 func update_pose() -> void:
-	var latched := phase in [State.LATCHED, State.DORMANT]
 	var active := phase in [State.CHASING, State.RETURNING]
-	_false_sign.visible = phase in [State.LATCHED, State.WARNING]
-	_rig.scale = Vector3(0.58, 1.0, 0.74) if latched else Vector3.ONE
-	_rig.rotation.x = 0.62 if active else 0.0
-	_seam.position.x = sin(elapsed * (15.0 if phase == State.WARNING else 3.0)) * 0.027
-	_thread.emission_energy_multiplier = 0.42 + absf(sin(elapsed * 13.0)) * 1.4 if phase == State.WARNING else 0.44
-	for index in _arms.size():
-		var side := -1.0 if index < 2 else 1.0
-		_arms[index].rotation.z = side * (0.95 + sin(elapsed * 15.0 + index) * 0.27) if active else side * 0.08
+	_seam.visible = not active
+	# Still, then one hard twitch: easier to miss than a steady wave, worse once noticed.
+	var beat := fposmod(elapsed, 1.6 if phase != State.WARNING else 0.22)
+	_seam.position.y = sin(beat * 70.0) * 0.018 * exp(-beat * 9.0)
+	if active:
+		_pose_run()
+	else:
+		_pose_latched()
+
+
+func _pose_latched() -> void:
+	var warning := phase == State.WARNING
+	var shiver := sin(elapsed * 47.0) * 0.02 if warning else 0.0
+	var hips := Vector3(shiver, HIP_HEIGHT - 0.14, 0.10)
+	_body.stand(hips, Basis(Vector3.RIGHT, 0.06))
+	_extra.stand(hips + Vector3.DOWN * EXTRA_DROP, Basis(Vector3.RIGHT, 0.06))
+	for side: float in [FleshFigure.LEFT, FleshFigure.RIGHT]:
+		var leg := FleshFigure.leg(side)
+		_body.plant(leg, Vector3(side * 0.16, 0.10, 0.06), Vector3(side * 0.3, 0.0, -1.0))
+		_body.aim(leg[2], leg[3], Vector3(side * 0.3, -0.35, -1.0))
+		_grip(_body, side, GRIP_HEIGHTS[0], Vector3(side, 0.0, 0.4))
+		_grip(_extra, side, GRIP_HEIGHTS[1], Vector3(side, 0.3, 0.6))
+	# Asleep it hangs its head; woken, the head snaps up at whoever touched the door.
+	_body.turn("neck_01", Vector3.RIGHT, 0.1 if warning else -0.45)
+	_body.turn("Head", Vector3.BACK, 0.95 if warning else 0.35)
+	_body.turn("Head", Vector3.RIGHT, shiver * 4.0 - (0.0 if warning else 0.25))
+
+
+## Long fingers folded around the edge of the door frame.
+func _grip(figure: FleshFigure, side: float, height: float, bend: Vector3) -> void:
+	var limb := FleshFigure.arm(side)
+	figure.plant(limb, Vector3(side * (FRAME_GRIP - 0.05), height, -0.10), bend)
+	# The hand goes on past the edge, along the arm.
+	var upwards := signf(height - 1.4)
+	figure.aim(limb[2], limb[3], Vector3(side * 0.75, upwards * 0.65, -0.25))
+	figure.curl(side, Vector3.BACK, -side * upwards * 0.3)
+
+
+func _pose_run() -> void:
+	var pace := elapsed * (1.75 if phase == State.CHASING else 1.0)
+	var hips := Vector3(0.0, HIP_HEIGHT - 0.16 + absf(sin(pace * TAU)) * 0.05, 0.22)
+	var lean := Basis(Vector3.RIGHT, -0.75)
+	_body.stand(hips, lean)
+	_extra.stand(hips - lean.y * EXTRA_DROP, lean)
+	for side: float in [FleshFigure.LEFT, FleshFigure.RIGHT]:
+		var offset := 0.0 if side < 0.0 else 0.5
+		var step := FleshFigure.step(pace + offset, STRIDE, STRIDE_LIFT)
+		var leg := FleshFigure.leg(side)
+		_body.plant(leg, Vector3(side * 0.13, 0.10 + step.y, 0.12 - step.x), Vector3(side * 0.2, 0.2, -1.0))
+		_body.aim(leg[2], leg[3], Vector3(0.0, -0.25 - step.y, -1.0))
+		var claw := sin(elapsed * 11.0 + side * 1.3) * 0.12
+		_reach(_body, side, Vector3(side * 0.34, 1.45 + claw, -1.05), Vector3(side, 0.7, 0.0))
+		_reach(_extra, side, Vector3(side * 0.50, 0.78 - claw, -0.72), Vector3(side, 0.2, 0.6))
+	_body.turn("neck_01", Vector3.RIGHT, 0.55)
+	_body.turn("Head", Vector3.BACK, 0.6 + sin(elapsed * 19.0) * 0.08)
+
+
+func _reach(figure: FleshFigure, side: float, target: Vector3, bend: Vector3) -> void:
+	var limb := FleshFigure.arm(side)
+	figure.plant(limb, target, bend)
+	figure.aim(limb[2], limb[3], Vector3(-side * 0.15, 0.25, -1.0))
+	figure.curl(side, Vector3.RIGHT, -0.25)
 
 
 func phase_changed() -> void:

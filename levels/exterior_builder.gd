@@ -30,6 +30,8 @@ const ENTRANCE_LIGHT_RANGE: float = 6.0
 const SIGN_HEIGHT: float = 3.32
 const SIGN_FONT_SIZE: int = 72
 const SIGN_PIXEL_SIZE: float = 0.005
+## Steel board behind the name, wide enough for the longest one.
+const SIGN_BOARD: Vector3 = Vector3(4.6, 0.72, 0.1)
 const FENCE_HEIGHT: float = 2.2
 const FENCE_POST_EVERY: float = 2.5
 const FENCE_POST_SIZE: float = 0.08
@@ -92,6 +94,7 @@ func _create_materials(plaster: BaseMaterial3D) -> void:
 	plinth.albedo_color = Color(0.22, 0.21, 0.2)
 	_materials["plinth"] = plinth
 	_materials["glass"] = _plain(Color(0.02, 0.025, 0.035), 0.08, 0.4)
+	_materials["sign"] = IndustrialGraphics.surface("chipped_paint", 2.0, Color(0.10, 0.12, 0.11))
 	_materials["wood"] = _plain(Color(0.28, 0.2, 0.13), 0.9, 0.0)
 	_materials["metal"] = _plain(Color(0.32, 0.33, 0.35), 0.55, 0.7)
 	_materials["mesh"] = _chain_link_material()
@@ -231,6 +234,8 @@ func _build_entrance(surface: Vector3, normal: Vector3, along: Vector3, sign_key
 	lamp.shadow_enabled = true
 	_parent.add_child(lamp)
 	lights.append(lamp)
+	var board := along * SIGN_BOARD.x + Vector3.UP * SIGN_BOARD.y + normal.abs() * SIGN_BOARD.z
+	_visual_box(surface + normal * 0.5 + Vector3.UP * SIGN_HEIGHT, board, _materials["sign"])
 	var sign := Label3D.new()
 	sign.text = sign_key
 	sign.font_size = SIGN_FONT_SIZE

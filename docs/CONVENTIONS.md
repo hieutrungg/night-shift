@@ -182,6 +182,8 @@ Thêm:
 - Kênh âm thanh (`core/audio_buses.tres`): `World` có tiếng vang, `Muffled` là tiếng bị tường hoặc cửa đóng chắn. `Acoustics` (`levels/acoustics.gd`) tự gán kênh cho mọi `AudioStreamPlayer3D`; tính riêng trên từng máy, không RPC. Màn có loại sàn riêng thì viết đè `_step_sound_at()`.
 - Đo tốc độ khung hình và chụp ảnh từng địa điểm (mở cửa sổ thật): `godot --path . res://tests/site_benchmark.tscn -- --output-dir=<thư mục> --site=<mã màn>`.
 - Bề ngoài từng địa điểm khai báo ở một chỗ: `SiteStyle.for_site()` (`levels/site_style.gd`: tường, sàn, trần, màu đèn, ống, cột, vết bẩn). `SiteDressing` dựng ống, cột, dầm và vết bẩn từ đó: không va chạm, chọn vị trí theo ô (không `randf()`), không RPC. Máy móc trong `FactoryProps`; ảnh bề mặt lấy qua `IndustrialGraphics.surface()`; nhiều khối nhỏ thì gộp bằng `IndustrialGraphics.merge()`. Mỗi ảnh tường ứng với đúng một tầng cao 3 m.
+- Thân quái dạng người dùng chung `FleshFigure` (`features/monster/flesh_figure.gd`): lấy cơ thể Quaternius (CC0), làm gầy, kéo dài, phủ da/mặt trong `assets/textures/generated/`, tạo dáng bằng code trong `update_pose()`. Chỉ là hình ảnh trên từng máy, không RPC. Không ghi vào `_rig.rotation.z` (`ThreatHealth` dùng để giật mình/gục).
+- Mưa ngoài bãi: `Rain` (`levels/rain.gd`), chỉ là hình ảnh, chuyển động trong shader; bầu trời dùng chung `levels/night_sky.tres`.
 - Chụp cận cảnh đồ trong màn: `godot --path . res://tests/industrial_asset_capture.tscn -- --out=<thư mục> --props`.
 - Mọi âm thanh đi qua `core/sfx.gd`: âm thu sẵn (Kenney RPG Audio, CC0, trong `assets/audio/`) hoặc tạo bằng code. Muốn thêm/thay âm thanh: đề xuất asset cho người dùng trước, ghi vào `CREDITS.md`, rồi cho hàm tương ứng trong `Sfx` trả về stream đã load.
 
