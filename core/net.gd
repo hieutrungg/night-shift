@@ -471,7 +471,7 @@ func _broadcast_contract() -> void:
 ## once this machine's own player exists.
 func show_loading_screen() -> void:
 	if _loading_screen == null:
-		_loading_screen = LoadingScreen.new()
+		_loading_screen = LoadingScreen.new(ShiftSites.TITLES[level_id])
 		get_tree().root.add_child.call_deferred(_loading_screen)
 
 
