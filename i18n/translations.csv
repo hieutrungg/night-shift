@@ -110,7 +110,10 @@ ERR_LAYOUT_MISMATCH,The site layout differs from the host's layout.,Bố cục �
 ERR_LAYOUT_LOAD_TIMEOUT,A player took too long to load the site.,Có người chơi tải địa điểm quá lâu.
 ERR_LAYOUT_LOAD_FAILED,The site could not be loaded.,Không tải được địa điểm.
 UI_SOLO,Play solo,Chơi một mình
-UI_WITH_FRIENDS,With friends ({min}–{max} players):,Chơi cùng bạn bè ({min}–{max} người):
+UI_WITH_FRIENDS,With friends ({min}–{max} players),Chơi cùng bạn bè ({min}–{max} người)
+UI_PLAY_FRIENDS,Play with friends,Chơi cùng bạn bè
+UI_JOIN_CAPTION,Or join a friend's room,Hoặc vào phòng của bạn bè
+UI_BACK,Back,Quay lại
 UI_PAUSED,Paused,Tạm dừng
 UI_LOADING,"Loading, waiting for everyone...","Đang tải, chờ mọi người..."
 WORLD_OFFICE,Old Office,Văn phòng cũ

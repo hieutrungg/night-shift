@@ -4,16 +4,16 @@ NIGHT SHIFT  -  three-shift playtest
 ENGLISH
 -------
 Players: 2 to 4 (the host counts). Voice chat: use Discord.
-Alone? Click "Play solo": no Radmin, no network. Esc pauses the game.
+Alone? Click "Play solo", then "Start": no Radmin, no network. Esc pauses the game.
 Solo is a bit easier: lower quota, one slower mannequin.
 
 1. Everyone: install Radmin VPN and join the same Radmin network.
 2. Unzip, run NightShift.exe. If Windows SmartScreen warns, click
    "More info" > "Run anyway" (the build is not signed).
-3. Host: type a name, click "Host game". If Windows Firewall asks,
+3. Host: "Play with friends", type a name, click "Host game". If Windows Firewall asks,
    allow it (private networks). Send your friends the 26.x.x.x address
    shown in the lobby.
-4. Others: type a name and the host's 26.x.x.x address, click "Join".
+4. Others: "Play with friends", type a name and the host's 26.x.x.x address, click "Join".
 5. Host clicks "Start" once at least 2 players are in.
 
 Goal: bring loot to the garbage truck and press E on it to load it.
@@ -163,15 +163,15 @@ Problems in game? Tell the host what happened and when.
 TIẾNG VIỆT
 ----------
 Số người: 2 đến 4 (tính cả chủ phòng). Nói chuyện qua Discord.
-Chơi một mình? Bấm "Chơi một mình": không cần Radmin, không cần mạng.
+Chơi một mình? Bấm "Chơi một mình", rồi "Bắt đầu": không cần Radmin, không cần mạng.
 Esc tạm dừng game. Chế độ này dễ hơn: chỉ tiêu thấp hơn, một ma-nơ-canh chậm hơn.
 
 1. Mọi người: cài Radmin VPN và vào cùng một mạng Radmin.
 2. Giải nén, chạy NightShift.exe. Nếu Windows SmartScreen cảnh báo,
    bấm "More info" > "Run anyway" (bản build chưa được ký).
-3. Chủ phòng: nhập tên, bấm "Tạo phòng". Nếu Windows Firewall hỏi, bấm
+3. Chủ phòng: "Chơi cùng bạn bè", nhập tên, bấm "Tạo phòng". Nếu Windows Firewall hỏi, bấm
    cho phép (mạng riêng). Gửi bạn bè địa chỉ 26.x.x.x hiện trong phòng chờ.
-4. Người khác: nhập tên và địa chỉ 26.x.x.x của chủ phòng, bấm "Vào phòng".
+4. Người khác: "Chơi cùng bạn bè", nhập tên và địa chỉ 26.x.x.x của chủ phòng, bấm "Vào phòng".
 5. Chủ phòng bấm "Bắt đầu" khi có ít nhất 2 người.
 
 Mục tiêu là mang đồ ra xe rác, nhìn vào xe và bấm E để chất lên.

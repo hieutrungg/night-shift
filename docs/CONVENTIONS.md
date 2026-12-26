@@ -168,6 +168,7 @@ Thêm:
 - Ngôn ngữ đã chọn lưu trong `user://settings.cfg`.
 - Font dùng chung phải hiển thị đủ dấu tiếng Việt; đặt trong `res://i18n/` và ghi vào `CREDITS.md`.
 - Không dịch: tên người chơi, địa chỉ IP, tên file.
+- Menu, Cài đặt và Sổ tay dùng chung `ui/menu_theme.tres`; đổi màu, nút, cỡ chữ ở đó, không ghi đè từng node.
 - UI phải chịu được chữ tiếng Việt dài hơn tiếng Anh ~30% (dùng container, không đặt kích thước cứng cho Label).
 
 ---

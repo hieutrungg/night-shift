@@ -13,6 +13,8 @@ config_version=5
 config/name="Night Shift"
 run/main_scene="res://ui/main_menu/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
+boot_splash/bg_color=Color(0.012, 0.016, 0.02, 1)
+boot_splash/show_image=false
 
 [audio]
 

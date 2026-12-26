@@ -1,19 +1,29 @@
 extends Control
-## Main menu: host or join by IP, then the lobby until the host starts.
+## Main menu: pick solo or friends, set up the shift, then the lobby until the
+## host starts.
 
 enum SessionMode { CONTRACT, PRACTICE }
+enum Page { HOME, SOLO, FRIENDS, LOBBY }
 
 const ADDRESS_SEPARATOR: String = "  ·  "
 const VERSION_LABEL_ALPHA: float = 0.5
 const VERSION_LABEL_MARGIN: int = 12
+const FADE_IN_SEC: float = 1.2
+## The lamp in the picture sags and recovers slowly; never fast enough to strobe.
+const LAMP_SAG: float = 0.16
+const LAMP_SAG_SPEED: float = 0.9
 
 var _status_key: String = ""
 var _status_args: Dictionary = {}
 var _version_label: Label
 var _hard_check: CheckBox
 var _logbook_panel: LogbookPanel
+var _page: Page = Page.HOME
+var _lamp_time: float = 0.0
 
+@onready var _art: TextureRect = %Art
 @onready var _menu_panel: Control = %MenuPanel
+@onready var _setup_panel: Control = %SetupPanel
 @onready var _lobby_panel: Control = %LobbyPanel
 @onready var _name_edit: LineEdit = %NameEdit
 @onready var _address_edit: LineEdit = %AddressEdit
@@ -21,7 +31,12 @@ var _logbook_panel: LogbookPanel
 @onready var _mode_picker: OptionButton = %ModePicker
 @onready var _site_picker: OptionButton = %SitePicker
 @onready var _final_site_picker: OptionButton = %FinalSitePicker
-@onready var _friends_label: Label = %FriendsLabel
+@onready var _setup_title: Label = %SetupTitle
+@onready var _join_group: Control = %JoinGroup
+@onready var _solo_page_button: Button = %SoloPageButton
+@onready var _friends_page_button: Button = %FriendsPageButton
+@onready var _logbook_button: Button = %LogbookButton
+@onready var _back_button: Button = %BackButton
 @onready var _host_button: Button = %HostButton
 @onready var _join_button: Button = %JoinButton
 @onready var _settings_button: Button = %SettingsButton
@@ -40,6 +55,9 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_name_edit.text = Settings.player_name
 	_name_edit.max_length = Net.MAX_NAME_LENGTH
+	_solo_page_button.pressed.connect(_show_page.bind(Page.SOLO))
+	_friends_page_button.pressed.connect(_show_page.bind(Page.FRIENDS))
+	_back_button.pressed.connect(_show_page.bind(Page.HOME))
 	_solo_button.pressed.connect(_on_solo_pressed)
 	_setup_mode_choices()
 	_mode_picker.item_selected.connect(_refresh_mode_choices)
@@ -56,11 +74,24 @@ func _ready() -> void:
 	Net.join_failed.connect(_on_join_failed)
 	Settings.locale_changed.connect(_on_locale_changed)
 	_add_version_label()
-	_refresh_friends_label()
-	_show_menu()
+	_show_page(Page.HOME)
+	modulate = Color.BLACK
+	create_tween().tween_property(self, ^"modulate", Color.WHITE, FADE_IN_SEC)
 	if not Net.last_end_reason_key.is_empty():
 		_set_status(Net.last_end_reason_key)
 		Net.last_end_reason_key = ""
+
+
+func _process(delta: float) -> void:
+	_lamp_time += delta * LAMP_SAG_SPEED
+	var sag := maxf(sin(_lamp_time) * sin(_lamp_time * 0.37 + 1.0), 0.0)
+	_art.self_modulate = Color.WHITE.darkened(sag * sag * LAMP_SAG)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _setup_panel.visible and not _back_button.disabled and event.is_action_pressed(InputActions.PAUSE):
+		_show_page(Page.HOME)
+		get_viewport().set_input_as_handled()
 
 
 func _on_solo_pressed() -> void:
@@ -91,7 +122,7 @@ func _on_join_pressed() -> void:
 
 
 func _on_join_failed(reason_key: String) -> void:
-	_show_menu()
+	_show_page(Page.FRIENDS)
 	_set_status(reason_key)
 
 
@@ -143,7 +174,7 @@ func _refresh_mode_choices(mode: int) -> void:
 
 func _on_leave_pressed() -> void:
 	Net.leave()
-	_show_menu()
+	_show_page(Page.FRIENDS)
 
 
 func _on_quit_pressed() -> void:
@@ -153,23 +184,34 @@ func _on_quit_pressed() -> void:
 func _on_locale_changed(_locale: String) -> void:
 	_version_label.text = tr("UI_VERSION").format({"version": GameConfig.GAME_VERSION})
 	_translate_mode_choices()
-	_refresh_friends_label()
+	_refresh_setup_title()
 	_refresh_lobby()
 	if not _status_key.is_empty():
 		_set_status(_status_key, _status_args)
 
 
-func _show_menu() -> void:
-	_menu_panel.visible = true
-	_lobby_panel.visible = false
+func _show_page(page: Page) -> void:
+	# Going back lands on the entry that was opened, for keyboard players.
+	var home_focus := _friends_page_button if _page == Page.FRIENDS else _solo_page_button
+	_page = page
+	_menu_panel.visible = page == Page.HOME
+	_setup_panel.visible = page == Page.SOLO or page == Page.FRIENDS
+	_lobby_panel.visible = page == Page.LOBBY
+	_solo_button.visible = page == Page.SOLO
+	_host_button.visible = page == Page.FRIENDS
+	_join_group.visible = page == Page.FRIENDS
 	_set_menu_buttons_enabled(true)
+	_refresh_setup_title()
 	_status_key = ""
 	_status_label.text = ""
+	match page:
+		Page.HOME: home_focus.grab_focus()
+		Page.SOLO: _solo_button.grab_focus()
+		Page.FRIENDS: _host_button.grab_focus()
 
 
 func _show_lobby() -> void:
-	_menu_panel.visible = false
-	_lobby_panel.visible = true
+	_show_page(Page.LOBBY)
 	_refresh_lobby()
 
 
@@ -237,8 +279,8 @@ func _set_status(key: String, args: Dictionary = {}) -> void:
 	_status_label.text = tr(key).format(values)
 
 
-func _refresh_friends_label() -> void:
-	_friends_label.text = tr("UI_WITH_FRIENDS").format(
+func _refresh_setup_title() -> void:
+	_setup_title.text = tr("UI_SOLO") if _page == Page.SOLO else tr("UI_WITH_FRIENDS").format(
 		{"min": GameConfig.MIN_PLAYERS, "max": GameConfig.MAX_PLAYERS})
 
 
@@ -250,17 +292,13 @@ func _set_menu_buttons_enabled(enabled: bool) -> void:
 	_hard_check.disabled = not enabled
 	_host_button.disabled = not enabled
 	_join_button.disabled = not enabled
+	_back_button.disabled = not enabled
 
 
 func _add_logbook() -> void:
 	_logbook_panel = LogbookPanel.new()
 	add_child(_logbook_panel)
-	var button := Button.new()
-	button.text = "UI_LOGBOOK"
-	button.custom_minimum_size = _settings_button.custom_minimum_size
-	button.size_flags_horizontal = _settings_button.size_flags_horizontal
-	button.pressed.connect(_logbook_panel.open)
-	_settings_button.add_sibling(button)
+	_logbook_button.pressed.connect(_logbook_panel.open)
 
 
 ## Unlocked by a completed contract; the host decides for the whole crew.
