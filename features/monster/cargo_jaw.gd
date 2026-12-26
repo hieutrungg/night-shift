@@ -23,7 +23,25 @@ const JAW_CURVE: Array[Vector3] = [
 	Vector3.ZERO, Vector3(0.10, 0.03, -0.14), Vector3(0.15, 0.03, -0.32),
 	Vector3(0.12, 0.0, -0.50), Vector3(0.03, -0.05, -0.68),
 ]
-const JAW_THICKNESS: PackedFloat32Array = [0.075, 0.062, 0.048, 0.034, 0.006]
+const JAW_THICKNESS: PackedFloat32Array = [0.085, 0.074, 0.058, 0.036, 0.004]
+## A jaw is a peeled-back side of the chest: tall and thin, not a round tentacle.
+const JAW_SECTION: Vector2 = Vector2(0.55, 1.25)
+const JAW_SMOOTHING: int = 4
+const MOUTH_CENTRE: Vector3 = Vector3(0.0, 0.58, -0.30)
+const MOUTH_RADIUS: Vector2 = Vector2(0.135, 0.165)
+## What joins the chest to the mouth.
+const NECK_PATH: Array[Vector3] = [Vector3(0.0, 0.57, 0.02), Vector3(0.0, 0.58, -0.10), Vector3(0.0, 0.58, -0.20), Vector3(0.0, 0.58, -0.29)]
+const NECK_THICKNESS: PackedFloat32Array = [0.10, 0.145, 0.15, 0.15]
+const LIP_POINTS: int = 72
+const LIP_THICKNESS: float = 0.021
+const LIP_SECTION: Vector2 = Vector2(1.7, 0.75)
+## Strips of skin hanging off the lip.
+const SHREDS: int = 23
+const SHRED_LENGTH: float = 0.15
+const SHRED_POINTS: int = 6
+const FLESH_SIDES: int = 12
+## Metres of flesh per picture.
+const FLESH_TILE: float = 0.35
 const RIBS_PER_JAW: int = 9
 const RIB_LENGTH: float = 0.24
 const RIB_SEGMENTS: int = 4
@@ -177,7 +195,8 @@ func build_rig() -> void:
 	_body.finger_stretch = 1.45
 	_body.headless = true
 	_rig.add_child(_body)
-	_flesh = IndustrialGraphics.surface("bound_flesh", 0.35, Color(0.50, 0.42, 0.40))
+	_flesh = IndustrialGraphics.surface("bound_flesh", 1.0, Color(0.50, 0.33, 0.30))
+	_flesh.uv1_triplanar = false
 	_bone = IndustrialGraphics.surface("scarred_skin", 0.4, Color(0.62, 0.55, 0.42))
 	_build_throat()
 	_left_jaw = _make_jaw(-1.0)
@@ -186,7 +205,7 @@ func build_rig() -> void:
 
 ## The pit the ribs close over, where the neck was.
 func _build_throat() -> void:
-	IndustrialGraphics.ellipsoid(_rig, Vector3(0.0, 0.58, -0.17), Vector3(0.32, 0.32, 0.26), _flesh)
+	_add_flesh(_rig, PackedVector3Array(NECK_PATH), NECK_THICKNESS, Vector3.UP, Vector2.ONE)
 	var picture := StandardMaterial3D.new()
 	picture.albedo_texture = load(IndustrialGraphics.SURFACE_DIR + "face_maw.png") as Texture2D
 	picture.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
@@ -198,20 +217,82 @@ func _build_throat() -> void:
 	mesh.material = picture
 	var throat := MeshInstance3D.new()
 	throat.mesh = mesh
-	throat.position = Vector3(0.0, 0.58, -0.31)
+	throat.position = MOUTH_CENTRE + Vector3.FORWARD * 0.01
 	throat.rotation.y = PI
 	_rig.add_child(throat)
-	var lips := TorusMesh.new()
-	lips.inner_radius = 0.115
-	lips.outer_radius = 0.205
-	lips.rings = 20
-	lips.ring_segments = 10
-	lips.material = _flesh
-	var ring := MeshInstance3D.new()
-	ring.mesh = lips
-	ring.position = throat.position
-	ring.rotation.x = PI * 0.5
-	_rig.add_child(ring)
+	_build_lips()
+
+
+## The torn edge of the neck: no two parts of it are equally wide, thick or far out.
+func _build_lips() -> void:
+	var lips := Node3D.new()
+	_rig.add_child(lips)
+	var path := PackedVector3Array()
+	var girths := PackedFloat32Array()
+	for index in LIP_POINTS + 1:
+		var angle := TAU * index / LIP_POINTS
+		path.append(_lip_point(angle))
+		girths.append(LIP_THICKNESS * (1.0 + 0.30 * sin(angle * 5.0 + 2.0) + 0.25 * sin(angle * 13.0) + 0.16 * sin(angle * 23.0)))
+	_add_flesh(lips, path, girths, Vector3.BACK, LIP_SECTION)
+	for index in SHREDS:
+		_add_shred(lips, TAU * (index + 0.35 * sin(index * 2.3)) / SHREDS, SHRED_LENGTH * (0.75 + 0.45 * sin(index * 4.1)))
+	IndustrialGraphics.merge(lips)
+
+
+func _lip_point(angle: float) -> Vector3:
+	var reach := 1.0 + 0.09 * sin(angle * 3.0 + 0.6) + 0.05 * sin(angle * 7.0) + 0.03 * sin(angle * 17.0)
+	return MOUTH_CENTRE + Vector3(cos(angle) * MOUTH_RADIUS.x * reach, sin(angle) * MOUTH_RADIUS.y * reach,
+		0.03 * sin(angle * 2.0 + 1.0) + 0.014 * sin(angle * 9.0))
+
+
+## Starts out of the lip and then gives in to gravity.
+func _add_shred(parent: Node3D, angle: float, length: float) -> void:
+	var path := PackedVector3Array([_lip_point(angle)])
+	var girths := PackedFloat32Array([LIP_THICKNESS * 0.8])
+	var outwards := Vector3(cos(angle), sin(angle), -0.9).normalized()
+	for index in range(1, SHRED_POINTS):
+		var share := float(index) / (SHRED_POINTS - 1)
+		var heading := outwards.slerp(Vector3(outwards.x * 0.2, -1.0, -0.15).normalized(), share)
+		path.append(path[-1] + heading * length / (SHRED_POINTS - 1))
+		girths.append(LIP_THICKNESS * 0.8 * (1.0 - share) + 0.001)
+	_add_flesh(parent, path, girths, Vector3.BACK, Vector2(1.0, 0.45))
+
+
+## Uneven meat along `path`; `up` is the direction its section is measured from.
+## The strands of the picture run around it, across the pull.
+func _add_flesh(parent: Node3D, path: PackedVector3Array, girths: PackedFloat32Array, up: Vector3, section: Vector2) -> void:
+	var mesh := SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var closed := path[0].is_equal_approx(path[-1])
+	var length := 0.0
+	for index in path.size():
+		var before := path[maxi(index - 1, 0)]
+		var after := path[mini(index + 1, path.size() - 1)]
+		if closed and (index == 0 or index == path.size() - 1):
+			before = path[-2]
+			after = path[1]
+		length += path[index].distance_to(path[maxi(index - 1, 0)])
+		var across := (after - before).cross(up).normalized()
+		var rise := across.cross(after - before).normalized()
+		for side in FLESH_SIDES + 1:
+			var angle := TAU * side / FLESH_SIDES
+			var lump := 1.0 + 0.13 * sin(angle * 3.0 + path[index].x * 41.0 + path[index].z * 27.0) \
+				+ 0.08 * sin(angle * 5.0 - path[index].y * 53.0 - path[index].z * 61.0)
+			mesh.set_uv(Vector2(length / FLESH_TILE, float(side) / FLESH_SIDES))
+			mesh.add_vertex(path[index] + (across * cos(angle) * section.x + rise * sin(angle) * section.y) * girths[index] * lump)
+	var row := FLESH_SIDES + 1
+	for index in path.size() - 1:
+		for side in FLESH_SIDES:
+			var at := index * row + side
+			for corner: int in [at, at + 1, at + row, at + 1, at + row + 1, at + row]:
+				mesh.add_index(corner)
+	mesh.deindex()
+	mesh.generate_normals()
+	mesh.generate_tangents()
+	mesh.set_material(_flesh)
+	var part := MeshInstance3D.new()
+	part.mesh = mesh.commit()
+	parent.add_child(part)
 
 
 func _make_jaw(side: float) -> Node3D:
@@ -222,11 +303,17 @@ func _make_jaw(side: float) -> Node3D:
 	var parts := Node3D.new()
 	hinge.add_child(parts)
 	var mirror := Vector3(side, 1.0, 1.0)
-	for index in JAW_CURVE.size() - 1:
-		var thick := JAW_THICKNESS[index]
-		IndustrialGraphics.ellipsoid(parts, JAW_CURVE[index] * mirror, Vector3.ONE * thick * 2.1, _flesh)
-		IndustrialGraphics.rod(parts, JAW_CURVE[index] * mirror, JAW_CURVE[index + 1] * mirror,
-			thick, JAW_THICKNESS[index + 1], _flesh)
+	var path := PackedVector3Array()
+	var girths := PackedFloat32Array()
+	var last := JAW_CURVE.size() - 1
+	for index in last * JAW_SMOOTHING + 1:
+		var along := float(index) / JAW_SMOOTHING
+		var from := mini(int(along), last - 1)
+		var share := along - from
+		path.append(mirror * JAW_CURVE[from].cubic_interpolate(JAW_CURVE[from + 1],
+			JAW_CURVE[maxi(from - 1, 0)], JAW_CURVE[mini(from + 2, last)], share))
+		girths.append(lerpf(JAW_THICKNESS[from], JAW_THICKNESS[from + 1], share))
+	_add_flesh(parts, path, girths, Vector3.UP, JAW_SECTION)
 	for index in RIBS_PER_JAW:
 		_add_rib(parts, side, index)
 	IndustrialGraphics.merge(parts)

@@ -27,6 +27,10 @@ const FACE_SIZE: Vector2 = Vector2(0.21, 0.20)
 const SWING_SHARE: float = 0.4
 ## How much closer together the shoulders of a second pair of arms sit.
 const EXTRA_SHOULDER: float = 0.55
+## Where the torn edge of a second pair of arms is drawn in to, deep inside the body
+## that wears it, in the rest pose; and the arm weight from which skin stays outside.
+const EXTRA_ROOT: Vector3 = Vector3(0.03, 1.38, -0.03)
+const EXTRA_ROOT_SHARE: float = 0.95
 
 ## Ids in IndustrialGraphics.SURFACE_DIR; `face` may stay empty.
 var skin: String = ""
@@ -221,8 +225,11 @@ func _starved_mesh(part: MeshInstance3D) -> ArrayMesh:
 			skull += weights[slot] * float(bone_name == "Head")
 		at -= normal * sink * thinness
 		at.y -= jaw_drop * skull * (1.0 - smoothstep(CHIN_LINE, EYE_LINE, at.y))
+		if only_arms:
+			var root := EXTRA_ROOT * Vector3(signf(at.x), 1.0, 1.0)
+			at = root.lerp(at, smoothstep(0.0, EXTRA_ROOT_SHARE, arm))
 		vertices[index] = at
-		kept.append(int(arm > 0.5))
+		kept.append(int(arm > 0.0))
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_CUSTOM0] = rest
 	arrays[Mesh.ARRAY_CUSTOM1] = rest_normals
