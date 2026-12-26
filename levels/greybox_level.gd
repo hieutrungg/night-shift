@@ -55,15 +55,14 @@ const NAV_MAX_CLIMB: float = 0.25
 const FITTING_SIZE: Vector3 = Vector3(1.2, 0.04, 0.26)
 const TUBE_SIZE: Vector3 = Vector3(1.08, 0.035, 0.09)
 const TUBE_GAP: float = 0.06
-const TUBE_COLOUR: Color = Color(1.0, 0.8, 0.55)
 ## The moon only lights the lot; two short cascades keep its shadow cheap and sharp.
 const MOON_SHADOW_DISTANCE: float = 45.0
 ## Bulky loot is tall, so it starts higher above the floor before it settles.
 const BULKY_SPAWN_HEIGHT: float = 0.8
 ## ambientCG textures (CC0) and how many metres one repeat of each covers.
 const TEXTURE_DIR: String = "res://assets/textures/ambientcg/"
-const WALL_TEXTURE: String = "Plaster007"
-const WALL_TILE_M: float = 2.0
+const PLASTER_TEXTURE: String = "Plaster007"
+const PLASTER_TILE_M: float = 2.0
 const FLOOR_TEXTURE: String = "Tiles140"
 const FLOOR_TILE_M: float = 2.0
 const CEILING_TEXTURE: String = "OfficeCeiling001"
@@ -122,7 +121,9 @@ var _decor_footprints: Array[Dictionary] = []
 
 var _navigation: NavigationRegion3D
 var _geometry: Node3D
+var _style: SiteStyle
 var _wall_material: StandardMaterial3D
+var _facade_material: StandardMaterial3D
 var _ceiling_material: StandardMaterial3D
 var _ground_material: StandardMaterial3D
 var _floor_material: StandardMaterial3D
@@ -150,6 +151,7 @@ func _ready() -> void:
 		_bake_navigation()
 	_setup_round()
 	_setup_site()
+	_add_dressing()
 	_setup_item_spawning()
 	_setup_monster_spawning()
 	_setup_player_spawning()
@@ -463,9 +465,22 @@ func _is_layout_valid() -> bool:
 
 
 func _create_materials() -> void:
-	_wall_material = _make_textured_material(WALL_TEXTURE, WALL_TILE_M, Color(0.85, 0.84, 0.78))
-	_ceiling_material = _make_textured_material(CEILING_TEXTURE, CEILING_TILE_M, Color(0.8, 0.8, 0.8))
-	_floor_material = _make_textured_material(FLOOR_TEXTURE, FLOOR_TILE_M, Color.WHITE)
+	_style = SiteStyle.for_site(get_site())
+	_wall_material = IndustrialGraphics.surface(_style.wall, SiteStyle.WALL_TILE_M, _style.wall_tint, true)
+	if _style.floor.is_empty():
+		_floor_material = _make_textured_material(FLOOR_TEXTURE, FLOOR_TILE_M, Color.WHITE)
+	else:
+		_floor_material = IndustrialGraphics.surface(_style.floor, _style.floor_tile_m, _style.floor_tint, true)
+	if _style.ceiling.is_empty():
+		_ceiling_material = _make_textured_material(CEILING_TEXTURE, CEILING_TILE_M, Color(0.8, 0.8, 0.8))
+	else:
+		_ceiling_material = IndustrialGraphics.surface(_style.ceiling, SiteStyle.WALL_TILE_M, _style.ceiling_tint, true)
+	if _style.facade.is_empty():
+		_facade_material = _make_textured_material(PLASTER_TEXTURE, PLASTER_TILE_M, Color(0.85, 0.84, 0.78))
+	else:
+		_facade_material = IndustrialGraphics.surface(_style.facade, SiteStyle.WALL_TILE_M, _style.facade_tint, true)
+		# One image covers the taller outside face, from the ground to the roof edge.
+		_facade_material.uv1_scale.y = 1.0 / (WALL_HEIGHT + CEILING_THICKNESS)
 	_ground_material = _make_textured_material(GROUND_TEXTURE, GROUND_TILE_M, Color(0.8, 0.8, 0.8))
 
 
@@ -625,7 +640,7 @@ func _add_door(col: int, row: int, starts_open: bool) -> void:
 func _add_ceiling_light(center: Vector3) -> void:
 	var light := OmniLight3D.new()
 	light.position = center + Vector3.UP * (WALL_HEIGHT - 0.3)
-	light.light_color = Color(1.0, 0.85, 0.65)
+	light.light_color = _style.lamp
 	light.light_energy = 0.6
 	light.omni_range = 6.0
 	light.shadow_enabled = true
@@ -636,7 +651,7 @@ func _add_ceiling_light(center: Vector3) -> void:
 
 ## Returns the tubes' material: one per fitting, so it dims with its own light.
 func _add_fitting(center: Vector3) -> StandardMaterial3D:
-	var tube := IndustrialGraphics.material(TUBE_COLOUR, LightFlicker.FITTING_GLOW)
+	var tube := IndustrialGraphics.material(_style.lamp, LightFlicker.FITTING_GLOW)
 	var under := center + Vector3.UP * (WALL_HEIGHT - FITTING_SIZE.y)
 	var parts: Array[MeshInstance3D] = [IndustrialGraphics.box(self, under + Vector3.UP * FITTING_SIZE.y * 0.5,
 		FITTING_SIZE, IndustrialGraphics.material(Color(0.5, 0.5, 0.47)))]
@@ -652,7 +667,7 @@ func _add_moon() -> void:
 	moon.name = "Moon"
 	moon.rotation_degrees = Vector3(-55.0, 30.0, 0.0)
 	moon.light_color = Color(0.55, 0.65, 0.9)
-	moon.light_energy = 0.15
+	moon.light_energy = 0.24
 	moon.shadow_enabled = true
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	moon.directional_shadow_max_distance = MOON_SHADOW_DISTANCE
@@ -1227,7 +1242,7 @@ func _place_decor() -> void:
 	var decor_root := Node3D.new()
 	decor_root.name = "Decor"
 	_geometry.add_child(decor_root)
-	for entry in _get_decor():
+	for entry: Array in _get_decor() + _style.lot:
 		var id: String = entry[0]
 		var x: float = entry[1]
 		var z: float = entry[2]
@@ -1276,10 +1291,29 @@ func _compute_depth() -> Dictionary[Vector2i, int]:
 
 ## Facade, sidewalk, entrance canopy and the fence around the lot.
 func _build_exterior() -> void:
-	var exterior := ExteriorBuilder.new(_rows, _geometry, WALL_HEIGHT + CEILING_THICKNESS, OUTDOOR_CHARS, _wall_material)
+	var plaster := _make_textured_material(PLASTER_TEXTURE, PLASTER_TILE_M, Color.WHITE)
+	var exterior := ExteriorBuilder.new(_rows, _geometry, WALL_HEIGHT + CEILING_THICKNESS, OUTDOOR_CHARS, plaster, _facade_material)
 	exterior.build(_get_sign_key())
 	for light in exterior.lights:
 		_register_light(light)
+
+
+## Last, so it can keep clear of whatever the site hung on its walls.
+func _add_dressing() -> void:
+	var dressing := SiteDressing.new()
+	dressing.name = "Dressing"
+	dressing.rows = _rows
+	dressing.style = _style
+	dressing.blocked = _get_survey_blocked()
+	if _survey != null:
+		for post in _survey.posts:
+			dressing.blocked.append(Rect2(Vector2(post.cell), Vector2.ONE))
+	add_child(dressing)
+	var world := get_node_or_null(^"WorldEnvironment") as WorldEnvironment
+	if world != null:
+		world.environment = world.environment.duplicate() as Environment
+		world.environment.volumetric_fog_albedo = _style.haze
+		world.environment.ambient_light_energy = _style.ambient
 
 
 ## Lamps among the decor (street lamps) flicker and freeze the mannequin like ceiling lights.

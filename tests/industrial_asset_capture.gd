@@ -20,6 +20,7 @@ var _scrap_only: bool = false
 var _substation_only: bool = false
 var _cold_only: bool = false
 var _crew_only: bool = false
+var _props_only: bool = false
 var _studio: Node3D
 var _camera: Camera3D
 var _failures: int = 0
@@ -41,6 +42,8 @@ func _ready() -> void:
 			_cold_only = true
 		elif arg == "--crew":
 			_crew_only = true
+		elif arg == "--props":
+			_props_only = true
 	if _out.is_empty() or DirAccess.make_dir_recursive_absolute(_out) != OK:
 		push_error("Provide a writable --out directory.")
 		get_tree().quit(1)
@@ -51,6 +54,9 @@ func _ready() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	if _crew_only:
 		await _capture_crew()
+	elif _props_only:
+		_build_studio()
+		await _capture_props()
 	elif _pump_only:
 		await _capture_pump()
 	elif _scrap_only:
@@ -264,9 +270,7 @@ func _capture() -> void:
 	jaw.phase = CargoJaw.State.WARNING
 	await _shoot(jaw, "01_ham_can", true)
 	await _shoot(_seam_model(SeamStalker.State.LATCHED), "02_ao_lon_mat", true)
-	await _shoot(IndustrialFurniture.create("pallet_rack"), "03_ke_pallet")
-	await _shoot(IndustrialFurniture.create("sewing_station"), "04_ban_may")
-	await _shoot(IndustrialFurniture.create("fabric_rack"), "05_ke_vai")
+	await _capture_props()
 	for index in IMPORTS.size():
 		var id := IMPORTS[index]
 		var model := _load_model(KIT + id + ".glb")
@@ -282,6 +286,11 @@ func _capture() -> void:
 	_studio.queue_free()
 	await get_tree().process_frame
 	await _capture_sites()
+
+
+func _capture_props() -> void:
+	for id: String in IndustrialFurniture.SIZES.keys() + FactoryProps.SIZES.keys():
+		await _shoot(PropFactory.create(id), "prop_" + id)
 
 
 func _capture_dispatch() -> void:

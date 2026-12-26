@@ -8,7 +8,6 @@ extends RefCounted
 
 const FURNITURE_DIR: String = "res://assets/models/kenney_furniture/"
 const CAR_KIT_DIR: String = "res://assets/models/kenney_car_kit/"
-const FACTORY_DIR: String = "res://assets/models/kenney_factory_kit/"
 ## Kenney kits are built smaller than real life.
 const FURNITURE_SCALE: float = 2.0
 const CAR_KIT_SCALE: float = 1.7
@@ -33,6 +32,12 @@ const LAMP_ANGLE_DEG: float = 52.0
 const WEATHER_GREY: float = 0.6
 const WEATHER_BRIGHTNESS: float = 0.65
 const WEATHER_MIN_ROUGHNESS: float = 0.85
+## Chipped paint laid over the toy-smooth surfaces. Models painted by a texture
+## cannot be greyed by their colour, so grime covers this share of them.
+const WEAR_SURFACE: String = "chipped_paint"
+const GRIME_SURFACE: String = "oily_floor"
+const WEAR_TILE_M: float = 0.7
+const WEAR_SHARE: float = 0.45
 ## Models that keep their own look (already realistic textures).
 const UNWEATHERED: PackedStringArray = ["lotta"]
 
@@ -56,24 +61,21 @@ const OTHER_MODELS: Dictionary[String, Array] = {
 	"tire": [CAR_KIT_DIR + "debris-tire.glb", CAR_KIT_SCALE],
 	"carDoor": [CAR_KIT_DIR + "debris-door.glb", CAR_KIT_SCALE],
 	"wheel": [CAR_KIT_DIR + "wheel-default.glb", CAR_KIT_SCALE],
-	"factory_box": [FACTORY_DIR + "box-large.glb", 1.0],
-	"factory_conveyor": [FACTORY_DIR + "conveyor-bars-stripe-high.glb", 1.3],
-	"factory_scanner": [FACTORY_DIR + "scanner-low.glb", 1.0],
-	"factory_machine": [FACTORY_DIR + "machine-window.glb", 1.0],
-	"factory_cutting": [FACTORY_DIR + "machine-bed.glb", 0.83],
-	"factory_pipe": [FACTORY_DIR + "pipe-large-valve.glb", 1.0],
 }
 
 ## id -> scaled model bounds, so each model is measured once.
 static var _bounds: Dictionary[String, AABB] = {}
 ## Source material id -> weathered copy, shared by every prop using it.
 static var _weathered: Dictionary[int, BaseMaterial3D] = {}
+## id -> one merged mesh per primitive-built prop, shared by all its copies.
+static var _built: Dictionary[String, Mesh] = {}
+static var _wear_mask: ImageTexture = null
 
 
 ## `pose` is only used by the mannequin decoy.
 static func create(id: String, pose: int = 0) -> Node3D:
-	if IndustrialFurniture.SIZES.has(id):
-		return IndustrialFurniture.create(id)
+	if IndustrialFurniture.SIZES.has(id) or FactoryProps.SIZES.has(id):
+		return _create_built(id)
 	if ExteriorProps.SIZES.has(id):
 		return ExteriorProps.create(id)
 	if id == MANNEQUIN:
@@ -117,6 +119,8 @@ static func weather(model: Node3D) -> void:
 static func clear_cache() -> void:
 	ExteriorProps.clear_cache()
 	_weathered.clear()
+	_built.clear()
+	_wear_mask = null
 	_bounds.clear()
 
 
@@ -124,6 +128,8 @@ static func clear_cache() -> void:
 static func size_of(id: String) -> Vector3:
 	if IndustrialFurniture.SIZES.has(id):
 		return IndustrialFurniture.SIZES[id]
+	if FactoryProps.SIZES.has(id):
+		return FactoryProps.SIZES[id]
 	if ExteriorProps.SIZES.has(id):
 		return ExteriorProps.SIZES[id]
 	if id == MANNEQUIN:
@@ -173,6 +179,20 @@ static func _create_mannequin(pose: int) -> Node3D:
 	return body
 
 
+static func _create_built(id: String) -> StaticBody3D:
+	if not _built.has(id):
+		var parts := FactoryProps.build(id) if FactoryProps.SIZES.has(id) else IndustrialFurniture.build(id)
+		_built[id] = IndustrialGraphics.merge(parts).mesh
+		parts.free()
+	var body := StaticBody3D.new()
+	body.collision_layer = GameConfig.LAYER_WORLD
+	var visual := MeshInstance3D.new()
+	visual.mesh = _built[id]
+	body.add_child(visual)
+	body.add_child(_box_shape(size_of(id)))
+	return body
+
+
 static func _box_shape(size: Vector3) -> CollisionShape3D:
 	var box := BoxShape3D.new()
 	box.size = size
@@ -192,8 +212,28 @@ static func _weathered_copy(source: BaseMaterial3D) -> BaseMaterial3D:
 		copy.albedo_color = Color(greyed.r * WEATHER_BRIGHTNESS, greyed.g * WEATHER_BRIGHTNESS,
 			greyed.b * WEATHER_BRIGHTNESS, colour.a)
 		copy.roughness = maxf(copy.roughness, WEATHER_MIN_ROUGHNESS)
+		_add_wear(copy)
 		_weathered[key] = copy
 	return _weathered[key]
+
+
+static func _add_wear(material: BaseMaterial3D) -> void:
+	material.detail_enabled = true
+	material.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	material.uv2_triplanar = true
+	material.uv2_scale = Vector3.ONE / WEAR_TILE_M
+	var tint_by_colour := material.albedo_texture == null
+	var cover := WEAR_SURFACE if tint_by_colour else GRIME_SURFACE
+	material.detail_albedo = load(IndustrialGraphics.SURFACE_DIR + cover + "_color.jpg") as Texture2D
+	material.detail_normal = load(IndustrialGraphics.SURFACE_DIR + WEAR_SURFACE + "_normal.jpg") as Texture2D
+	if tint_by_colour:
+		material.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+		return
+	if _wear_mask == null:
+		var mask := Image.create_empty(4, 4, false, Image.FORMAT_RGB8)
+		mask.fill(Color(WEAR_SHARE, WEAR_SHARE, WEAR_SHARE))
+		_wear_mask = ImageTexture.create_from_image(mask)
+	material.detail_mask = _wear_mask
 
 
 ## Pole, arm and a sodium head shining down; the arm points along +Z.

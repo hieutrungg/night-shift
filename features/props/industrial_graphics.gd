@@ -5,6 +5,7 @@ extends RefCounted
 enum Finish { METAL, TEXTILE, WOOD, WORKWEAR }
 
 const GRAIN_SIZE: int = 128
+const SURFACE_DIR: String = "res://assets/textures/generated/"
 static var _grain: Dictionary[Finish, Texture2D] = {}
 
 
@@ -25,6 +26,47 @@ static func textured_material(colour: Color, finish: Finish) -> StandardMaterial
 	var surface := material(colour)
 	surface.albedo_texture = _grain[finish]
 	return surface
+
+
+## A generated surface wrapped around the shape itself, so boxes and rods of any
+## size keep the same scale. `world` lines it up with the building instead.
+static func surface(id: String, metres_per_tile: float, tint: Color = Color.WHITE,
+		world: bool = false) -> StandardMaterial3D:
+	var result := StandardMaterial3D.new()
+	result.albedo_color = tint
+	result.albedo_texture = load(SURFACE_DIR + id + "_color.jpg") as Texture2D
+	result.normal_enabled = true
+	result.normal_texture = load(SURFACE_DIR + id + "_normal.jpg") as Texture2D
+	result.roughness_texture = load(SURFACE_DIR + id + "_rough.jpg") as Texture2D
+	result.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	result.uv1_triplanar = true
+	result.uv1_world_triplanar = world
+	result.uv1_scale = Vector3.ONE / metres_per_tile
+	return result
+
+
+## Replaces every still mesh under `root` with one mesh, a surface per material.
+static func merge(root: Node3D, shadows: bool = true) -> MeshInstance3D:
+	var tools: Dictionary[Material, SurfaceTool] = {}
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		var place := ModelBounds.relative_transform(root, part)
+		for index in part.mesh.get_surface_count():
+			var look := part.get_active_material(index)
+			if not tools.has(look):
+				tools[look] = SurfaceTool.new()
+			tools[look].append_from(part.mesh, index, place)
+	for child in root.get_children():
+		root.remove_child(child)
+		child.free()
+	var merged := ArrayMesh.new()
+	for look: Material in tools:
+		tools[look].commit(merged)
+		merged.surface_set_material(merged.get_surface_count() - 1, look)
+	var result := _place(root, Vector3.ZERO, merged)
+	if not shadows:
+		result.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return result
 
 
 static func _make_grain(finish: Finish) -> Texture2D:

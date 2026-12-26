@@ -781,6 +781,20 @@ func _run() -> void:
 	await _check_contract(level)
 
 
+## The mannequin takes a random decoy's place, and one decoy faces a wall, so
+## try every side for a place with nothing between the eye and the mannequin.
+func _clear_spot_near(level: GreyboxLevel, monster: Mannequin) -> Vector3:
+	var space := level.get_world_3d().direct_space_state
+	var chest := monster.global_position + Vector3.UP
+	for step in 8:
+		var away := monster.global_basis.z.rotated(Vector3.UP, step * TAU / 8.0) * 2.5
+		var query := PhysicsRayQueryParameters3D.create(chest, chest + away * 1.2, GameConfig.LAYER_WORLD | GameConfig.LAYER_DOORS)
+		query.exclude = [monster.get_rid()]
+		if space.intersect_ray(query).is_empty():
+			return monster.global_position + away
+	return monster.global_position + monster.global_basis.z * 2.5
+
+
 ## A threat in plain view of the camera is logged once per shift.
 func _check_sighting(level: GreyboxLevel) -> void:
 	var monster := level.get_monster()
@@ -789,7 +803,7 @@ func _check_sighting(level: GreyboxLevel) -> void:
 	var recorder := level.get_node(^"Recorder") as ShiftRecorder
 	var position_before := player.global_position
 	var rotation_before := view.rotation
-	var spot := monster.global_position + monster.global_basis.z * 2.5
+	var spot := _clear_spot_near(level, monster)
 	player.global_position = Vector3(spot.x, monster.global_position.y, spot.z)
 	await _frames(2)
 	view.look_at(monster.global_position + Vector3.UP)

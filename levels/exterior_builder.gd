@@ -11,6 +11,9 @@ extends RefCounted
 const PARAPET_HEIGHT: float = 0.45
 const PLINTH_HEIGHT: float = 0.6
 const FACE_INSET: float = 0.04
+## Thin skin over the outside, so indoor paint and tiles never show from the lot.
+const FACADE_DEPTH: float = 0.02
+const DOOR_HEIGHT: float = 2.2
 const SIDEWALK_DEPTH: float = 1.4
 const SIDEWALK_LIFT: float = 0.006
 const WINDOW_SIZE: Vector2 = Vector2(1.3, 1.1)
@@ -60,12 +63,13 @@ var _materials: Dictionary[String, BaseMaterial3D] = {}
 
 
 func _init(rows: PackedStringArray, parent: Node3D, roof_height: float, outdoor_chars: String,
-		wall_material: BaseMaterial3D) -> void:
+		plaster: BaseMaterial3D, facade: BaseMaterial3D) -> void:
 	_rows = rows
 	_parent = parent
 	_roof_height = roof_height
 	_outdoor_chars = outdoor_chars
-	_create_materials(wall_material)
+	_create_materials(plaster)
+	_materials["facade"] = facade
 
 
 func build(sign_key: String) -> void:
@@ -80,11 +84,11 @@ func build(sign_key: String) -> void:
 	_build_skyline()
 
 
-func _create_materials(wall_material: BaseMaterial3D) -> void:
-	var concrete := wall_material.duplicate() as BaseMaterial3D
+func _create_materials(plaster: BaseMaterial3D) -> void:
+	var concrete := plaster.duplicate() as BaseMaterial3D
 	concrete.albedo_color = Color(0.42, 0.42, 0.4)
 	_materials["concrete"] = concrete
-	var plinth := wall_material.duplicate() as BaseMaterial3D
+	var plinth := plaster.duplicate() as BaseMaterial3D
 	plinth.albedo_color = Color(0.22, 0.21, 0.2)
 	_materials["plinth"] = plinth
 	_materials["glass"] = _plain(Color(0.02, 0.025, 0.035), 0.08, 0.4)
@@ -165,6 +169,9 @@ func _dress_face(cell: Vector2i, face: Vector2i, sign_key: String) -> void:
 		# Doorways stay open: no plinth across the threshold.
 		_box(surface + normal * FACE_INSET * 0.5 + Vector3.UP * PLINTH_HEIGHT * 0.5,
 			along + Vector3.UP * PLINTH_HEIGHT + normal.abs() * FACE_INSET, _materials["plinth"])
+	var foot := DOOR_HEIGHT if tile == "D" else PLINTH_HEIGHT
+	_visual_box(surface + normal * FACADE_DEPTH * 0.5 + Vector3.UP * (foot + _roof_height) * 0.5,
+		along + Vector3.UP * (_roof_height - foot) + normal.abs() * FACADE_DEPTH, _materials["facade"])
 	_visual_box(surface + normal * SIDEWALK_DEPTH * 0.5 + Vector3.UP * SIDEWALK_LIFT,
 		along + Vector3.UP * 0.01 + normal.abs() * SIDEWALK_DEPTH, _materials["concrete"])
 	_build_curb(cell, surface, normal, along)

@@ -33,13 +33,6 @@ func _get_sign_key() -> String:
 	return "WORLD_WAREHOUSE"
 
 
-func _create_materials() -> void:
-	super._create_materials()
-	_wall_material.albedo_color = Color(0.62, 0.70, 0.73)
-	_ceiling_material.albedo_color = Color(0.47, 0.51, 0.54)
-	_floor_material = _make_textured_material(GROUND_TEXTURE, 3.5, Color(0.74, 0.81, 0.85))
-
-
 func _get_decor() -> Array[Array]:
 	return [
 		["pallet_rack", 2.70, 2.00, 0.0], ["pallet_rack", 6.50, 3.00, 90.0],

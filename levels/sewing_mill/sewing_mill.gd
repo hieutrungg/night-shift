@@ -34,12 +34,6 @@ func _get_sign_key() -> String:
 	return "WORLD_MILL"
 
 
-func _create_materials() -> void:
-	super._create_materials()
-	_wall_material.albedo_color = Color(0.73, 0.62, 0.59)
-	_floor_material.albedo_color = Color(0.70, 0.60, 0.58)
-
-
 func _get_decor() -> Array[Array]:
 	return [
 		["fabric_rack", 2.20, 2.30, 90.0], ["fabric_rack", 6.50, 1.55, 0.0],

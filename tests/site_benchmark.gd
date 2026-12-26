@@ -10,6 +10,8 @@ const INDUSTRIAL_VIEWS: Array[Vector3] = [
 	Vector3(16.5, 1.6, 18.5), Vector3(16.0, 1.2, 8.0),
 	Vector3(30.5, 1.6, 18.5), Vector3(30.0, 1.0, 6.0),
 	Vector3(12.0, 1.6, 31.0), Vector3(18.0, 1.6, 20.0),
+	Vector3(5.5, 1.6, 13.4), Vector3(20.0, 1.1, 8.0),
+	Vector3(25.4, 1.6, 8.6), Vector3(10.0, 1.1, 12.0),
 ]
 const OFFICE_VIEWS: Array[Vector3] = [
 	Vector3(18.5, 1.6, 17.5), Vector3(18.5, 1.2, 4.0),

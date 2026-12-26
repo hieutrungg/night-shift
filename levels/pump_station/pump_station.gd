@@ -47,13 +47,6 @@ func _step_sound_at(point: Vector3) -> AudioStream:
 	return Sfx.step_water() if wet else super._step_sound_at(point)
 
 
-func _create_materials() -> void:
-	super._create_materials()
-	_wall_material.albedo_color = Color("#708078")
-	_ceiling_material.albedo_color = Color("#67716e")
-	_floor_material = _make_textured_material(GROUND_TEXTURE, 3.0, Color("#788480"))
-
-
 func _get_decor() -> Array[Array]:
 	return [
 		["factory_machine", 14.3, 1.55, 0.0], ["factory_machine", 19.0, 2.3, 90.0],
@@ -66,8 +59,8 @@ func _get_decor() -> Array[Array]:
 
 func _build() -> void:
 	super._build()
-	var floor := IndustrialGraphics.textured_material(Color("#4b635a"), IndustrialGraphics.Finish.METAL)
-	var steel := IndustrialGraphics.textured_material(Color("#505851"), IndustrialGraphics.Finish.METAL)
+	var floor := IndustrialGraphics.surface("tread_plate", 1.0, Color("#a9c4b6"))
+	var steel := IndustrialGraphics.surface("chipped_paint", 1.0, Color("#b08a3a"))
 	var grip := IndustrialGraphics.material(Color("#313f39"))
 	var paint := IndustrialGraphics.material(Color("#a98a4c"), 0.08)
 	var center := CATWALK.get_center()
@@ -145,8 +138,8 @@ func _setup_site() -> void:
 
 
 func _build_pump_hardware() -> void:
-	var rust := IndustrialGraphics.textured_material(Color("#51483c"), IndustrialGraphics.Finish.METAL)
-	var pipe := IndustrialGraphics.material(Color("#615747"))
+	var rust := IndustrialGraphics.surface("chipped_paint", 1.0, Color("#7d6a54"))
+	var pipe := IndustrialGraphics.surface("chipped_paint", 1.0, Color("#94826a"))
 	var open_end := IndustrialGraphics.material(Color("#121d1b"))
 	var hazard := IndustrialGraphics.material(Color("#c29148"), 0.16)
 	var bore := PIPE_MOUTH + Vector3(0.18, 0.60, 0)

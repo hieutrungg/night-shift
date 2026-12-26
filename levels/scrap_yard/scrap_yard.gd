@@ -50,13 +50,6 @@ func _step_sound_at(point: Vector3) -> AudioStream:
 	return Sfx.step_metal() if listener.is_noisy_floor(point) else super._step_sound_at(point)
 
 
-func _create_materials() -> void:
-	super._create_materials()
-	_wall_material.albedo_color = Color("#7b7468")
-	_ceiling_material.albedo_color = Color("#5f5a52")
-	_floor_material = _make_textured_material(GROUND_TEXTURE, 3.0, Color("#8a8478"))
-
-
 func _get_decor() -> Array[Array]:
 	return [
 		["pallet_rack", 7.5, 1.45, 0.0], ["pallet_rack", 1.45, 3.0, 90.0],
@@ -71,9 +64,9 @@ func _get_decor() -> Array[Array]:
 
 func _build() -> void:
 	super._build()
-	var steel := IndustrialGraphics.textured_material(Color("#4d4f4c"), IndustrialGraphics.Finish.METAL)
+	var steel := IndustrialGraphics.surface("chipped_paint", 1.4, Color("#7d6b45"))
 	var belt := IndustrialGraphics.material(Color("#1f2120"))
-	var roller := IndustrialGraphics.material(Color("#6f716b"))
+	var roller := IndustrialGraphics.surface("chipped_paint", 0.8, Color("#a5a79f"))
 	for segment in BELT_SEGMENTS:
 		_build_belt(segment, steel, belt, roller)
 
@@ -86,15 +79,29 @@ func _build_belt(span: Vector2, steel: StandardMaterial3D, belt: StandardMateria
 	var center_x := (span.x + span.y) * 0.5
 	_add_block(Vector3(center_x, BELT_HEIGHT * 0.5 - 0.05, BELT_Z),
 		Vector3(length, BELT_HEIGHT - 0.1, BELT_DEPTH), steel)
-	IndustrialGraphics.box(_geometry, Vector3(center_x, BELT_HEIGHT - 0.03, BELT_Z),
+	var details := Node3D.new()
+	_geometry.add_child(details)
+	IndustrialGraphics.box(details, Vector3(center_x, BELT_HEIGHT - 0.03, BELT_Z),
 		Vector3(length - 0.06, 0.06, BELT_DEPTH - 0.14), belt)
 	for side: float in [-1.0, 1.0]:
-		IndustrialGraphics.box(_geometry, Vector3(center_x, BELT_HEIGHT + 0.01, BELT_Z + side * 0.36),
+		IndustrialGraphics.box(details, Vector3(center_x, BELT_HEIGHT + 0.01, BELT_Z + side * 0.36),
 			Vector3(length, 0.08, 0.07), steel)
 	for index in int(length / 0.5):
 		var x := span.x + 0.25 + index * 0.5
-		IndustrialGraphics.rod(_geometry, Vector3(x, BELT_HEIGHT - 0.07, BELT_Z - 0.33),
+		IndustrialGraphics.rod(details, Vector3(x, BELT_HEIGHT - 0.07, BELT_Z - 0.33),
 			Vector3(x, BELT_HEIGHT - 0.07, BELT_Z + 0.33), 0.045, 0.045, roller, 8)
+	# Ribs and legs so the side reads as a machine, not a wall.
+	var rib := IndustrialGraphics.surface("chipped_paint", 0.8, Color("#474a48"))
+	for index in int(length) + 1:
+		var x := span.x + index * length / int(length)
+		for side: float in [-1.0, 1.0]:
+			var face := BELT_Z + side * BELT_DEPTH * 0.5
+			IndustrialGraphics.box(details, Vector3(x, 0.52, face), Vector3(0.09, 1.04, 0.05), rib)
+			IndustrialGraphics.box(details, Vector3(x, 0.02, face), Vector3(0.2, 0.04, 0.12), rib)
+	for side: float in [-1.0, 1.0]:
+		IndustrialGraphics.box(details, Vector3(center_x, 0.3, BELT_Z + side * BELT_DEPTH * 0.5),
+			Vector3(length, 0.07, 0.035), rib)
+	IndustrialGraphics.merge(details)
 
 
 func _get_survey_blocked() -> Array[Rect2]:
@@ -126,7 +133,7 @@ func _build_floor_markings() -> void:
 	var markings := Node3D.new()
 	markings.name = "FloorMarkings"
 	add_child(markings)
-	var plate := IndustrialGraphics.textured_material(Color("#5e625f"), IndustrialGraphics.Finish.METAL)
+	var plate := IndustrialGraphics.surface("tread_plate", 1.0, Color(1.7, 1.72, 1.66))
 	var hazard := IndustrialGraphics.material(Color("#c9a23e"), 0.18)
 	var rubber := IndustrialGraphics.textured_material(Color("#262a28"), IndustrialGraphics.Finish.TEXTILE)
 	for zone in METAL_ZONES:
@@ -160,7 +167,7 @@ func _draw_plate(parent: Node3D, zone: Rect2, plate: StandardMaterial3D, hazard:
 
 func _draw_den(parent: Node3D, hazard: StandardMaterial3D) -> void:
 	var pit := IndustrialGraphics.material(Color("#111312"))
-	var grate := IndustrialGraphics.textured_material(Color("#3b3d3a"), IndustrialGraphics.Finish.METAL)
+	var grate := IndustrialGraphics.surface("chipped_paint", 0.8, Color("#5c5f5a"))
 	IndustrialGraphics.box(parent, Vector3(DEN.x, PLATE_HEIGHT, DEN.z), Vector3(2.2, 0.008, 2.2), pit)
 	for index in 6:
 		var offset := -0.9 + index * 0.36

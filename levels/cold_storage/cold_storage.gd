@@ -30,6 +30,7 @@ const DEN: Vector3 = Vector3(8.0, 0.03, 8.5)
 ## Pallets of frozen cartons: the only cover in the hall that hides an upright worker.
 const STACKS: Array[Rect2] = [Rect2(6.5, 9.55, 2.0, 0.9), Rect2(15.5, 9.55, 2.0, 0.9), Rect2(17.6, 12.6, 1.8, 0.9)]
 const STACK_HEIGHT: float = 1.9
+const CARTON_GRID: Vector3i = Vector3i(4, 4, 2)
 ## Packing benches against the corridor's east wall.
 const BENCHES: Array[Rect2] = [Rect2(31.0, 4.0, 0.95, 2.4), Rect2(31.0, 12.5, 0.95, 2.4)]
 ## Hanging stock is spaced along the rail, kept clear of junctions and the den.
@@ -91,13 +92,6 @@ func _get_bulky_pool() -> Array[ItemData]:
 	return COMPRESSORS
 
 
-func _create_materials() -> void:
-	super._create_materials()
-	_wall_material.albedo_color = Color("#aebcc2")
-	_ceiling_material.albedo_color = Color("#8f999c")
-	_floor_material = _make_textured_material(GROUND_TEXTURE, 3.0, Color("#8c9799"))
-
-
 func _get_decor() -> Array[Array]:
 	return [
 		["factory_box", 3.0, 18.3, 0.0], ["factory_scanner", 9.0, 18.6, 0.0],
@@ -108,24 +102,46 @@ func _get_decor() -> Array[Array]:
 
 func _build() -> void:
 	super._build()
-	var carton := IndustrialGraphics.textured_material(Color("#b9a88a"), IndustrialGraphics.Finish.WOOD)
+	var carton := IndustrialGraphics.surface("cardboard", 1.0, Color("#cfc6b4"))
 	for rect in STACKS:
 		_build_stack(rect, carton)
-	var steel := IndustrialGraphics.textured_material(Color("#9aa2a4"), IndustrialGraphics.Finish.METAL)
+	var steel := IndustrialGraphics.surface("chipped_paint", 1.2, Color("#d3dadb"))
 	for rect in BENCHES:
 		var center := rect.get_center()
-		_add_block(Vector3(center.x, 0.45, center.y), Vector3(rect.size.x, 0.9, rect.size.y), steel)
+		_build_bench(Vector3(center.x, 0.0, center.y), Vector3(rect.size.x, 0.9, rect.size.y), steel)
 	_build_rail()
 	_build_compressor_bank(steel)
+
+
+## Packing bench: a solid box for collision, drawn as a steel table with a shelf.
+func _build_bench(at: Vector3, size: Vector3, steel: StandardMaterial3D) -> void:
+	_add_collider(at + Vector3.UP * size.y * 0.5, size)
+	var details := Node3D.new()
+	details.position = at
+	_geometry.add_child(details)
+	var board := IndustrialGraphics.material(Color("#c9ccc4"))
+	for height: float in [size.y - 0.025, 0.25]:
+		IndustrialGraphics.box(details, Vector3(0, height, 0), Vector3(size.x, 0.05, size.z), steel)
+	IndustrialGraphics.box(details, Vector3(-0.08, size.y + 0.008, 0.45), Vector3(0.5, 0.02, 0.8), board)
+	IndustrialGraphics.box(details, Vector3(size.x * 0.5 - 0.02, size.y + 0.1, 0), Vector3(0.03, 0.2, size.z), steel)
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 0.0, 1.0]:
+			IndustrialGraphics.box(details, Vector3(x * (size.x * 0.5 - 0.05), size.y * 0.5, z * (size.z * 0.5 - 0.05)),
+				Vector3(0.06, size.y - 0.04, 0.06), steel)
+	var card := IndustrialGraphics.surface("cardboard", 0.8)
+	for index in 3:
+		IndustrialGraphics.box(details, Vector3(0.05, 0.275 + 0.14, -0.75 + index * 0.6), Vector3(0.5, 0.28, 0.42), card)
+	IndustrialGraphics.merge(details)
 
 
 ## A pallet of frozen cartons: collision, so it hides workers behind it.
 func _build_stack(rect: Rect2, carton: StandardMaterial3D) -> void:
 	var center := rect.get_center()
-	var pallet := IndustrialGraphics.textured_material(Color("#6b5a42"), IndustrialGraphics.Finish.WOOD)
+	var pallet := IndustrialGraphics.surface("mill_floor", 1.6, Color("#e6d2b0"))
 	IndustrialGraphics.box(_geometry, Vector3(center.x, 0.07, center.y), Vector3(rect.size.x, 0.14, rect.size.y), pallet)
-	_add_block(Vector3(center.x, (STACK_HEIGHT + 0.14) * 0.5, center.y),
-		Vector3(rect.size.x - 0.08, STACK_HEIGHT - 0.14, rect.size.y - 0.06), carton)
+	var load_size := Vector3(rect.size.x - 0.08, STACK_HEIGHT - 0.14, rect.size.y - 0.06)
+	_add_collider(Vector3(center.x, (STACK_HEIGHT + 0.14) * 0.5, center.y), load_size)
+	_draw_cartons(Vector3(center.x, 0.14, center.y), load_size, carton)
 	var frost := IndustrialGraphics.material(Color("#e3ecef"))
 	frost.roughness = 0.9
 	IndustrialGraphics.box(_geometry, Vector3(center.x, STACK_HEIGHT + 0.005, center.y),
@@ -137,10 +153,28 @@ func _build_stack(rect: Rect2, carton: StandardMaterial3D) -> void:
 				center.y + side * (rect.size.y * 0.5 - 0.025)), Vector3(0.2, 0.08, 0.01), label)
 
 
+## Fills the load with taped cartons; the gaps are too thin to see through.
+func _draw_cartons(at: Vector3, size: Vector3, carton: StandardMaterial3D) -> void:
+	var details := Node3D.new()
+	details.position = at
+	_geometry.add_child(details)
+	var tape := IndustrialGraphics.material(Color("#8d8468"))
+	var gap := IndustrialGraphics.material(Color("#2a2620"))
+	IndustrialGraphics.box(details, Vector3.UP * size.y * 0.5, size - Vector3.ONE * 0.06, gap)
+	var step := size / Vector3(CARTON_GRID)
+	for layer in CARTON_GRID.y:
+		for column in CARTON_GRID.x:
+			for side in CARTON_GRID.z:
+				var middle := Vector3(column + 0.5, layer + 0.5, side + 0.5) * step - Vector3(size.x, 0, size.z) * 0.5
+				IndustrialGraphics.box(details, middle, step - Vector3.ONE * 0.012, carton)
+				IndustrialGraphics.box(details, middle, Vector3(0.05, step.y - 0.008, step.z - 0.006), tape)
+	IndustrialGraphics.merge(details)
+
+
 ## Overhead I-beam with hangers to the ceiling, a painted strip under it and
 ## frozen stock hooked along it. Only the hanger moves on it.
 func _build_rail() -> void:
-	var steel := IndustrialGraphics.textured_material(Color("#6e7477"), IndustrialGraphics.Finish.METAL)
+	var steel := IndustrialGraphics.surface("chipped_paint", 1.0, Color("#9aa2a5"))
 	var paint := IndustrialGraphics.material(Color("#c9a227"), 0.05)
 	var points := get_rail_points()
 	var links := get_rail_links()
@@ -205,7 +239,7 @@ func _near_any(at: Vector3, points: PackedVector3Array) -> bool:
 
 ## A row of compressors along the machine room's north wall.
 func _build_compressor_bank(steel: StandardMaterial3D) -> void:
-	var casing := IndustrialGraphics.textured_material(Color("#3d6f8c"), IndustrialGraphics.Finish.METAL)
+	var casing := IndustrialGraphics.surface("chipped_paint", 1.4, Color("#5d8aa2"))
 	_add_block(Vector3(24.0, 0.6, 1.45), Vector3(3.6, 1.2, 0.9), casing)
 	for index in 3:
 		var x := 22.8 + index * 1.2

@@ -13,24 +13,16 @@ const ROLL_COLOURS: Array[Color] = [
 ]
 
 
-static func create(id: String) -> StaticBody3D:
-	var body := StaticBody3D.new()
-	body.collision_layer = GameConfig.LAYER_WORLD
+## Looks only; PropFactory merges the parts and adds the collision box.
+static func build(id: String) -> Node3D:
+	var body := Node3D.new()
 	var size := SIZES[id]
-	var steel := IndustrialGraphics.textured_material(Color(0.31, 0.37, 0.37), IndustrialGraphics.Finish.METAL)
-	steel.metallic = 0.52
-	steel.roughness = 0.69
-	var wood := IndustrialGraphics.textured_material(Color(0.45, 0.35, 0.26), IndustrialGraphics.Finish.WOOD)
+	var steel := IndustrialGraphics.surface("chipped_paint", 1.0, Color(0.44, 0.52, 0.53))
+	var wood := IndustrialGraphics.surface("mill_floor", 1.6, Color(0.95, 0.86, 0.72))
 	if id == "sewing_station":
 		_make_station(body, steel, wood)
 	else:
 		_make_rack(body, steel, wood, size, id == "fabric_rack")
-	var shape := BoxShape3D.new()
-	shape.size = size
-	var collision := CollisionShape3D.new()
-	collision.shape = shape
-	collision.position.y = size.y * 0.5
-	body.add_child(collision)
 	return body
 
 
@@ -70,7 +62,8 @@ static func _add_machine(body: Node3D) -> void:
 
 static func _make_rack(body: Node3D, steel: StandardMaterial3D, wood: StandardMaterial3D,
 		size: Vector3, fabric: bool) -> void:
-	var front := IndustrialGraphics.material(Color(0.51, 0.38, 0.24) if fabric else Color(0.62, 0.35, 0.16))
+	var front := IndustrialGraphics.surface("chipped_paint", 1.0, Color(0.6, 0.45, 0.28) if fabric else Color(0.78, 0.42, 0.18))
+	var card := IndustrialGraphics.surface("cardboard", 0.8)
 	var brace := IndustrialGraphics.material(Color(0.16, 0.20, 0.19))
 	var empty := IndustrialGraphics.material(Color(0.105, 0.092, 0.072))
 	var paper := IndustrialGraphics.material(Color(0.60, 0.53, 0.38))
@@ -91,7 +84,7 @@ static func _make_rack(body: Node3D, steel: StandardMaterial3D, wood: StandardMa
 			if fabric:
 				_add_roll(body, Vector3(x, y + 0.131, 0.0), rolls[(index + 2 * row) % rolls.size()], paper, empty)
 			else:
-				_add_parcel(body, Vector3(x, y, 0.0), size, index, wood, paper)
+				_add_parcel(body, Vector3(x, y, 0.0), size, index, card, paper)
 
 
 static func _build_rack_frame(body: Node3D, steel: StandardMaterial3D, brace: StandardMaterial3D,
@@ -110,11 +103,11 @@ static func _build_rack_frame(body: Node3D, steel: StandardMaterial3D, brace: St
 
 
 static func _add_parcel(body: Node3D, at: Vector3, size: Vector3, index: int,
-		wood: StandardMaterial3D, paper: StandardMaterial3D) -> void:
+		card: StandardMaterial3D, paper: StandardMaterial3D) -> void:
 	var height := 0.22 + index * 0.048
 	var dimensions := Vector3(size.x * 0.244, height, size.z * 0.72)
 	var centre := at + Vector3(0.0, height * 0.5 + 0.022, 0.0)
-	IndustrialGraphics.box(body, centre, dimensions, wood)
+	IndustrialGraphics.box(body, centre, dimensions, card)
 	IndustrialGraphics.box(body, centre + Vector3(0.0, height * 0.5 + 0.002, 0.0),
 		Vector3(0.044, 0.005, dimensions.z + 0.006), paper)
 	IndustrialGraphics.box(body, centre + Vector3(-0.058, 0.032, dimensions.z * 0.5 + 0.001),
