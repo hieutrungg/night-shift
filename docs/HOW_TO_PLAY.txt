@@ -103,16 +103,16 @@ per shift. The results count loaded crossings completed in the added time.
 SCRAP SORTING STATION (optional final shift). Pick it as the final shift
 in the menu. Something blind sleeps in the maintenance pit. Once awake it
 listens to the yellow-edged steel floor: running or landing a jump there
-makes it turn its head, eyes red, then charge the spot it heard. Walking,
+makes it rear up and hiss, then charge the spot it heard. Walking,
 crouching and carrying a bulky bale are quiet. Rubber floors are always
 quiet. The conveyor can only be crossed at the steel gap in the middle or
 the rubber gap at the west wall. A fire exit opens at the south-west
 corner. Carry a marked compactor bale south through the rubber inspection
 corridor on the east side to earn the optional job reward.
 
-ABANDONED SUBSTATION (optional final shift). A large moth sleeps under
+ABANDONED SUBSTATION (optional final shift). A large moth carrying a body sleeps under
 the transformer hall ceiling, then circles the hall lamps. When it sees
-a switched-on flashlight, its wing spots glow orange and it buzzes, then
+a switched-on flashlight, the body lifts its head and it buzzes, then
 it dives at that light. Switch your flashlight off during the buzz to
 lose it. Walls hide your light. A placed work light draws it away from
 everyone for as long as it burns. The lit hall is the short way north;
@@ -236,7 +236,7 @@ bê hàng qua hết lối thấp trong thời gian thêm.
 
 TRẠM PHÂN LOẠI PHẾ LIỆU (tùy chọn ca cuối). Chọn màn này làm ca cuối ở
 menu. Một sinh vật mù ngủ trong hố bảo trì. Khi thức, nó nghe sàn thép
-viền vàng: chạy hoặc nhảy rồi tiếp đất trên đó làm nó quay đầu, mắt đỏ,
+viền vàng: chạy hoặc nhảy rồi tiếp đất trên đó làm nó chồm dậy, rít lên
 rồi lao tới chỗ phát ra tiếng. Đi bộ, ngồi và bê kiện cồng kềnh thì êm.
 Sàn cao su luôn êm. Băng chuyền chỉ qua được ở khe thép giữa hoặc khe
 cao su sát tường tây. Lối thoát hiểm ở góc tây nam. Bê kiện máy ép có
@@ -245,7 +245,7 @@ phiếu việc phụ.
 
 TRẠM BIẾN ÁP BỎ HOANG (tùy chọn ca cuối). Một con thiêu thân lớn ngủ
 bám trần sảnh máy biến áp, rồi lượn quanh đèn sảnh. Khi thấy đèn pin
-đang bật, đốm trên cánh nó sáng cam và nó vo ve, rồi lao vào chỗ đèn
+đang bật, cái xác nó mang ngẩng đầu và nó vo ve, rồi lao vào chỗ đèn
 đó. Tắt đèn pin trong lúc nó vo ve để cắt đuôi. Tường che được ánh đèn
 của bạn. Đèn công trường đặt xuống sẽ kéo nó ra khỏi cả đội khi đèn
 còn sáng. Sảnh có đèn là lối ngắn lên phía bắc; hành lang cáp tối ở
