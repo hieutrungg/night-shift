@@ -45,6 +45,11 @@ func _get_bulky_pool() -> Array[ItemData]:
 	return BALES
 
 
+## Steel plates ring underfoot: the crew hears the same floor the listener does.
+func _step_sound_at(point: Vector3) -> AudioStream:
+	return Sfx.step_metal() if listener.is_noisy_floor(point) else super._step_sound_at(point)
+
+
 func _create_materials() -> void:
 	super._create_materials()
 	_wall_material.albedo_color = Color("#7b7468")

@@ -176,6 +176,9 @@ func _check_industrial_site(site: ShiftSites.Site, variant: int) -> void:
 	targets.append_array(level.get_item_spawns())
 	targets.append_array(level.get_bulky_spawns())
 	var counts := ShiftSites.loot_counts(ShiftSites.rows_for(site, ShiftSites.variant_modules(site, variant)))
+	# The moved truck and the opened door reach the physics world a frame later.
+	for _frame in 3:
+		await get_tree().physics_frame
 	var truck := trip.van.approach_point()
 	var deadline := Time.get_ticks_msec() + int(NAV_SYNC_TIMEOUT_SEC * 1000.0)
 	while NavigationServer3D.map_get_path(level.get_world_3d().navigation_map, truck, targets[0], true).is_empty() 			and Time.get_ticks_msec() < deadline:
@@ -184,6 +187,10 @@ func _check_industrial_site(site: ShiftSites.Site, variant: int) -> void:
 		"%s connects the van to all %d loot points" % [label, targets.size()])
 	_check(_has_carry_route(level, truck), "%s has a full-size carry route with shortcut gates closed" % label)
 	_check_survey(level, truck, label)
+	if level is ScrapYardLevel:
+		var plate := ScrapYardLevel.METAL_ZONES[0].get_center()
+		_check(level._step_sound_at(Vector3(plate.x, 0, plate.y)) == Sfx.step_metal()
+			and level._step_sound_at(truck) == Sfx.footstep(), "%s: steel plates ring under a step, the yard does not" % label)
 	level.queue_free()
 	# The next site bakes into the same world, so wait until these bodies are gone.
 	await level.tree_exited

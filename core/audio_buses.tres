@@ -1,0 +1,40 @@
+[gd_resource type="AudioBusLayout" format=3]
+
+[sub_resource type="AudioEffectHardLimiter" id="Limiter"]
+ceiling_db = -0.5
+
+[sub_resource type="AudioEffectReverb" id="Room"]
+room_size = 0.55
+damping = 0.65
+hipass = 0.15
+dry = 1.0
+wet = 0.02
+
+[sub_resource type="AudioEffectLowPassFilter" id="Wall"]
+cutoff_hz = 850.0
+
+[resource]
+bus/0/name = &"Master"
+bus/0/solo = false
+bus/0/mute = false
+bus/0/bypass_fx = false
+bus/0/volume_db = 0.0
+bus/0/send = &""
+bus/0/effect/0/effect = SubResource("Limiter")
+bus/0/effect/0/enabled = true
+bus/1/name = &"World"
+bus/1/solo = false
+bus/1/mute = false
+bus/1/bypass_fx = false
+bus/1/volume_db = 0.0
+bus/1/send = &"Master"
+bus/1/effect/0/effect = SubResource("Room")
+bus/1/effect/0/enabled = true
+bus/2/name = &"Muffled"
+bus/2/solo = false
+bus/2/mute = false
+bus/2/bypass_fx = false
+bus/2/volume_db = -3.0
+bus/2/send = &"World"
+bus/2/effect/0/effect = SubResource("Wall")
+bus/2/effect/0/enabled = true

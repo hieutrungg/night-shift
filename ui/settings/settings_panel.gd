@@ -1,6 +1,6 @@
 class_name SettingsPanel
 extends Control
-## Full-screen settings overlay: language, mouse sensitivity, volume.
+## Full-screen settings overlay: language, mouse sensitivity, volume, fullscreen.
 ## Used by the main menu and the in-game pause screen. Changes apply and save
 ## immediately through the Settings autoload.
 
@@ -20,6 +20,7 @@ const LANGUAGE_KEYS: Dictionary[String, String] = {
 @onready var _language_option: OptionButton = %LanguageOption
 @onready var _sensitivity_slider: HSlider = %SensitivitySlider
 @onready var _volume_slider: HSlider = %VolumeSlider
+@onready var _fullscreen_toggle: CheckButton = %FullscreenToggle
 @onready var _close_button: Button = %CloseButton
 
 
@@ -35,6 +36,7 @@ func _ready() -> void:
 	_language_option.item_selected.connect(_on_language_selected)
 	_sensitivity_slider.value_changed.connect(_on_sensitivity_changed)
 	_volume_slider.value_changed.connect(_on_volume_changed)
+	_fullscreen_toggle.toggled.connect(Settings.set_fullscreen)
 	_close_button.pressed.connect(close)
 	visibility_changed.connect(_on_visibility_changed)
 
@@ -60,6 +62,7 @@ func _load_values() -> void:
 	_language_option.select(maxi(GameConfig.SUPPORTED_LOCALES.find(Settings.locale), 0))
 	_sensitivity_slider.set_value_no_signal(Settings.mouse_sensitivity)
 	_volume_slider.set_value_no_signal(db_to_linear(Settings.master_volume_db) * MAX_VOLUME_PERCENT)
+	_fullscreen_toggle.set_pressed_no_signal(Settings.fullscreen)
 
 
 func _on_visibility_changed() -> void:

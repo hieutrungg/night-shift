@@ -42,6 +42,11 @@ func _get_bulky_pool() -> Array[ItemData]:
 	return VALVES
 
 
+func _step_sound_at(point: Vector3) -> AudioStream:
+	var wet := water_cycle.contains(point) and point.y < water_cycle.water_height()
+	return Sfx.step_water() if wet else super._step_sound_at(point)
+
+
 func _create_materials() -> void:
 	super._create_materials()
 	_wall_material.albedo_color = Color("#708078")

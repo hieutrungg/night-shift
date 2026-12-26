@@ -46,7 +46,7 @@ const COMPRESSORS: Array[ItemData] = [preload("res://features/items/data/compres
 const PLAQUE_PIXEL: float = 0.00127
 ## oparaskos's halved carcass on its own hook (CC BY), tinted to read as beef.
 const CARCASS: PackedScene = preload("res://assets/models/pig_carcass/pig_carcass.glb")
-const CARCASS_TINT: Color = Color(0.55, 0.3, 0.28)
+const CARCASS_TINT: Color = Color(0.42, 0.36, 0.34)
 ## The model's hook tip sits this far below its trolley on the rail.
 const CARCASS_HANG: float = 0.02
 

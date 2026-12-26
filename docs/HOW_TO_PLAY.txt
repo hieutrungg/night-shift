@@ -147,7 +147,7 @@ start). Achievements unlock a sleeve mark that the crew sees on you.
 
 Controls: WASD move, Shift sprint, Ctrl crouch (quiet), Space jump,
 F flashlight, E use / pick up, G drop / driver hold, H board / exit, Esc menu.
-Language, mouse sensitivity and volume: Settings.
+Language, mouse sensitivity, volume and full screen: Settings.
 
 Can't connect? Check, in order:
 - Radmin VPN is on and everyone shows online (green) in the same network.
@@ -278,7 +278,7 @@ mà đồng đội nhìn thấy.
 
 Phím: WASD đi, Shift chạy, Ctrl ngồi (đi êm), Space nhảy, F đèn pin,
 E dùng / nhặt, G thả / tài xế giữ để chạy, H lên / xuống xe, Esc mở menu.
-Ngôn ngữ, độ nhạy chuột, âm lượng: trong Cài đặt.
+Ngôn ngữ, độ nhạy chuột, âm lượng, toàn màn hình: trong Cài đặt.
 
 VẬT TƯ. Đặt mua bằng quỹ chung ở màn kết quả. Quầy hiện đơn giá, số
 lượng đã đặt và ca giao. Thùng giao vật tư nằm cạnh xe khi xe đã đỗ ở

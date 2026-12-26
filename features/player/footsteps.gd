@@ -34,6 +34,8 @@ var muted: bool = false
 var boarded: bool = false
 ## Set for the local player's own footsteps.
 var is_own: bool = false
+## Optional: func(point: Vector3) -> AudioStream, the step sound of the floor there.
+var surface: Callable
 ## Counted for tests.
 var steps_played: int = 0
 
@@ -96,5 +98,9 @@ func _step() -> void:
 		volume_db = sprint_volume_db
 	if is_own:
 		volume_db += own_steps_offset_db
+	if surface.is_valid():
+		var sound: AudioStream = surface.call(global_position)
+		if stream != sound:
+			stream = sound
 	play()
 	steps_played += 1

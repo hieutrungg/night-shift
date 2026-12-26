@@ -47,6 +47,7 @@ func _ready() -> void:
 		return
 	await get_tree().process_frame
 	TranslationServer.set_locale("vi")
+	AudioServer.set_bus_mute(0, true)
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	if _crew_only:
 		await _capture_crew()
@@ -93,7 +94,6 @@ func _capture_crew() -> void:
 func _capture_crew_on_site() -> void:
 	var site := (load(ShiftSites.SCENES[ShiftSites.Site.PUMP]) as PackedScene).instantiate() as PumpStationLevel
 	add_child(site)
-	(site.get_node(^"Ambience") as AudioStreamPlayer).stop()
 	var worker := WorkerBody.new()
 	worker.position = Vector3(14.50, 0.0, 5.82)
 	worker.rotation.y = -0.64
@@ -115,7 +115,6 @@ func _capture_pump() -> void:
 	var scene := load(ShiftSites.SCENES[ShiftSites.Site.PUMP]) as PackedScene
 	var pump := scene.instantiate() as PumpStationLevel
 	add_child(pump)
-	(pump.get_node(^"Ambience") as AudioStreamPlayer).stop()
 	var manager := pump.get_round()
 	manager.time_left = manager.duration_sec
 	manager.phase = RoundManager.Phase.PLAYING
@@ -152,7 +151,6 @@ func _capture_scrap() -> void:
 	var scene := load(ShiftSites.SCENES[ShiftSites.Site.SCRAP]) as PackedScene
 	var scrap := scene.instantiate() as ScrapYardLevel
 	add_child(scrap)
-	(scrap.get_node(^"Ambience") as AudioStreamPlayer).stop()
 	var manager := scrap.get_round()
 	manager.time_left = manager.duration_sec
 	manager.phase = RoundManager.Phase.PLAYING
@@ -184,7 +182,6 @@ func _capture_substation() -> void:
 		var site := scene.instantiate() as SubstationLevel
 		site.variant = variant
 		add_child(site)
-		(site.get_node(^"Ambience") as AudioStreamPlayer).stop()
 		var manager := site.get_round()
 		manager.time_left = manager.duration_sec
 		manager.phase = RoundManager.Phase.PLAYING
@@ -219,7 +216,6 @@ func _capture_cold_storage() -> void:
 		var site := scene.instantiate() as ColdStorageLevel
 		site.variant = variant
 		add_child(site)
-		(site.get_node(^"Ambience") as AudioStreamPlayer).stop()
 		var manager := site.get_round()
 		manager.time_left = manager.duration_sec
 		manager.phase = RoundManager.Phase.PLAYING
@@ -316,8 +312,6 @@ func _capture_dispatch_hardware() -> void:
 	var office := (load(ShiftSites.SCENES[ShiftSites.Site.OFFICE]) as PackedScene).instantiate() as GreyboxLevel
 	add_child(office)
 	var round_manager := office.get_round()
-	var ambience := office.get_node(^"Ambience") as AudioStreamPlayer
-	ambience.stop()
 	round_manager.time_left = round_manager.duration_sec
 	round_manager.quota = 40
 	round_manager.phase = RoundManager.Phase.PLAYING
@@ -408,7 +402,6 @@ func _shoot(model: Node3D, filename: String, faces_negative_z: bool = false, clo
 func _capture_sites(details: bool = false) -> void:
 	var warehouse := (load(ShiftSites.SCENES[ShiftSites.Site.WAREHOUSE]) as PackedScene).instantiate() as WarehouseLevel
 	add_child(warehouse)
-	(warehouse.get_node(^"Ambience") as AudioStreamPlayer).stop()
 	warehouse.cargo_jaw.phase = CargoJaw.State.WARNING
 	if details:
 		await _shoot_inside(warehouse, Vector3(20.4, 1.68, 14.28), Vector3(21.68, 0.82, 11.5), "o_hang_giu")
@@ -418,7 +411,6 @@ func _capture_sites(details: bool = false) -> void:
 	await get_tree().process_frame
 	var mill := (load(ShiftSites.SCENES[ShiftSites.Site.MILL]) as PackedScene).instantiate() as SewingMillLevel
 	add_child(mill)
-	(mill.get_node(^"Ambience") as AudioStreamPlayer).stop()
 	mill.seam_stalker.phase = SeamStalker.State.LATCHED
 	if details:
 		await _shoot_inside(mill, Vector3(12.66, 1.62, 13.54), Vector3(11.52, 1.35, 10.73), "cua_chuyen_hang_a")

@@ -54,16 +54,16 @@ var lights: Array[Light3D] = []
 
 var _rows: PackedStringArray
 var _parent: Node3D
-var _wall_height: float
+var _roof_height: float
 var _outdoor_chars: String
 var _materials: Dictionary[String, BaseMaterial3D] = {}
 
 
-func _init(rows: PackedStringArray, parent: Node3D, wall_height: float, outdoor_chars: String,
+func _init(rows: PackedStringArray, parent: Node3D, roof_height: float, outdoor_chars: String,
 		wall_material: BaseMaterial3D) -> void:
 	_rows = rows
 	_parent = parent
-	_wall_height = wall_height
+	_roof_height = roof_height
 	_outdoor_chars = outdoor_chars
 	_create_materials(wall_material)
 
@@ -143,7 +143,7 @@ func _build_parapet() -> void:
 				high = Vector2i(maxi(high.x, col), maxi(high.y, row))
 	if high.x < 0:
 		return
-	var y := _wall_height + PARAPET_HEIGHT * 0.5 + 0.2
+	var y := _roof_height + PARAPET_HEIGHT * 0.5
 	var width := float(high.x - low.x + 1)
 	var depth := float(high.y - low.y + 1)
 	var centre_x := low.x + width * 0.5

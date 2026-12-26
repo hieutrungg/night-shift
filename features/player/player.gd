@@ -11,6 +11,12 @@ signal died
 signal supply_use_requested(supply: int, target: NodePath)
 
 const GROUP: StringName = &"players"
+## How fast the eyes move between standing and crouching (m/s).
+const CROUCH_EYE_SPEED: float = 4.5
+## A step longer than this in one frame is a teleport: never smooth or animate it.
+const TELEPORT_STEP: float = 0.65
+## How quickly a remote player's drawn position catches up with the last packet.
+const REMOTE_CATCH_UP: float = 18.0
 
 @export var walk_speed: float = 3.5
 @export var sprint_speed: float = 6.0
@@ -39,6 +45,8 @@ var seat_index: int = -1:
 			_footsteps.set_boarded(value >= 0)
 var trip: TripController = null
 var pump_water: PumpWaterCycle
+## Set by the level: func(point: Vector3) -> AudioStream, the step sound of the floor there.
+var step_sound: Callable
 ## -1 before a long-range flashlight is equipped. Updated by the host.
 var long_flashlight_seconds: int = -1
 ## Replicated so other players see us crouch.
@@ -50,6 +58,11 @@ var crouching: bool = false:
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _head_stand_y: float = 0.0
+var _eye_y: float = 0.0
+## Drawn position minus the real one (world space); hides physics ticks and packet gaps.
+var _view_lag: Vector3 = Vector3.ZERO
+var _tick_start: Vector3 = Vector3.ZERO
+var _nameplate_y: float = 0.0
 var _capsule: CapsuleShape3D
 var _current_prompt: String = ""
 var _held_interaction: Interactable = null
@@ -68,6 +81,7 @@ var _standard_flashlight_angle: float
 @onready var _camera: Camera3D = $Head/Camera3D
 @onready var _flashlight: SpotLight3D = $Head/Camera3D/Flashlight
 @onready var _interact_ray: RayCast3D = $Head/Camera3D/InteractRay
+@onready var _loot_assist: ShapeCast3D = $Head/Camera3D/LootAssist
 @onready var _hold_point: Marker3D = $Head/Camera3D/HoldPoint
 @onready var _bulky_hold_point: Marker3D = $Head/Camera3D/BulkyHoldPoint
 @onready var _nameplate: Label3D = $Nameplate
@@ -89,12 +103,17 @@ func _ready() -> void:
 	_standard_flashlight_angle = _flashlight.spot_angle
 	_capsule = _collision.shape as CapsuleShape3D
 	_head_stand_y = _head.position.y
+	_eye_y = _head_stand_y
+	_nameplate_y = _nameplate.position.y
+	_footsteps.surface = step_sound
 	_interact_ray.add_exception(self)
 	_nameplate.text = Net.players.get(get_peer_id(), "")
 	_body.set_crew(crew_slot)
 	_body.set_mark(mark)
 	_last_body_position = global_position
+	_tick_start = global_position
 	_apply_crouch_shape()
+	_eye_y = _eye_target()
 	if is_multiplayer_authority():
 		_setup_local()
 	else:
@@ -102,13 +121,17 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if seat_index >= 0 and trip != null and is_instance_valid(trip.van):
+		# The truck moves every drawn frame, so riders must too.
+		global_position = trip.seat_position(seat_index)
 	var step := global_position - _last_body_position
 	_last_body_position = global_position
+	_smooth_view(step, delta)
 	if not _body.visible:
 		return
 	var distance := Vector2(step.x, step.z).length()
 	# Remote positions arrive in batches. Smooth their average without animating teleports.
-	var speed := distance / maxf(delta, 0.001) if distance < 0.65 else 0.0
+	var speed := distance / maxf(delta, 0.001) if distance < TELEPORT_STEP else 0.0
 	_body_speed = minf(5.5, lerpf(_body_speed, speed, 1.0 - exp(-12.0 * delta)))
 	_body.pose(delta, _body_speed, crouching, seat_index >= 0, is_instance_valid(held_item),
 		is_carrying_bulky(), _head.rotation.x)
@@ -163,6 +186,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_multiplayer_authority() or is_dead:
 		return
+	_tick_start = global_position
 	if is_instance_valid(_held_interaction) and (not Input.is_action_pressed(InputActions.INTERACT)
 			or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or seat_index >= 0):
 		_release_interaction()
@@ -347,7 +371,30 @@ func _apply_crouch_shape() -> void:
 	var height := crouch_height if crouching else stand_height
 	_capsule.height = height
 	_collision.position.y = height * 0.5
-	_head.position.y = _head_stand_y - (stand_height - height)
+
+
+func _eye_target() -> float:
+	return _head_stand_y - (stand_height - crouch_height if crouching else 0.0)
+
+
+## Moves only what is drawn (eyes, body, nameplate). The real position stays exact
+## for the host's checks. Local: fills in between physics ticks on fast screens.
+## Remote: glides over the gaps between network packets.
+func _smooth_view(step: Vector3, delta: float) -> void:
+	_eye_y = move_toward(_eye_y, _eye_target(), CROUCH_EYE_SPEED * delta)
+	if seat_index >= 0:
+		_view_lag = Vector3.ZERO
+	elif is_multiplayer_authority():
+		_view_lag = (_tick_start - global_position) * (1.0 - Engine.get_physics_interpolation_fraction())
+	else:
+		_view_lag = (_view_lag - step) * exp(-REMOTE_CATCH_UP * delta)
+	if _view_lag.length() > TELEPORT_STEP:
+		_view_lag = Vector3.ZERO
+	var offset := global_basis.inverse() * _view_lag
+	_head.position = offset + Vector3.UP * _eye_y
+	if not is_multiplayer_authority():
+		_body.position = offset
+		_nameplate.position = offset + Vector3.UP * _nameplate_y
 
 
 func _has_headroom() -> bool:
@@ -355,12 +402,39 @@ func _has_headroom() -> bool:
 
 
 func _find_interactable() -> Interactable:
-	if not _interact_ray.is_colliding():
+	if _interact_ray.is_colliding():
+		var collider := _interact_ray.get_collider() as Node
+		var aimed: Interactable = null
+		if collider != null:
+			aimed = collider.get_node_or_null(^"Interactable") as Interactable
+		if aimed != null:
+			return aimed
+	return _find_loot_near_aim()
+
+
+## Small loot is hard to hit with a thin ray: take the loot nearest the crosshair
+## when nothing usable is exactly under it, never through a wall or a door.
+func _find_loot_near_aim() -> Interactable:
+	if held_item != null:
 		return null
-	var collider := _interact_ray.get_collider() as Node
-	if collider == null:
-		return null
-	return collider.get_node_or_null(^"Interactable") as Interactable
+	_loot_assist.force_shapecast_update()
+	var space := get_world_3d().direct_space_state
+	var nearest: Item = null
+	var nearest_offset := INF
+	for index in _loot_assist.get_collision_count():
+		var item := _loot_assist.get_collider(index) as Item
+		if item == null:
+			continue
+		var from_eye := _camera.to_local(item.global_position)
+		var offset := Vector2(from_eye.x, from_eye.y).length()
+		if offset >= nearest_offset:
+			continue
+		var line := PhysicsRayQueryParameters3D.create(_camera.global_position, item.global_position,
+			GameConfig.LAYER_WORLD | GameConfig.LAYER_DOORS, [get_rid()])
+		if space.intersect_ray(line).is_empty():
+			nearest = item
+			nearest_offset = offset
+	return nearest.get_node_or_null(^"Interactable") as Interactable if nearest != null else null
 
 
 func _request_wedge() -> void:

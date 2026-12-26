@@ -17,6 +17,8 @@ const RESTLESS_RANGE: float = 3.5
 const DIM_MIN: float = 0.05
 const DIM_MAX: float = 0.45
 const HASH_RANGE: float = 65536.0
+## Brightness of a lamp's visible tube at full light.
+const FITTING_GLOW: float = 1.3
 
 var round_manager: RoundManager = null
 ## Every mannequin; lights near any moving one sputter.
@@ -26,6 +28,8 @@ var restless: Array[IndustrialThreat] = []
 
 var _lights: Array[Light3D] = []
 var _base_energy: Array[float] = []
+## The visible tube of each light (null when it has none), in light order.
+var _tubes: Array[StandardMaterial3D] = []
 
 
 func _process(_delta: float) -> void:
@@ -40,10 +44,13 @@ func _process(_delta: float) -> void:
 			var slot := int(elapsed / MONSTER_SLOT_SEC)
 			factor = minf(factor, _noise(index, slot, 3) * DIM_MAX)
 		light.light_energy = _base_energy[index] * factor
+		if _tubes[index] != null:
+			_tubes[index].emission_energy_multiplier = FITTING_GLOW * factor
 
 
-func add_light(light: Light3D) -> void:
+func add_light(light: Light3D, tube: StandardMaterial3D = null) -> void:
 	_lights.append(light)
+	_tubes.append(tube)
 	_base_energy.append(light.light_energy)
 
 

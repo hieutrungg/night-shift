@@ -36,6 +36,7 @@ radius = 0.25
 height = 1.9
 
 [node name="Sync" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.033
 replication_config = SubResource("SceneReplicationConfig_mannequin")
 
 [node name="Music" type="AudioStreamPlayer3D" parent="."]

@@ -14,7 +14,8 @@ enum RunKind { WALL, INDOOR, OUTDOOR }
 
 const CELL: float = 1.0
 const WALL_HEIGHT: float = 3.0
-const CEILING_THICKNESS: float = 0.2
+## Thicker than the moon shadow's bias, or moonlight shows along the tops of the walls.
+const CEILING_THICKNESS: float = 0.5
 const DOOR_HEIGHT: float = 2.2
 const BOUNDARY_HEIGHT: float = 6.0
 const INDOOR_CHARS: String = ".DLiMBO"
@@ -50,7 +51,13 @@ const RESTART_SYNC_STOP_SEC: float = 0.25
 const NAV_AGENT_RADIUS: float = 0.25
 const NAV_AGENT_HEIGHT: float = 2.0
 const NAV_MAX_CLIMB: float = 0.25
-const AMBIENCE_VOLUME_DB: float = -10.0
+## Fluorescent fitting under each ceiling light, so the glow has a visible source.
+const FITTING_SIZE: Vector3 = Vector3(1.2, 0.04, 0.26)
+const TUBE_SIZE: Vector3 = Vector3(1.08, 0.035, 0.09)
+const TUBE_GAP: float = 0.06
+const TUBE_COLOUR: Color = Color(1.0, 0.8, 0.55)
+## The moon only lights the lot; two short cascades keep its shadow cheap and sharp.
+const MOON_SHADOW_DISTANCE: float = 45.0
 ## Bulky loot is tall, so it starts higher above the floor before it settles.
 const BULKY_SPAWN_HEIGHT: float = 0.8
 ## ambientCG textures (CC0) and how many metres one repeat of each covers.
@@ -100,6 +107,7 @@ var _monster_spawner: MultiplayerSpawner
 var _monsters: Array[Mannequin] = []
 var _spectator: Spectator = null
 var _flicker: LightFlicker
+var _acoustics: Acoustics
 var _doors: Array[Door] = []
 var _items: Array[Item] = []
 var _player_spawns: Array[Vector3] = []
@@ -152,7 +160,6 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	Sfx.clear_cache()
 	# Keep shared material overrides alive while the retiring scene frees its instances.
 	var next_frame := get_tree().process_frame
 	if not next_frame.is_connected(GreyboxLevel._clear_render_caches):
@@ -299,6 +306,11 @@ func get_cell_depth(cell: Vector2i) -> int:
 	return _depth.get(cell, -1)
 
 
+func is_indoors(point: Vector3) -> bool:
+	var cell := get_layout_char(Vector2i((Vector2(point.x, point.z) / CELL).floor()))
+	return not cell.is_empty() and INDOOR_CHARS.contains(cell)
+
+
 ## True when the cell is a wall (decor must not be inside one).
 func is_wall_cell(cell: Vector2i) -> bool:
 	return _is_wall(cell.x, cell.y)
@@ -408,6 +420,11 @@ func _get_layout() -> PackedStringArray:
 	return PackedStringArray()
 
 
+## Override: what a step sounds like on the floor at `point`.
+func _step_sound_at(_point: Vector3) -> AudioStream:
+	return Sfx.footstep()
+
+
 ## The scene-specific controllers need a round and the generated doors.
 func _setup_site() -> void:
 	pass
@@ -469,6 +486,8 @@ func _make_textured_material(asset_id: String, metres_per_tile: float, tint: Col
 	material.normal_enabled = true
 	material.normal_texture = load(base + "NormalGL.jpg") as Texture2D
 	material.roughness_texture = load(base + "Roughness.jpg") as Texture2D
+	# Floors and ceilings are mostly seen at a shallow angle.
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	material.uv1_triplanar = true
 	material.uv1_world_triplanar = true
 	material.uv1_scale = Vector3.ONE / metres_per_tile
@@ -483,24 +502,39 @@ func _build() -> void:
 	_add_block(Vector3(size.x * 0.5, -0.1, size.z * 0.5), size, _ground_material)
 	_add_boundary(width, depth)
 	_add_moon()
+	_build_slabs()
 	for row in depth:
-		_build_runs(row)
 		for col in width:
 			_build_cell(col, row, _rows[row][col])
 	_build_van()
 
 
-## Merges neighbouring cells of the same kind into one box to keep node count low.
-func _build_runs(row: int) -> void:
-	var line := _rows[row]
-	var col := 0
-	while col < line.length():
-		var kind := _run_kind(line[col])
-		var end := col
-		while end + 1 < line.length() and _run_kind(line[end + 1]) == kind:
-			end += 1
-		_add_run(kind, row, col, end)
-		col = end + 1
+## Merges cells of the same kind into rectangles: along the row first, then down
+## while whole rows match. Fewer boxes means fewer draw calls and shadow passes.
+func _build_slabs() -> void:
+	var covered: Dictionary[Vector2i, bool] = {}
+	for row in _rows.size():
+		for col in _rows[row].length():
+			if covered.has(Vector2i(col, row)):
+				continue
+			var kind := _run_kind(_rows[row][col])
+			var size := Vector2i.ONE
+			while _is_slab_row(kind, Rect2i(col + size.x, row, 1, 1), covered):
+				size.x += 1
+			while _is_slab_row(kind, Rect2i(col, row + size.y, size.x, 1), covered):
+				size.y += 1
+			for z in size.y:
+				for x in size.x:
+					covered[Vector2i(col + x, row + z)] = true
+			_add_slab(kind, Rect2(col, row, size.x, size.y))
+
+
+func _is_slab_row(kind: RunKind, cells: Rect2i, covered: Dictionary[Vector2i, bool]) -> bool:
+	for col in range(cells.position.x, cells.end.x):
+		var cell := Vector2i(col, cells.position.y)
+		if not _is_inside(cell) or covered.has(cell) or _run_kind(_rows[cell.y][cell.x]) != kind:
+			return false
+	return true
 
 
 func _run_kind(cell: String) -> RunKind:
@@ -511,19 +545,19 @@ func _run_kind(cell: String) -> RunKind:
 	return RunKind.OUTDOOR
 
 
-func _add_run(kind: RunKind, row: int, first_col: int, last_col: int) -> void:
-	var length := (last_col - first_col + 1) * CELL
-	var center_x := (first_col + last_col + 1) * CELL * 0.5
-	var center_z := (row + 0.5) * CELL
+func _add_slab(kind: RunKind, cells: Rect2) -> void:
+	var center := cells.get_center() * CELL
+	var size := cells.size * CELL
 	match kind:
 		RunKind.WALL:
-			_add_block(Vector3(center_x, WALL_HEIGHT * 0.5, center_z),
-				Vector3(length, WALL_HEIGHT, CELL), _wall_material)
+			# Up past the ceiling slab, or moonlight leaks in along the joint.
+			_add_block(Vector3(center.x, (WALL_HEIGHT + CEILING_THICKNESS) * 0.5, center.y),
+				Vector3(size.x, WALL_HEIGHT + CEILING_THICKNESS, size.y), _wall_material)
 		RunKind.INDOOR:
-			_add_block(Vector3(center_x, WALL_HEIGHT + CEILING_THICKNESS * 0.5, center_z),
-				Vector3(length, CEILING_THICKNESS, CELL), _ceiling_material)
-			_add_visual(Vector3(center_x, FLOOR_LIFT, center_z),
-				Vector3(length, FLOOR_THICKNESS, CELL), _floor_material)
+			_add_block(Vector3(center.x, WALL_HEIGHT + CEILING_THICKNESS * 0.5, center.y),
+				Vector3(size.x, CEILING_THICKNESS, size.y), _ceiling_material)
+			_add_visual(Vector3(center.x, FLOOR_LIFT, center.y),
+				Vector3(size.x, FLOOR_THICKNESS, size.y), _floor_material)
 		RunKind.OUTDOOR:
 			pass
 
@@ -583,7 +617,7 @@ func _add_door(col: int, row: int, starts_open: bool) -> void:
 	door.starts_open = starts_open
 	add_child(door)
 	_doors.append(door)
-	var lintel_height := WALL_HEIGHT - DOOR_HEIGHT
+	var lintel_height := WALL_HEIGHT + CEILING_THICKNESS - DOOR_HEIGHT
 	_add_block(_cell_center(col, row) + Vector3.UP * (DOOR_HEIGHT + lintel_height * 0.5),
 		Vector3(CELL, lintel_height, CELL), _wall_material)
 
@@ -596,7 +630,21 @@ func _add_ceiling_light(center: Vector3) -> void:
 	light.omni_range = 6.0
 	light.shadow_enabled = true
 	add_child(light)
-	_register_light(light)
+	light.add_to_group(MannequinSight.LIGHT_GROUP)
+	_flicker.add_light(light, _add_fitting(center))
+
+
+## Returns the tubes' material: one per fitting, so it dims with its own light.
+func _add_fitting(center: Vector3) -> StandardMaterial3D:
+	var tube := IndustrialGraphics.material(TUBE_COLOUR, LightFlicker.FITTING_GLOW)
+	var under := center + Vector3.UP * (WALL_HEIGHT - FITTING_SIZE.y)
+	var parts: Array[MeshInstance3D] = [IndustrialGraphics.box(self, under + Vector3.UP * FITTING_SIZE.y * 0.5,
+		FITTING_SIZE, IndustrialGraphics.material(Color(0.5, 0.5, 0.47)))]
+	for side: float in [-1.0, 1.0]:
+		parts.append(IndustrialGraphics.box(self, under + Vector3(0.0, -TUBE_SIZE.y * 0.5, side * TUBE_GAP), TUBE_SIZE, tube))
+	for part in parts:
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return tube
 
 
 func _add_moon() -> void:
@@ -606,6 +654,8 @@ func _add_moon() -> void:
 	moon.light_color = Color(0.55, 0.65, 0.9)
 	moon.light_energy = 0.15
 	moon.shadow_enabled = true
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	moon.directional_shadow_max_distance = MOON_SHADOW_DISTANCE
 	add_child(moon)
 
 
@@ -652,6 +702,8 @@ func _add_visual(center: Vector3, size: Vector3, material: StandardMaterial3D) -
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.mesh = mesh
 	mesh_instance.position = center
+	# Nothing lies below the floor to receive its shadow.
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_geometry.add_child(mesh_instance)
 
 
@@ -709,6 +761,7 @@ func _setup_round() -> void:
 		_setup_survey()
 	_trolley_site = get_node_or_null(^"TrolleySite") as Marker3D
 	_flicker.round_manager = _round
+	_acoustics.round_manager = _round
 	if _van != null and multiplayer.is_server():
 		_van.item_deposited.connect(_on_item_deposited)
 
@@ -977,6 +1030,7 @@ func _on_player_entered(node: Node) -> void:
 		return
 	player.trip = _trip
 	player.pump_water = water_cycle
+	player.step_sound = _step_sound_at
 	# The seat list may arrive before this player node does (on clients).
 	if _trip != null:
 		player.seat_index = _trip.seats.find(player.get_peer_id())
@@ -1136,12 +1190,11 @@ func _setup_atmosphere() -> void:
 	_flicker = LightFlicker.new()
 	_flicker.name = "LightFlicker"
 	add_child(_flicker)
-	var ambience := AudioStreamPlayer.new()
-	ambience.name = "Ambience"
-	ambience.stream = Sfx.ambience()
-	ambience.volume_db = AMBIENCE_VOLUME_DB
-	add_child(ambience)
-	ambience.play()
+	# Before anything that makes a sound: it tunes each 3D sound as it enters the tree.
+	_acoustics = Acoustics.new()
+	_acoustics.name = "Acoustics"
+	_acoustics.level = self
+	add_child(_acoustics)
 
 
 func _on_collected_changed(collected: int, _quota: int) -> void:
@@ -1223,7 +1276,7 @@ func _compute_depth() -> Dictionary[Vector2i, int]:
 
 ## Facade, sidewalk, entrance canopy and the fence around the lot.
 func _build_exterior() -> void:
-	var exterior := ExteriorBuilder.new(_rows, _geometry, WALL_HEIGHT, OUTDOOR_CHARS, _wall_material)
+	var exterior := ExteriorBuilder.new(_rows, _geometry, WALL_HEIGHT + CEILING_THICKNESS, OUTDOOR_CHARS, _wall_material)
 	exterior.build(_get_sign_key())
 	for light in exterior.lights:
 		_register_light(light)

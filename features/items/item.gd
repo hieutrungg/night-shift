@@ -61,6 +61,7 @@ func _ready() -> void:
 	if data == null:
 		data = ItemData.new()
 	_default_layer = collision_layer
+	process_priority = 1
 	_build_shape()
 	if work_order_target and DisplayServer.get_name() != "headless":
 		_build_work_order_tag()
@@ -82,13 +83,22 @@ func _exit_tree() -> void:
 		player.set_held_item(null)
 
 
+func _process(_delta: float) -> void:
+	# Every drawn frame, after the holder moved its view, so held loot does not shake.
+	_follow_holder()
+
+
 func _physics_process(_delta: float) -> void:
 	if holder_id != NO_HOLDER:
-		if is_instance_valid(_follow_target):
-			global_transform = _follow_target.global_transform
+		_follow_holder()
 		return
 	if multiplayer.is_server() and not global_transform.is_equal_approx(synced_transform):
 		synced_transform = global_transform
+
+
+func _follow_holder() -> void:
+	if holder_id != NO_HOLDER and is_instance_valid(_follow_target):
+		global_transform = _follow_target.global_transform
 
 
 func is_held() -> bool:

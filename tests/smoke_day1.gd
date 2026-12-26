@@ -23,6 +23,9 @@ const MIN_MANNEQUIN_LIGHTS: int = 20
 const SHOWROOM_PICKS: int = 60
 ## Up to five seconds for a dropped item to stop rolling.
 const ITEM_SETTLE_FRAMES: int = 300
+## Aiming MISS_M from the middle of loot must not take it.
+const AIM_STEP_M: float = 0.04
+const MISS_M: float = 0.9
 
 var _failures: int = 0
 
@@ -90,6 +93,7 @@ func _run() -> void:
 	await _check_bulky_carry(level, player)
 	await _check_item(player, level.get_item(0), level.get_item(14))
 	_check_flashlight(player)
+	await _check_aim_and_muffling(level, player, level.get_item(0))
 	await _check_round(level, player, level.get_item(0))
 	await _check_monster(level, player)
 
@@ -132,8 +136,9 @@ func _check_sounds() -> void:
 		var randomizer := stream as AudioStreamRandomizer
 		recorded_ok = recorded_ok and randomizer != null and randomizer.streams_count == recorded[stream]
 	_check(recorded_ok, "recorded Kenney sounds load with every variant")
-	var one_shots: Array[AudioStream] = [Sfx.thud(), Sfx.deposit(), Sfx.horn(), Sfx.beep(), Sfx.death_sting()]
-	var loops: Array[AudioStream] = [Sfx.mannequin_music(), Sfx.ambience()]
+	var one_shots: Array[AudioStream] = [Sfx.thud(), Sfx.deposit(), Sfx.horn(), Sfx.beep(), Sfx.death_sting(),
+		Sfx.drip()]
+	var loops: Array[AudioStream] = [Sfx.mannequin_music(), Sfx.ambience(), Sfx.wind()]
 	var synth_ok := true
 	for stream in one_shots:
 		var wav := stream as AudioStreamWAV
@@ -410,6 +415,57 @@ func _check_item(player: Player, item: Item, far_item: Item) -> void:
 		await get_tree().physics_frame
 	await _physics_frames(2)
 	_check(item.synced_transform.is_equal_approx(item.global_transform), "host publishes the resting transform")
+
+
+## Loot just beside the crosshair can be taken, but never through a wall. The same
+## wall must muffle a sound behind it.
+func _check_aim_and_muffling(level: GreyboxLevel, player: Player, item: Item) -> void:
+	_teleport(player, Vector3(item.global_position.x, 0.1, item.global_position.z + 1.1))
+	await _physics_frames(20)
+	var camera := get_viewport().get_camera_3d()
+	var usable := item.get_node(^"Interactable") as Interactable
+	_check(await _aim(player, item.global_position) == usable, "loot under the crosshair can be taken")
+	# Dropped loot rests at a different angle every run, so walk the aim off its edge.
+	var ray := camera.get_node(^"InteractRay") as RayCast3D
+	var miss := 0.0
+	var beside := usable
+	while ray.get_collider() == item and miss < MISS_M:
+		miss += AIM_STEP_M
+		beside = await _aim(player, item.global_position + Vector3.LEFT * miss)
+	_check(ray.get_collider() != item and beside == usable, "loot just beside the crosshair can be taken")
+	_check(await _aim(player, item.global_position + Vector3.LEFT * MISS_M) == null,
+		"loot far from the crosshair is not taken")
+
+	var sound := AudioStreamPlayer3D.new()
+	level.add_child(sound)
+	sound.global_position = camera.global_position.lerp(item.global_position, 0.95)
+	var acoustics := level.get_node(^"Acoustics") as Acoustics
+	_check(sound.bus == Acoustics.WORLD_BUS and not acoustics.is_muffled(camera.global_position, sound),
+		"a sound in the open is not muffled")
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var slab := BoxShape3D.new()
+	slab.size = Vector3(3.0, 3.0, 0.05)
+	shape.shape = slab
+	wall.add_child(shape)
+	level.add_child(wall)
+	wall.global_position = camera.global_position.lerp(item.global_position, 0.3)
+	await _physics_frames(3)
+	_check(await _aim(player, item.global_position + Vector3.LEFT * miss) == null,
+		"loot behind a wall cannot be taken")
+	_check(acoustics.is_muffled(camera.global_position, sound), "a wall muffles the sound behind it")
+	sound.queue_free()
+	wall.queue_free()
+	await _physics_frames(3)
+
+
+func _aim(player: Player, at: Vector3) -> Interactable:
+	var eye := player.global_position + Vector3.UP * (player.get_node(^"Head") as Node3D).position.y
+	var to := at - eye
+	player.rotation.y = atan2(-to.x, -to.z)
+	(player.get_node(^"Head") as Node3D).rotation.x = atan2(to.y, Vector2(to.x, to.z).length())
+	await _physics_frames(3)
+	return player._find_interactable()
 
 
 func _check_round(level: GreyboxLevel, player: Player, item: Item) -> void:

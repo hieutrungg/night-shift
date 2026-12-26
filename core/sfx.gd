@@ -28,12 +28,49 @@ const TRUCK_ENGINE_SECONDS: float = 2.0
 const TRUCK_ENGINE_RUMBLE_HZ: float = 42.0
 const TRUCK_ENGINE_PULSE_HZ: float = 13.0
 const TRUCK_ENGINE_RATTLE_HZ: float = 126.0
+## The end of a noise loop fades into its start over this time, so it never clicks.
+const LOOP_BLEND_SECONDS: float = 0.5
+const STEP_SECONDS: float = 0.24
+## Uneven partials: a thin steel plate, not a bell.
+const PLATE_PARTIALS_HZ: Array[float] = [187.0, 412.0, 689.0, 1130.0, 1874.0]
+const DRIP_SECONDS: float = 0.35
 
 static var _cache: Dictionary[StringName, AudioStream] = {}
+## Sounds are built on a worker thread at launch while the menu is already up.
+static var _lock: Mutex = Mutex.new()
+static var _prewarm_task: int = -1
+
+
+## Builds every synthesised sound in the background, so neither loading a shift
+## nor the first warning of a threat has to wait for it.
+static func prewarm() -> void:
+	if _prewarm_task < 0:
+		_prewarm_task = WorkerThreadPool.add_task(_build_all, false, "Build sounds")
+
+
+static func _build_all() -> void:
+	var makers: Array[Callable] = [ambience, wind, mannequin_music, truck_engine, death_sting, hanger_rattle,
+		moth_buzz, listener_hiss, horn, seam_tear, deposit, quota_reached, cargo_knock, thud, beep,
+		step_metal, step_water, drip]
+	for maker in makers:
+		maker.call()
 
 
 static func footstep() -> AudioStream:
 	return _cached(&"footstep", _recorded.bind(FOOTSTEP_FILES, FOOTSTEP_PITCH_SPREAD))
+
+
+static func step_metal() -> AudioStream:
+	return _cached(&"step_metal", func() -> AudioStream: return _varied(_make_step_metal()))
+
+
+static func step_water() -> AudioStream:
+	return _cached(&"step_water", func() -> AudioStream: return _varied(_make_step_water()))
+
+
+## A single drop into a puddle, somewhere in the building.
+static func drip() -> AudioStream:
+	return _cached(&"drip", _make_drip)
 
 
 static func door_open() -> AudioStream:
@@ -96,10 +133,19 @@ static func ambience() -> AudioStream:
 	return _cached(&"ambience", _make_ambience)
 
 
-## Drops the cached streams (the level calls this when it unloads), so nothing
-## is left alive at exit.
+## Looping. Heard in the lot, outside the building.
+static func wind() -> AudioStream:
+	return _cached(&"wind", _make_wind)
+
+
+## Drops the cached streams when the game closes, so nothing is left alive at exit.
 static func clear_cache() -> void:
+	if _prewarm_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_prewarm_task)
+		_prewarm_task = -1
+	_lock.lock()
 	_cache.clear()
+	_lock.unlock()
 
 
 static func cargo_knock() -> AudioStream:
@@ -123,10 +169,12 @@ static func hanger_rattle() -> AudioStream:
 
 
 ## Plays a one-shot sound at a world position; the player frees itself.
-static func play_at(parent: Node, stream: AudioStream, at: Vector3, volume_db: float = 0.0) -> void:
+static func play_at(parent: Node, stream: AudioStream, at: Vector3, volume_db: float = 0.0,
+		pitch: float = 1.0) -> void:
 	var player := AudioStreamPlayer3D.new()
 	player.stream = stream
 	player.volume_db = volume_db
+	player.pitch_scale = pitch
 	parent.add_child(player)
 	player.global_position = at
 	player.finished.connect(player.queue_free)
@@ -134,10 +182,87 @@ static func play_at(parent: Node, stream: AudioStream, at: Vector3, volume_db: f
 
 
 static func _cached(key: StringName, maker: Callable) -> AudioStream:
+	_lock.lock()
 	if not _cache.has(key):
-		var stream: AudioStream = maker.call()
-		_cache[key] = stream
-	return _cache[key]
+		var made: AudioStream = maker.call()
+		_cache[key] = made
+	var stream := _cache[key]
+	_lock.unlock()
+	return stream
+
+
+## A sole on a loose steel plate: a dull thump, then the plate rings briefly.
+static func _make_step_metal() -> AudioStreamWAV:
+	var rng := _rng()
+	var samples := PackedFloat32Array()
+	samples.resize(int(STEP_SECONDS * MIX_RATE))
+	for index in samples.size():
+		var t := float(index) / MIX_RATE
+		var ring := 0.0
+		for partial in PLATE_PARTIALS_HZ.size():
+			ring += sin(TAU * PLATE_PARTIALS_HZ[partial] * t) * exp(-t * (16.0 + partial * 9.0)) / (partial + 1.6)
+		var scuff := rng.randf_range(-1.0, 1.0) * exp(-t * 70.0)
+		samples[index] = (ring * 0.42 + scuff * 0.3) * minf(t * 900.0, 1.0) * minf((STEP_SECONDS - t) * 60.0, 1.0)
+	return _to_wav(samples, false)
+
+
+## A boot pushing through shallow water: a soft splash that breaks into bubbles.
+static func _make_step_water() -> AudioStreamWAV:
+	var rng := _rng()
+	var samples := PackedFloat32Array()
+	samples.resize(int(STEP_SECONDS * 1.6 * MIX_RATE))
+	var length := STEP_SECONDS * 1.6
+	var splash := 0.0
+	for index in samples.size():
+		var t := float(index) / MIX_RATE
+		splash = lerpf(splash, rng.randf_range(-1.0, 1.0), lerpf(0.5, 0.12, t / length))
+		var bubbles := sin(TAU * (330.0 + 900.0 * t) * t) * pow(absf(sin(TAU * 11.0 * t)), 6.0) * 0.22
+		samples[index] = (splash * 0.75 + bubbles) * pow(sin(PI * sqrt(t / length)), 1.5)
+	return _to_wav(samples, false)
+
+
+static func _make_drip() -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(int(DRIP_SECONDS * MIX_RATE))
+	for index in samples.size():
+		var t := float(index) / MIX_RATE
+		samples[index] = sin(TAU * (880.0 + 2600.0 * t) * t) * exp(-t * 26.0) * minf(t * 400.0, 1.0) * 0.6
+	return _to_wav(samples, false)
+
+
+## Two bands of filtered noise that swell at different speeds.
+static func _make_wind() -> AudioStreamWAV:
+	var rng := _rng()
+	var seconds := 10.0
+	var samples := PackedFloat32Array()
+	samples.resize(int((seconds + LOOP_BLEND_SECONDS) * MIX_RATE))
+	var low := 0.0
+	var high := 0.0
+	for index in samples.size():
+		var t := float(index) / MIX_RATE
+		var noise := rng.randf_range(-1.0, 1.0)
+		low += (noise - low) * 0.03
+		high += (noise - high) * 0.16
+		# Whole swells per loop (0.1, 0.3 and 0.2 Hz over 10 s).
+		var gust := 0.55 + 0.3 * sin(TAU * 0.1 * t) + 0.15 * sin(TAU * 0.3 * t)
+		samples[index] = low * 1.8 * gust + (high - low) * 0.22 * gust * (0.6 + 0.4 * sin(TAU * 0.2 * t))
+	return _to_wav(_blend_loop(samples), true)
+
+
+## Cuts the extra tail off a noise loop and fades it into the start.
+static func _blend_loop(samples: PackedFloat32Array) -> PackedFloat32Array:
+	var blend := int(LOOP_BLEND_SECONDS * MIX_RATE)
+	var length := samples.size() - blend
+	for index in blend:
+		samples[index] = lerpf(samples[length + index], samples[index], float(index) / blend)
+	return samples.slice(0, length)
+
+
+static func _varied(stream: AudioStream) -> AudioStream:
+	var randomizer := AudioStreamRandomizer.new()
+	randomizer.random_pitch = FOOTSTEP_PITCH_SPREAD
+	randomizer.add_stream(-1, stream)
+	return randomizer
 
 
 static func _make_thud() -> AudioStreamWAV:
@@ -313,7 +438,7 @@ static func _make_ambience() -> AudioStreamWAV:
 	var rng := _rng()
 	var seconds := 8
 	var samples := PackedFloat32Array()
-	samples.resize(seconds * MIX_RATE)
+	samples.resize(int((seconds + LOOP_BLEND_SECONDS) * MIX_RATE))
 	var low := 0.0
 	for i in samples.size():
 		var t := float(i) / MIX_RATE
@@ -322,7 +447,7 @@ static func _make_ambience() -> AudioStreamWAV:
 		var swell := 0.6 + 0.4 * sin(TAU * 0.25 * t)
 		low += (rng.randf_range(-1.0, 1.0) - low) * 0.02
 		samples[i] = (drone * swell + low * 2.0) * 0.35
-	return _to_wav(samples, true)
+	return _to_wav(_blend_loop(samples), true)
 
 
 ## Random variant on each play, with a little pitch variation.

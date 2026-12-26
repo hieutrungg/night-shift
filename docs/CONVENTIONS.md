@@ -147,6 +147,7 @@ Thêm:
 - Phiên bản: host từ chối client khác `GameConfig.GAME_VERSION` (`ERR_VERSION_MISMATCH`). **Tăng `GAME_VERSION` mỗi lần gửi bản build mới cho bạn bè.**
 - Tin nhắn phòng chờ (`_sync_roster`, `_begin_game`) chỉ gửi tới người đã đăng ký trong `Net.players`, không dùng `.rpc()` cho mọi peer: người bị từ chối vẫn còn kết nối đến khi host ngắt. Người bị từ chối chờ host ngắt (host ngắt qua `SceneMultiplayer.disconnect_peer`), không tự đóng kết nối.
 - Hiệu ứng không khí phải giống nhau trên mọi máy nhưng không tốn băng thông: tính từ dữ liệu đã đồng bộ (thời gian vòng, vị trí quái), không dùng `randf()`. Ví dụ: `levels/light_flicker.gd`.
+- Làm mượt hình ảnh (`Player._smooth_view()`): vị trí người chơi và ma-nơ-canh gửi 30 lần/giây; phần bù chỉ dời đầu, thân và bảng tên được vẽ, không bao giờ đổi `global_position` mà host dùng để kiểm tra.
 - Dữ liệu tần suất cao (vị trí) dùng `unreliable` / `unreliable_ordered`. Sự kiện (nhặt đồ, chết, kết thúc vòng) dùng `reliable`.
 - Không gửi `Object`/`Node` qua RPC; gửi id, `NodePath` hoặc giá trị đơn giản.
 - Code chỉ host được chạy phải có guard `if not multiplayer.is_server(): return` ở đầu.
@@ -177,6 +178,8 @@ Thêm:
 - Mỗi asset bên thứ ba phải có một dòng trong `CREDITS.md`: tên, tác giả, link, giấy phép.
 - Không tự tải hay thêm asset, addon, plugin. Đề xuất cho người dùng trước.
 - MVP dùng hình khối (CSG / MeshInstance3D primitive). Không cần Blender.
+- Kênh âm thanh (`core/audio_buses.tres`): `World` có tiếng vang, `Muffled` là tiếng bị tường hoặc cửa đóng chắn. `Acoustics` (`levels/acoustics.gd`) tự gán kênh cho mọi `AudioStreamPlayer3D`; tính riêng trên từng máy, không RPC. Màn có loại sàn riêng thì viết đè `_step_sound_at()`.
+- Đo tốc độ khung hình và chụp ảnh từng địa điểm (mở cửa sổ thật): `godot --path . res://tests/site_benchmark.tscn -- --output-dir=<thư mục> --site=<mã màn>`.
 - Mọi âm thanh đi qua `core/sfx.gd`: âm thu sẵn (Kenney RPG Audio, CC0, trong `assets/audio/`) hoặc tạo bằng code. Muốn thêm/thay âm thanh: đề xuất asset cho người dùng trước, ghi vào `CREDITS.md`, rồi cho hàm tương ứng trong `Sfx` trả về stream đã load.
 
 ---

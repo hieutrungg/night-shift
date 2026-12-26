@@ -9,6 +9,21 @@ resource_local_to_scene = true
 radius = 0.35
 height = 1.8
 
+[sub_resource type="Gradient" id="Gradient_beam"]
+offsets = PackedFloat32Array(0, 0.42, 0.58, 0.65, 0.88, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.98, 0.98, 0.98, 1, 0.84, 0.84, 0.84, 1, 0.88, 0.88, 0.88, 1, 0.66, 0.66, 0.66, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_beam"]
+gradient = SubResource("Gradient_beam")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_assist"]
+radius = 0.17
+
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_player"]
 properties/0/path = NodePath(".:position")
 properties/0/spawn = true
@@ -54,6 +69,7 @@ fov = 75.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, -0.15, 0)
 light_color = Color(1, 0.95, 0.85, 1)
 light_energy = 3.0
+light_projector = SubResource("GradientTexture2D_beam")
 shadow_enabled = true
 spot_range = 18.0
 spot_angle = 28.0
@@ -62,6 +78,13 @@ spot_angle = 28.0
 collision_mask = 7
 target_position = Vector3(0, 0, -2.2)
 
+[node name="LootAssist" type="ShapeCast3D" parent="Head/Camera3D"]
+enabled = false
+shape = SubResource("SphereShape3D_assist")
+target_position = Vector3(0, 0, -2)
+max_results = 4
+collision_mask = 4
+
 [node name="HoldPoint" type="Marker3D" parent="Head/Camera3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, -0.42, -0.8)
 
@@ -69,6 +92,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, -0.42, -0.8)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.62, -1.0)
 
 [node name="Sync" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.033
 replication_config = SubResource("SceneReplicationConfig_player")
 
 [node name="Footsteps" type="AudioStreamPlayer3D" parent="."]
