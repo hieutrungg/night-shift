@@ -28,17 +28,31 @@ const BODY_HEIGHT: float = 1.6
 ## Body pose per state: hip height, forward lean, steps per second, stride length,
 ## how far the hands lift off the floor, head roll and how far the face looks up.
 const GAITS: Dictionary[int, Dictionary] = {
-	State.DORMANT: {"hips": 0.42, "lean": 1.35, "rate": 0.0, "stride": 0.0, "hands": 0.0, "roll": 1.25, "nod": 0.25},
-	State.LISTENING: {"hips": 0.50, "lean": 1.25, "rate": 0.0, "stride": 0.0, "hands": 0.0, "roll": 1.3, "nod": 0.45},
-	State.TURNING: {"hips": 0.80, "lean": 0.55, "rate": 0.0, "stride": 0.0, "hands": 1.0, "roll": 0.7, "nod": 0.5},
-	State.CHARGING: {"hips": 0.82, "lean": 1.12, "rate": 2.7, "stride": 1.15, "hands": 0.0, "roll": 0.2, "nod": 1.05},
-	State.SEARCHING: {"hips": 0.68, "lean": 1.15, "rate": 0.9, "stride": 0.35, "hands": 0.0, "roll": 0.9, "nod": 0.8},
-	State.RETURNING: {"hips": 0.66, "lean": 1.2, "rate": 1.1, "stride": 0.5, "hands": 0.0, "roll": 0.5, "nod": 0.7},
+	State.DORMANT: {"hips": 0.44, "lean": 1.30, "rate": 0.0, "stride": 0.0, "hands": 0.0, "roll": 1.0, "nod": 0.0},
+	State.LISTENING: {"hips": 0.52, "lean": 1.15, "rate": 0.0, "stride": 0.0, "hands": 0.0, "roll": 1.0, "nod": 0.25},
+	State.TURNING: {"hips": 0.70, "lean": 0.62, "rate": 0.0, "stride": 0.0, "hands": 1.0, "roll": 0.5, "nod": 0.6},
+	State.CHARGING: {"hips": 0.70, "lean": 0.98, "rate": 2.7, "stride": 1.05, "hands": 0.0, "roll": 0.2, "nod": 0.95},
+	State.SEARCHING: {"hips": 0.64, "lean": 0.95, "rate": 0.9, "stride": 0.35, "hands": 0.0, "roll": 0.8, "nod": 0.7},
+	State.RETURNING: {"hips": 0.64, "lean": 0.95, "rate": 1.1, "stride": 0.45, "hands": 0.0, "roll": 0.4, "nod": 0.6},
 }
 const STEP_LIFT: float = 0.16
-const HAND_PLACE: Vector3 = Vector3(0.33, 0.05, -0.66)
-const HAND_RAISED: Vector3 = Vector3(0.36, 0.95, -0.62)
-const FOOT_PLACE: Vector3 = Vector3(0.23, 0.09, 0.22)
+const HAND_PLACE: Vector3 = Vector3(0.47, 0.12, -0.62)
+## Only the right fist comes up; it keeps leaning on the left one.
+const HAND_RAISED: Vector3 = Vector3(0.62, 1.30, -0.52)
+const FOOT_PLACE: Vector3 = Vector3(0.27, 0.09, 0.20)
+const FIST: float = 0.75
+## Scrap driven through its back: where it enters, which way it points (the back faces -Z), length and girth.
+## In metres of the upright body, measured from the bone between the shoulder blades.
+const SPIKES: Array[Array] = [
+	[Vector3(-0.10, 0.04, -0.10), Vector3(-0.55, 0.05, -1.0), 0.36, 0.012],
+	[Vector3(0.07, 0.05, -0.12), Vector3(0.25, 0.10, -1.0), 0.50, 0.010],
+	[Vector3(0.15, 0.00, -0.08), Vector3(0.75, -0.10, -1.0), 0.34, 0.014],
+	[Vector3(-0.04, -0.06, -0.10), Vector3(-0.15, -0.10, -1.0), 0.46, 0.011],
+	[Vector3(-0.17, -0.02, -0.06), Vector3(-0.90, 0.10, -1.0), 0.30, 0.013],
+	[Vector3(0.05, -0.15, -0.05), Vector3(0.25, -0.45, -1.0), 0.33, 0.010],
+	[Vector3(0.00, 0.00, -0.12), Vector3(-0.10, 0.25, -1.0), 0.24, 0.015],
+]
+const DRIPS: int = 26
 
 class Trace:
 	var start: Vector3
@@ -55,6 +69,7 @@ var _path: PackedVector3Array = []
 var _path_index: int = 0
 var _traces: Dictionary[int, Trace] = {}
 var _body: FleshFigure
+var _trail: BloodTrail
 ## The pose being shown; it eases towards the state's gait.
 var _shown: Dictionary[String, float] = {}
 
@@ -203,21 +218,79 @@ func _turn_towards(at: Vector3, delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, atan2(-offset.x, -offset.z), minf(delta * TURN_RATE, 1.0))
 
 
-## Starved, blind and long-armed; it rests with one ear against the floor.
+## A swollen, skinned brute that walks on its fists, bleeding over everything.
 func build_rig() -> void:
 	_body = FleshFigure.new()
-	_body.skin = "scarred_skin"
-	_body.face = "face_blind"
-	_body.tint = Color(0.50, 0.46, 0.44)
-	_body.roughness = 0.62
-	_body.size = 1.06
-	_body.thinness = 1.2
-	_body.arm_stretch = 1.45
-	_body.leg_stretch = 1.12
-	_body.finger_stretch = 1.7
-	_body.neck_stretch = 1.7
-	_body.jaw_drop = 0.03
+	_body.skin = "flayed_flesh"
+	_body.face = "face_flayed"
+	_body.tint = Color(0.52, 0.42, 0.42)
+	_body.roughness = 0.34
+	_body.blood = 0.9
+	_body.size = 1.12
+	_body.thinness = 1.25
+	_body.swelling = 0.03
+	_body.hump = 0.15
+	_body.arm_stretch = 1.42
+	_body.leg_stretch = 0.80
+	_body.finger_stretch = 1.35
+	_body.neck_stretch = 0.55
+	_body.jaw_drop = 0.035
 	_rig.add_child(_body)
+	_build_spikes()
+	_build_drips()
+	_trail = BloodTrail.new()
+	add_child(_trail)
+	_trail.start(global_position)
+
+
+func _build_spikes() -> void:
+	var holder := _body.attach("spine_03")
+	var upright := Node3D.new()
+	# The bone has its own axes; the spikes are placed in those of the rest pose.
+	upright.basis = _body.rest_basis("spine_03").inverse()
+	holder.add_child(upright)
+	var rust := IndustrialGraphics.surface("chipped_paint", 0.5, Color(0.22, 0.12, 0.09))
+	var clot := IndustrialGraphics.material(Color(0.10, 0.004, 0.004))
+	clot.roughness = 0.15
+	for spike in SPIKES:
+		var from: Vector3 = spike[0]
+		var way: Vector3 = spike[1]
+		var length: float = spike[2]
+		var girth: float = spike[3]
+		var bend := from + way.normalized() * length * 0.55
+		# Bent where it was torn off, each to another side.
+		var tip := bend + (way.normalized() + Vector3(way.y, -way.x, 0.0) * 0.9).normalized() * length * 0.45
+		IndustrialGraphics.rod(upright, from, bend, girth, girth, rust, 6)
+		IndustrialGraphics.rod(upright, bend, tip, girth, girth * 0.7, rust, 6)
+		IndustrialGraphics.rod(upright, from, from + way.normalized() * length * 0.4, girth * 2.2, girth * 1.05, clot, 7)
+	IndustrialGraphics.merge(upright)
+
+
+func _build_drips() -> void:
+	var fall := ParticleProcessMaterial.new()
+	fall.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	fall.emission_box_extents = Vector3(0.36, 0.12, 0.42)
+	fall.direction = Vector3.DOWN
+	fall.spread = 8.0
+	fall.initial_velocity_min = 0.0
+	fall.initial_velocity_max = 0.3
+	fall.scale_min = 0.5
+	var drop := SphereMesh.new()
+	drop.radius = 0.007
+	drop.height = 0.034
+	drop.radial_segments = 6
+	drop.rings = 3
+	var wet := IndustrialGraphics.material(Color(0.20, 0.004, 0.004))
+	wet.roughness = 0.1
+	drop.material = wet
+	var drips := GPUParticles3D.new()
+	drips.amount = DRIPS
+	drips.lifetime = 0.36
+	drips.process_material = fall
+	drips.draw_pass_1 = drop
+	drips.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	drips.position = Vector3(0.0, 0.66, -0.10)
+	_rig.add_child(drips)
 
 
 func update_pose() -> void:
@@ -235,9 +308,11 @@ func update_pose() -> void:
 		# Hands land almost together, then the feet: a gallop, not a walk.
 		var offset := 0.0 if side < 0.0 else (0.16 if phase == State.CHARGING else 0.5)
 		_place_limb(FleshFigure.leg(side), side, FOOT_PLACE, pace + offset + 0.5, Vector3(side * 0.7, 0.4, -1.0))
-		var hand := HAND_PLACE.lerp(HAND_RAISED, _shown["hands"])
-		_place_limb(FleshFigure.arm(side), side, hand, pace + offset, Vector3(side, 0.9, 0.5))
+		var hand := HAND_PLACE.lerp(HAND_RAISED, _shown["hands"]) if side > 0.0 else HAND_PLACE
+		_place_limb(FleshFigure.arm(side), side, hand, pace + offset, Vector3(side, 0.5, 0.6))
+		_body.curl(side, Vector3.RIGHT, -FIST)
 	_turn_head()
+	_trail.follow(global_position)
 
 
 func _place_limb(limb: PackedStringArray, side: float, place: Vector3, cycle: float, bend: Vector3) -> void:
@@ -245,7 +320,7 @@ func _place_limb(limb: PackedStringArray, side: float, place: Vector3, cycle: fl
 	if is_zero_approx(_shown["stride"]):
 		step = Vector2.ZERO
 	_body.plant(limb, Vector3(place.x * side, place.y + step.y, place.z - step.x), bend)
-	_body.aim(limb[2], limb[3], Vector3(side * 0.3, -0.1 - step.y + _shown["hands"] * 0.4, -1.0))
+	_body.aim(limb[2], limb[3], Vector3(side * 0.25, -0.35 - step.y, -1.0))
 
 
 func _turn_head() -> void:

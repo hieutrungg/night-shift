@@ -17,6 +17,10 @@ const SUNKEN: Dictionary[String, float] = {
 	"clavicle": 0.02, "neck": 0.014, "upperarm": 0.021, "lowerarm": 0.013,
 	"thigh": 0.034, "calf": 0.019, "foot": 0.006,
 }
+const SWOLLEN: PackedStringArray = ["spine_03", "clavicle", "upperarm", "lowerarm"]
+## Rest-pose height of the middle of a hump and how far up and down it reaches.
+const HUMP_HEIGHT: float = 1.42
+const HUMP_REACH: float = 0.24
 ## Rest-pose heights of the eyes and the chin, where a stretched jaw starts and ends.
 const EYE_LINE: float = 1.70
 const CHIN_LINE: float = 1.57
@@ -37,8 +41,14 @@ var skin: String = ""
 var face: String = ""
 var tint: Color = Color.WHITE
 var roughness: float = 0.6
+## Fresh blood running over the skin, 0 to 1.
+var blood: float = 0.0
 var size: float = 1.0
 var thinness: float = 1.0
+## Metres the chest, shoulders and arms bulge out instead of sinking in; the rest stays thin.
+var swelling: float = 0.0
+## Metres the upper back is pushed out into a hump.
+var hump: float = 0.0
 var arm_stretch: float = 1.0
 var leg_stretch: float = 1.0
 var finger_stretch: float = 1.0
@@ -147,6 +157,11 @@ func attach(bone_name: String) -> BoneAttachment3D:
 	return attachment
 
 
+## How `bone_name` is turned in the rest pose, for things built upright and then attached.
+func rest_basis(bone_name: String) -> Basis:
+	return _skeleton.get_bone_global_rest(_bone(bone_name)).basis.orthonormalized()
+
+
 ## Where a walking limb is in its step: x is metres ahead of its place, y the lift.
 static func step(cycle: float, stride: float, lift: float) -> Vector2:
 	var moment := fposmod(cycle, 1.0)
@@ -220,10 +235,13 @@ func _starved_mesh(part: MeshInstance3D) -> ArrayMesh:
 		var skull := 0.0
 		for slot in range(index * per_vertex, (index + 1) * per_vertex):
 			var bone_name := names[bones[slot]]
-			sink += weights[slot] * _sink_of(bone_name)
+			var swells := swelling > 0.0 and _is_part_of(bone_name, SWOLLEN)
+			sink += weights[slot] * (-swelling if swells else _sink_of(bone_name) * thinness)
 			arm += weights[slot] * float(_is_arm(bone_name))
 			skull += weights[slot] * float(bone_name == "Head")
-		at -= normal * sink * thinness
+		at -= normal * sink
+		var on_back := smoothstep(0.1, 0.9, -normal.z) * (1.0 - smoothstep(0.0, 0.26, absf(at.x)))
+		at.z -= hump * on_back * (1.0 - smoothstep(0.0, HUMP_REACH, absf(at.y - HUMP_HEIGHT)))
 		at.y -= jaw_drop * skull * (1.0 - smoothstep(CHIN_LINE, EYE_LINE, at.y))
 		if only_arms:
 			var root := EXTRA_ROOT * Vector3(signf(at.x), 1.0, 1.0)
@@ -286,7 +304,11 @@ static func _sink_of(bone_name: String) -> float:
 
 
 static func _is_arm(bone_name: String) -> bool:
-	for part: String in ["upperarm", "lowerarm", "hand", "index", "middle", "ring", "pinky", "thumb"]:
+	return _is_part_of(bone_name, ["upperarm", "lowerarm", "hand", "index", "middle", "ring", "pinky", "thumb"])
+
+
+static func _is_part_of(bone_name: String, parts: PackedStringArray) -> bool:
+	for part in parts:
 		if bone_name.begins_with(part):
 			return true
 	return false
@@ -299,6 +321,7 @@ func _skin_material() -> ShaderMaterial:
 	material.set_shader_parameter("skin_normal", load(IndustrialGraphics.SURFACE_DIR + skin + "_normal.jpg"))
 	material.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
 	material.set_shader_parameter("roughness", roughness)
+	material.set_shader_parameter("blood", blood)
 	if not face.is_empty():
 		material.set_shader_parameter("face", load(IndustrialGraphics.SURFACE_DIR + face + ".jpg"))
 		material.set_shader_parameter("face_area", Vector4(0.0, FACE_CENTRE, FACE_SIZE.x, FACE_SIZE.y))

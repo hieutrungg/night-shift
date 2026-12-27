@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://565y0v75hi4f"
-path="res://.godot/imported/face_blind.jpg-e526191fee88be5787036288ed739ad4.ctex"
+uid="uid://bhltmb33l26c"
+path="res://.godot/imported/decal_blood.png-0b87fb793a18d1409e5de78ada2b15b1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/generated/face_blind.jpg"
-dest_files=["res://.godot/imported/face_blind.jpg-e526191fee88be5787036288ed739ad4.ctex"]
+source_file="res://assets/textures/generated/decal_blood.png"
+dest_files=["res://.godot/imported/decal_blood.png-0b87fb793a18d1409e5de78ada2b15b1.ctex"]
 
 [params]
 
