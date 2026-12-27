@@ -16,6 +16,10 @@ const WEDGE_POSITION: Vector3 = Vector3(0.82, 0.03, 0.11)
 @export var starts_open: bool = false
 
 var is_open: bool = false
+## Looks, set by the level before the door enters the tree (see SiteStyle).
+var leaf: String = "door_office"
+var leaf_tint: Color = Color.WHITE
+var frame_colour: Color = Color("#4a3627")
 ## Optional guard for a door managed by the active site's controller.
 var host_request_filter: Callable
 
@@ -33,7 +37,8 @@ var _wedge: MeshInstance3D = null
 func _ready() -> void:
 	add_to_group(GROUP)
 	_frame_mesh.mesh = DoorModel.frame_mesh()
-	_panel_mesh.mesh = DoorModel.panel_mesh()
+	_frame_mesh.material_override = DoorModel.frame_material(frame_colour)
+	_panel_mesh.mesh = DoorModel.panel_mesh(leaf, leaf_tint)
 	if starts_open:
 		is_open = true
 		_hinge.rotation.y = deg_to_rad(open_angle_deg)

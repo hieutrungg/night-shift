@@ -22,6 +22,10 @@ var wall_tint: Color = Color.WHITE
 var floor: String = ""
 var floor_tile_m: float = 4.0
 var floor_tint: Color = Color.WHITE
+## The door leaf: a picture of exactly one door, and the colour of the frame round it.
+var door: String = "door_office"
+var door_tint: Color = Color.WHITE
+var door_frame: Color = Color("#4a3627")
 var ceiling: String = ""
 var ceiling_tint: Color = Color.WHITE
 ## "" leaves plain plaster on the outside.
@@ -71,6 +75,8 @@ static func for_site(site: ShiftSites.Site) -> SiteStyle:
 
 
 func _warehouse() -> void:
+	door = "door_steel"
+	door_frame = Color("#4c5358")
 	wall = "warehouse_wall"
 	facade = wall
 	floor = "concrete_floor"
@@ -88,6 +94,8 @@ func _warehouse() -> void:
 
 
 func _mill() -> void:
+	door = "door_wood"
+	door_frame = Color("#3b3a31")
 	wall = "mill_wall"
 	facade = wall
 	facade_tint = Color(0.8, 0.76, 0.74)
@@ -109,6 +117,9 @@ func _mill() -> void:
 
 
 func _pump() -> void:
+	door = "door_steel"
+	door_tint = Color(0.78, 1.0, 0.86)
+	door_frame = Color("#4a554d")
 	wall = "pump_wall"
 	facade = "substation_wall"
 	floor = "concrete_floor"
@@ -128,6 +139,8 @@ func _pump() -> void:
 
 
 func _scrap() -> void:
+	door = "door_rust"
+	door_frame = Color("#4e3527")
 	wall = "scrap_wall"
 	facade = wall
 	floor = "oily_floor"
@@ -148,6 +161,9 @@ func _scrap() -> void:
 
 
 func _substation() -> void:
+	door = "door_steel"
+	door_tint = Color(1.0, 0.92, 0.72)
+	door_frame = Color("#55544a")
 	wall = "substation_wall"
 	facade = wall
 	floor = "concrete_floor"
@@ -166,6 +182,9 @@ func _substation() -> void:
 
 
 func _cold_storage() -> void:
+	door = "door_cold"
+	door_tint = Color(0.66, 0.72, 0.76)
+	door_frame = Color("#6d777c")
 	wall = "cold_wall"
 	facade = "warehouse_wall"
 	facade_tint = Color(0.92, 0.96, 0.98)

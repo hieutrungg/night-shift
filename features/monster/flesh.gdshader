@@ -12,6 +12,13 @@ uniform float roughness = 0.6;
 uniform float bump = 1.0;
 // How much fresh blood runs over the skin, 0 to 1.
 uniform float blood = 0.0;
+// Turns the skin into a worker's coverall: rubber boots and gloves, reflective bands.
+uniform bool workwear = false;
+const vec3 RUBBER = vec3(0.018, 0.02, 0.019);
+const vec3 TAPE = vec3(0.34, 0.36, 0.31);
+const float BOOT_TOP = 0.23;
+const float GLOVE_START = 0.655;
+const float TOE_SINK = 0.02;
 // Centre and size of the face picture on the rest pose, in metres. Zero size: no face.
 uniform vec4 face_area = vec4(0.0);
 
@@ -21,6 +28,10 @@ varying vec3 rest_normal;
 void vertex() {
 	rest = CUSTOM0.xyz;
 	rest_normal = CUSTOM1.xyz;
+	if (workwear) {
+		// Bare toes must stay inside the boots.
+		VERTEX -= NORMAL * TOE_SINK * (1.0 - smoothstep(0.09, 0.15, rest.y));
+	}
 }
 
 vec3 bumped(vec3 normal, vec3 at, vec2 uv, vec3 map) {
@@ -56,6 +67,22 @@ float stream(vec3 at) {
 	return smoothstep(0.62 - blood * 0.22, 0.72, path);
 }
 
+float band(float at, float middle, float half_width) {
+	return 1.0 - smoothstep(half_width, half_width + 0.004, abs(at - middle));
+}
+
+// How much of this spot is rubber (x) and how much is reflective tape (y).
+vec2 trim(vec3 at) {
+	float reach = abs(at.x);
+	float on_arm = step(0.24, reach) * step(1.2, at.y);
+	float rubber = max(smoothstep(GLOVE_START, GLOVE_START + 0.006, reach) * on_arm,
+		1.0 - smoothstep(BOOT_TOP, BOOT_TOP + 0.006, at.y));
+	float tape = mix(max(band(at.y, 0.36, 0.022), band(at.y, 1.14, 0.024)), band(reach, 0.56, 0.02), on_arm);
+	// The straps of the pack run over the shoulders and down the chest.
+	float strap = band(reach, 0.105, 0.021) * smoothstep(1.12, 1.125, at.y) * (1.0 - step(1.56, at.y));
+	return vec2(max(rubber, strap), tape * (1.0 - strap));
+}
+
 void fragment() {
 	vec3 share = pow(abs(normalize(rest_normal)), vec3(4.0));
 	share /= share.x + share.y + share.z;
@@ -74,10 +101,20 @@ void fragment() {
 		vec2 spot = (rest.xy - face_area.xy) / face_area.zw;
 		float shown = (1.0 - smoothstep(0.42, 0.52, length(spot))) * smoothstep(-0.05, 0.35, rest_normal.z);
 		vec3 look = texture(face, vec2(spot.x + 0.5, 0.5 - spot.y)).rgb;
-		colour = mix(colour, look * tint, shown);
+		colour = mix(colour, look * (workwear ? vec3(0.75) : tint), shown);
 		// Sockets and mouths stay pits: no highlight may land in them.
 		hollow = shown * (1.0 - smoothstep(0.02, 0.12, max(look.r, max(look.g, look.b))));
 		slope *= 1.0 - shown * 0.7;
+	}
+	float gloss = roughness;
+	if (workwear) {
+		vec2 parts = trim(rest);
+		float grime = dot(colour, vec3(0.6));
+		colour = mix(mix(colour, TAPE * (0.5 + grime), parts.y), RUBBER * (0.6 + grime), parts.x);
+		gloss = mix(gloss, 0.55, max(parts.x, parts.y));
+		// Glass eyepieces: dark, but they must catch the light.
+		gloss = mix(gloss, 0.16, hollow);
+		hollow = 0.0;
 	}
 	float wet = 0.0;
 	if (blood > 0.0) {
@@ -87,6 +124,6 @@ void fragment() {
 	}
 	NORMAL = normalize(NORMAL + slope);
 	ALBEDO = colour * (1.0 - hollow);
-	ROUGHNESS = mix(mix(roughness, 0.12, wet), 1.0, hollow);
+	ROUGHNESS = mix(mix(gloss, 0.12, wet), 1.0, hollow);
 	SPECULAR = 0.5 * (1.0 - hollow);
 }

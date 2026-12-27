@@ -4,6 +4,8 @@ extends RefCounted
 ## The source is one mesh holding the frame and a half-open panel, so it is
 ## split into connected pieces: the frame stays put, and the panel (with its
 ## handles) is rotated shut around the hinge. Both are scaled to our doorway.
+## Only the frame and the handles are kept: the leaf itself is a slab carrying a
+## picture of one door, so every site has its own.
 ## Output space: hinge axis at the origin, panel extending along +X, floor at
 ## y = 0, same as the Door scene. Built once and shared by every door.
 
@@ -18,9 +20,17 @@ const POST_MIN_HEIGHT: float = 200.0
 const PANEL_MIN_DEPTH: float = 20.0
 const ANGLE_STEP_DEG: float = 0.25
 const MAX_CLOSE_ANGLE_DEG: float = 120.0
+## Panel pieces lower than this are handles and hinges, not the leaf (cm).
+const HANDLE_MAX_HEIGHT: float = 60.0
+const LEAF_SIZE: Vector3 = Vector3(0.888, 2.032, 0.046)
+const LEAF_BOTTOM: float = 0.027
+const FRAME_TILE_M: float = 1.0
 
 static var _frame: ArrayMesh = null
-static var _panel: ArrayMesh = null
+static var _handles: ArrayMesh = null
+## Leaf picture and tint -> finished panel; frame colour -> its material.
+static var _panels: Dictionary[String, ArrayMesh] = {}
+static var _frame_materials: Dictionary[Color, StandardMaterial3D] = {}
 
 
 static func frame_mesh() -> ArrayMesh:
@@ -28,13 +38,34 @@ static func frame_mesh() -> ArrayMesh:
 	return _frame
 
 
-static func panel_mesh() -> ArrayMesh:
+static func frame_material(colour: Color) -> StandardMaterial3D:
+	if not _frame_materials.has(colour):
+		_frame_materials[colour] = IndustrialGraphics.surface("worn_metal", FRAME_TILE_M, colour * 1.6)
+	return _frame_materials[colour]
+
+
+static func panel_mesh(leaf: String, tint: Color) -> ArrayMesh:
 	_build_once()
-	return _panel
+	var key := leaf + tint.to_html()
+	if not _panels.has(key):
+		var look := IndustrialGraphics.surface(leaf, 1.0, tint)
+		look.uv1_scale = Vector3(1.0 / LEAF_SIZE.x, 1.0 / LEAF_SIZE.y, 1.0 / LEAF_SIZE.x)
+		look.uv1_offset.y = LEAF_BOTTOM / LEAF_SIZE.y
+		var slab := BoxMesh.new()
+		slab.size = LEAF_SIZE
+		var tool := SurfaceTool.new()
+		tool.append_from(slab, 0, Transform3D(Basis.IDENTITY,
+			Vector3(LEAF_SIZE.x * 0.5, LEAF_BOTTOM + LEAF_SIZE.y * 0.5, 0.0)))
+		tool.set_material(look)
+		var panel := tool.commit()
+		panel.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _handles.surface_get_arrays(0))
+		panel.surface_set_material(1, _handles.surface_get_material(0))
+		_panels[key] = panel
+	return _panels[key]
 
 
 static func _build_once() -> void:
-	if _panel != null:
+	if _handles != null:
 		return
 	var root := SOURCE.instantiate() as Node3D
 	var source := root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
@@ -64,7 +95,7 @@ static func _build_once() -> void:
 	var to_door := Basis(Vector3.UP, PI)
 	_frame = _build_mesh(arrays, pieces, split, false, material,
 		func(p: Vector3) -> Vector3: return to_door * (p - pivot) * SCALE, to_door)
-	_panel = _build_mesh(arrays, pieces, split, true, material,
+	_handles = _build_mesh(arrays, pieces, _only_handles(vertices, indices, pieces, split), true, material,
 		func(p: Vector3) -> Vector3: return to_door * (close * (p - pivot)) * SCALE, to_door * close)
 
 
@@ -100,6 +131,23 @@ static func _split_frame_and_panel(vertices: PackedVector3Array, indices: Packed
 	var result: Dictionary[int, bool] = {}
 	for piece: int in max_z.keys():
 		result[piece] = max_z[piece] > PANEL_MIN_DEPTH
+	return result
+
+
+## Per-piece flag: true = a handle or hinge of the panel.
+static func _only_handles(vertices: PackedVector3Array, indices: PackedInt32Array,
+		pieces: PackedInt32Array, split: Dictionary[int, bool]) -> Dictionary[int, bool]:
+	var low: Dictionary[int, float] = {}
+	var high: Dictionary[int, float] = {}
+	for index in indices:
+		var piece := pieces[index]
+		var lowest: float = low.get(piece, INF)
+		var highest: float = high.get(piece, -INF)
+		low[piece] = minf(lowest, vertices[index].y)
+		high[piece] = maxf(highest, vertices[index].y)
+	var result: Dictionary[int, bool] = {}
+	for piece: int in split:
+		result[piece] = split[piece] and high[piece] - low[piece] < HANDLE_MAX_HEIGHT
 	return result
 
 

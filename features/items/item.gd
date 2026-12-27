@@ -15,7 +15,7 @@ const HELD_SCALE: float = 0.7
 ## Bulky loot stays bigger in hand: it is meant to be in the way.
 const BULKY_HELD_SCALE: float = 0.85
 ## Loot glows faintly so it can be spotted in dark rooms (share of its colour).
-const GLOW_ENERGY: float = 0.15
+const GLOW_ENERGY: float = 0.5
 const MALLET_REST: Vector3 = Vector3(-16.0, -11.0, -19.0)
 const MALLET_STRIKE: Vector3 = Vector3(-58.0, 38.0, 28.0)
 

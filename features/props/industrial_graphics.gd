@@ -128,6 +128,8 @@ static func bezel(parent: Node3D, at: Vector3, size: Vector3, corner: float,
 		_bezel_strip(mesh, edge, front - rim, edge, rim - front, index, next, size)
 		_bezel_strip(mesh, edge, rim - front, face, -front, index, next, size)
 	mesh.generate_normals()
+	# merge() drops shapes without an index as soon as it meets one that has it.
+	mesh.index()
 	mesh.set_material(surface)
 	return _place(parent, at, mesh.commit())
 
@@ -203,6 +205,7 @@ static func cloth_panel(parent: Node3D, left: PackedVector3Array, right: PackedV
 		_uv_vertex(mesh, right[index + 1], Vector2(0.48, bottom))
 		_uv_vertex(mesh, left[index + 1], Vector2(0.0, bottom))
 	mesh.generate_normals()
+	mesh.index()
 	mesh.set_material(surface)
 	return _place(parent, Vector3.ZERO, mesh.commit())
 

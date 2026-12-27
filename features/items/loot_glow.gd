@@ -11,12 +11,13 @@ static func apply(model: Node3D, energy: float) -> void:
 	# The headless renderer does not need per-surface overrides for despawned loot.
 	if DisplayServer.get_name() == "headless":
 		return
+	PropFactory.weather(model)
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null:
 			continue
 		for surface in mesh.mesh.get_surface_count():
-			var source := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
+			var source := mesh.get_active_material(surface) as BaseMaterial3D
 			if source != null:
 				mesh.set_surface_override_material(surface, _glowing_copy(source, energy))
 
@@ -35,5 +36,7 @@ static func _glowing_copy(source: BaseMaterial3D, energy: float) -> BaseMaterial
 		copy.emission_energy_multiplier = energy
 		if source.albedo_texture != null:
 			copy.emission_texture = source.albedo_texture
+			# Adding them, the default, would turn every textured item white.
+			copy.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 		_glowing[key] = copy
 	return _glowing[key]

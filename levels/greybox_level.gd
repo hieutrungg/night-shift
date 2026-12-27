@@ -633,6 +633,9 @@ func _add_door(col: int, row: int, starts_open: bool) -> void:
 	var opens_ahead := get_cell_depth(ahead) >= get_cell_depth(behind)
 	door.open_angle_deg = absf(door.open_angle_deg) * (1.0 if opens_ahead else -1.0)
 	door.starts_open = starts_open
+	door.leaf = _style.door
+	door.leaf_tint = _style.door_tint
+	door.frame_colour = _style.door_frame
 	add_child(door)
 	_doors.append(door)
 	var lintel_height := WALL_HEIGHT + CEILING_THICKNESS - DOOR_HEIGHT
